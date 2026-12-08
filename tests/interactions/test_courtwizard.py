@@ -3,6 +3,7 @@ import pytest
 from sbbbattlesim import fight
 from sbbbattlesim.action import ActionReason
 from sbbbattlesim.events import OnDeath
+from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
 
@@ -137,3 +138,70 @@ def test_courtwizard_ranged():
     fight(player, enemy, limit=2)
 
     assert (player.characters[6].attack, player.characters[6].health) == (3, 6)
+
+
+class _FirstChoice:
+    """Random choices that always pick the first (lowest slot) option."""
+    def choice(self, seq):
+        return min(seq, key=lambda char: char.position)
+
+    def sample(self, seq, k):
+        return list(seq)[:k]
+
+
+def _fight(player, enemy, limit):
+    log = []
+
+    def observer(kind, **details):
+        if kind == 'attack':
+            log.append((details['attacker'], details['defender'],
+                        {c.id: (c.attack, c.health) for c in player.valid_characters()}))
+
+    fight(player, enemy, limit=limit, rng=_FirstChoice(), observer=observer)
+    return log
+
+
+def test_court_wizard_attacks_when_attacked_royal_dies():
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=['royal']),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=2),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=50)], treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    attackers = [(a.id, d.id) for a, d, _ in log]
+    assert attackers == [('', ''), ('SBB_CHARACTER_COURTWIZARD', '')]
+
+
+def test_court_wizard_ignores_non_royal():
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=['good']),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=2),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=50)], treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+    assert len(log) == 1
+
+
+def test_court_wizard_bonus_attack_comes_after_other_death_triggers():
+    """The bonus attack waits for everything the death set off: Water Wraith (next to the Royal) has already grown."""
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=['royal']),
+        make_character(id='SBB_CHARACTER_WATERWRAITH', position=2, attack=2, health=2),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=2),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=50)], treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    wizard_attack = next(entry for entry in log if entry[0].id == 'SBB_CHARACTER_COURTWIZARD')
+    assert wizard_attack[2]['SBB_CHARACTER_WATERWRAITH'] == (3, 3)
+
+
+@pytest.mark.parametrize('char_id,tribes', (
+    ('SBB_CHARACTER_VENGEFULGODMOTHER', {Tribe.GOOD, Tribe.ROYAL, Tribe.TREANT}),  # The Nutcracker
+    ('SBB_CHARACTER_TROJANDONKEY', {Tribe.GOOD, Tribe.ANIMAL}),
+    ('SPK_CHARACTER_PRINCESSPEA', {Tribe.GOOD, Tribe.ROYAL}),  # Empress Pea
+    ('SBB_CHARACTER_COPYCAT', {Tribe.ANIMAL}),
+))
+def test_tribes_match_card_data(char_id, tribes):
+    assert set(character_registry[char_id]._tribes) == tribes
