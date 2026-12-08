@@ -223,7 +223,8 @@ class Action:
         self._killed_char_buffer = set()
         self._event_buffer = collections.defaultdict(list)
 
-        logger.debug(f'New {self} atk={self.attack} hp={self.health} dmg={self.damage} heal={self.heal} temp={self.temp} from_event_aura={self.event is not None}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'New {self} atk={self.attack} hp={self.health} dmg={self.damage} heal={self.heal} temp={self.temp} from_event_aura={self.event is not None}')
 
     def __str__(self):
         return self.__repr__()
@@ -256,7 +257,8 @@ class Action:
         if self.damage or self.health:
             if char.health <= 0:
                 char.dead = True
-                logger.debug(f'{char.pretty_print()} marked for death in execution')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'{char.pretty_print()} marked for death in execution')
             elif self.damage > 0:
                 char('OnDamagedAndSurvived', damage=self.damage, reason=ActionReason.DAMAGE_AND_SURVIVE, *args, **kwargs)
 
@@ -265,16 +267,20 @@ class Action:
         This is the core function to specify how to reverse an action and should not be touched unless you are making changes to ALL effects
         This should never be accessed outside an Action class or subclass
         '''
-        logger.debug(f'Clearing char {char.pretty_print()}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Clearing char {char.pretty_print()}')
         if self.health != 0:
-            logger.debug(f'health to clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'health to clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
             char._damage -= min(char._damage, self.health)
             char._base_health -= self.health
-            logger.debug(f'health after clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'health after clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
 
             if char.health <= 0:
                 char.dead = True
-                logger.debug(f'{char.pretty_print()} marked for death B')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'{char.pretty_print()} marked for death B')
                 self._killed_char_buffer.add(char)
 
         if self.attack != 0:
@@ -283,7 +289,8 @@ class Action:
         char('OnBuff', reason=self.reason, source=self.source, attack=-1*self.attack,
              health=-1*self.health)
 
-        logger.debug(f'finished clearing char {char.pretty_print()}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'finished clearing char {char.pretty_print()}')
 
     def _register(self, char, *args, **kwargs):
         if not self.event:
@@ -306,15 +313,15 @@ class Action:
     def execute(self, *characters, **kwargs):
         setup = kwargs.get('setup', False)
         for char in characters or self.targets:
-            logger.debug(f'{self} execute ({char.pretty_print()}, {kwargs})')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self} execute ({char.pretty_print()}, {kwargs})')
 
+            # (target_id, target_attack and target_health were filled in here, reading the target's stats for every
+            # record, but nothing reads them)
             record = Record(
                 reason=self.reason,
                 source=self.source,
                 target=char,
-                target_id=char.id,
-                target_attack=char.attack,
-                target_health=char.health,
                 attack=self.attack,
                 health=self.health,
                 damage=self.damage,
@@ -333,7 +340,7 @@ class Action:
 
             if self.event:
                 self._register(char, *args, **kwargs)
-            if not setup and any(v != 0 for v in (self.attack, self.health, self.damage, self.heal)):
+            if not setup and (self.attack or self.health or self.damage or self.heal):
                 self._apply(char, *args, **kwargs)
 
             if callable(self._action):
@@ -343,7 +350,8 @@ class Action:
         return self
 
     def update(self, attack=0, health=0, targets=None, *args, **kwargs):
-        logger.debug(f'{self} updating (attack={attack}, health={health}) >>> {targets} ({args}, {kwargs})')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self} updating (attack={attack}, health={health}) >>> {targets} ({args}, {kwargs})')
         args = (*self.args, *args)
         kwargs = self.kwargs | kwargs
 
@@ -361,7 +369,8 @@ class Action:
 
     def roll_back(self, *characters, **kwargs):
         char_iter = characters or self._char_buffer.copy()
-        logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
         for char in char_iter:
             if char not in self._char_buffer:
                 continue
@@ -373,7 +382,7 @@ class Action:
 
             if self.event:
                 self._unregister(char, *args, **kwargs)
-            if any(v != 0 for v in (self.attack, self.health, self.damage, self.heal)):
+            if self.attack or self.health or self.damage or self.heal:
                 self._clear(char, *args, **kwargs)
 
         self.handle_deaths(*characters)
@@ -383,10 +392,12 @@ class Action:
         if self.state in (ActionState.CREATED, ActionState.ROLLED_BACK):
             self.execute()
         elif self.state in (ActionState.RESOLVED,):
-            logger.debug(f'{self} ALREADY RESOLVED')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self} ALREADY RESOLVED')
             return
 
-        logger.debug(f'RESOLVING DAMAGE FOR {self}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'RESOLVING DAMAGE FOR {self}')
         self.handle_deaths()
         self.state = ActionState.RESOLVED
 

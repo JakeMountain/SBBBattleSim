@@ -1,4 +1,5 @@
 import collections
+import functools
 import inspect
 import itertools
 import logging
@@ -24,6 +25,10 @@ def dispatch_key(event):
 
 
 class Event:
+    # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
+    # kinds of event (the ones that set this), so the others don't make one.
+    recorded = False
+
     def __init__(
             self,
             manager: ('EventManager', 'Character', 'Player', 'Board'),
@@ -181,6 +186,12 @@ class OnSupport(Event):
         raise NotImplementedError
 
 
+@functools.lru_cache(maxsize=None)
+def _event_base(event_class):
+    """The kind of event (OnDeath, OnStart, ...): the class an event class derives from."""
+    return inspect.getmro(event_class)[1].__name__
+
+
 class EventManager:
     def __init__(self):
         self._events = collections.defaultdict(set)
@@ -192,15 +203,17 @@ class EventManager:
         if not event.is_valid():
             raise ValueError
 
-        event_base = inspect.getmro(event)[1].__name__
+        event_base = _event_base(event)
         event = event(manager=self, source=source or self, priority=priority, **kwargs)
-        logger.debug(f'{self.pretty_print()} Registered {event_base} - {event.__class__.__name__}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.pretty_print()} Registered {event_base} - {event.__class__.__name__}')
         self._events[event_base].add(event)
         return event
 
     def unregister(self, event):
-        event_base = inspect.getmro(event.__class__)[1].__name__
-        logger.debug(f'Unregistering {event} of type {event_base}')
+        event_base = _event_base(event.__class__)
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Unregistering {event} of type {event_base}')
         self._events[event_base] = self._events[event_base] - {event}
 
     def get(self, event):
@@ -244,19 +257,22 @@ class EventManager:
                 break
 
     def __call__(self, event, stack=None, *args, **kwargs):
-        logger.debug(f'{self.pretty_print()} triggered event {event}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.pretty_print()} triggered event {event}')
 
         # If an event stack already exists use it otherwise make a new stack
         stack = stack or EventStack()
 
-        if not self._events[event]:
+        if not self._events.get(event):  # (indexing the defaultdict added an empty entry for every miss)
             return stack
 
         with stack.open(*args, **kwargs) as executor:
             for evt in self.get(event):
-                logger.debug(f'Firing {evt} with {args} {kwargs}')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'Firing {evt} with {args} {kwargs}')
                 executor.execute(evt, *args, **kwargs)
-                self.player.combat_records.append(Record(event=evt))
+                if evt.recorded:
+                    self.player.combat_records.append(Record(event=evt))
 
         return stack
 
@@ -275,7 +291,8 @@ class EventExecutor:
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         for (react, rargs, rkwargs, source) in reversed(self._react_buffer):
-            logger.info(f'{source} reaction {react} ({rargs} {rkwargs})')
+            if logger.isEnabledFor(logging.INFO):
+                logger.info(f'{source} reaction {react} ({rargs} {rkwargs})')
             source.manager(react, *rargs, **(rkwargs | {'source': source, 'stack': self.stack} | self.kwargs))
 
     def execute(self, event, *args, **kwargs):

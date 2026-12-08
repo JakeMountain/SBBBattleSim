@@ -11,7 +11,8 @@ logger = logging.getLogger(__name__)
 
 class SoltakAuraBuff(Aura):
     def execute(self, *characters, **kwargs):
-        logger.debug(f'{self} execute ({characters}, {kwargs})')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self} execute ({characters}, {kwargs})')
         for char in characters:
             if not self._lambda(char):
                 continue
@@ -19,16 +20,19 @@ class SoltakAuraBuff(Aura):
             self._char_buffer.add(char)
             char._action_history.append(self)
 
-            logger.debug(f'{self.source.pretty_print()} is protecting {char.pretty_print()}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self.source.pretty_print()} is protecting {char.pretty_print()}')
             char.invincible = True
 
     def _clear(self, char, *args, **kwargs):
-        logger.debug(f'{self.source.pretty_print()} is no longer protecting {char.pretty_print()}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.source.pretty_print()} is no longer protecting {char.pretty_print()}')
         char.invincible = False
 
     def roll_back(self, *characters, **kwargs):
         char_iter = characters or self._char_buffer.copy()
-        logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
         for char in char_iter:
             if char not in self._char_buffer:
                 continue

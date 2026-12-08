@@ -45,7 +45,8 @@ class Registry(object):
         assert name not in self.treasures
         treasure.id = name
         self.treasures[name] = treasure
-        logger.debug(f'Registered {name} - {treasure}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Registered {name} - {treasure}')
 
     def filter(self, _lambda: typing.Callable[[type], bool] =lambda treasure_cls: True):
         return (treasure_cls for treasure_cls in self.values() if _lambda(treasure_cls))

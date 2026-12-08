@@ -76,14 +76,25 @@ def from_state(state: dict):
 
     assert isinstance(sim_data, dict)
 
-    logger.info(json.dumps(sim_data))
+    if logger.isEnabledFor(logging.INFO):
+        logger.info(json.dumps(sim_data))
 
     return sim_data
 
 
+def _fresh_copy(data):
+    """A copy of the input (plain dicts, lists and values) for one fight. deepcopy did the same, more slowly."""
+    if isinstance(data, dict):
+        return {key: _fresh_copy(value) for key, value in data.items()}
+    if isinstance(data, list):
+        return [_fresh_copy(value) for value in data]
+    return data
+
+
 def simulate_brawl(data: dict, k: int) -> List[CombatStats]:
-    logger.debug(f'Simulation Process Starting (k={k})')
-    return [fight(*(Player(id=i, **d) for i, d in deepcopy(data).items())) for _ in range(k)]
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug(f'Simulation Process Starting (k={k})')
+    return [fight(*(Player(id=i, **d) for i, d in _fresh_copy(data).items())) for _ in range(k)]
 
 
 def _process(data: dict, t: int = 1, k: int = 1, timeout: int = 30) -> List[CombatStats]:

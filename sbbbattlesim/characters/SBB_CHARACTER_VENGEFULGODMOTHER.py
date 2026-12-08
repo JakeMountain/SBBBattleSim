@@ -4,6 +4,7 @@ from sbbbattlesim.utils import Tribe
 
 
 class NutCrackerOnDamageAndSurvive(OnDamagedAndSurvived):
+    recorded = True  # read by a stat
     def handle(self, stack, reason, *args, **kwargs):
         if self.manager not in self.manager.player.combat_records:
             self.manager.quest_counter -= 1

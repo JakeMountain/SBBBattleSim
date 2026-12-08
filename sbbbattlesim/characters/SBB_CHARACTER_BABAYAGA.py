@@ -15,7 +15,8 @@ class BabaYagaOnSlayBuff(OnSlay):
 
         for _ in range(2 if self.source.golden else 1):
             with stack.open(source=self, *args, **kwargs) as executor:
-                logger.debug(f'Baba Yaga Triggering OnAttackAndKill {source} ({args} {kwargs})')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'Baba Yaga Triggering OnAttackAndKill {source} ({args} {kwargs})')
                 executor.execute(source, *args, **kwargs)
 
 

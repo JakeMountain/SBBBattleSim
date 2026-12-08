@@ -10,9 +10,11 @@ logger = logging.getLogger(__name__)
 
 class MerlinOnSpellCast(OnSpellCast):
     def handle(self, caster, spell, target, stack, *args, **kwargs):
-        logger.debug(f'ON CAST {caster} {spell} {target}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'ON CAST {caster} {spell} {target}')
         valid_targets = self.source.player.valid_characters()
-        logger.debug(f'MERLIN TARGET {valid_targets}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'MERLIN TARGET {valid_targets}')
         if valid_targets:
             target_character = random.choice(valid_targets)
             Buff(reason=ActionReason.MERLIN_BUFF, source=self.source, targets=[target_character],
