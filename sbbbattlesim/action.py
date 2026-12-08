@@ -328,7 +328,8 @@ class Action:
                 heal=self.heal,
             )
             self.source.player.combat_records.append(record)
-            char.player.combat_records.append(record)
+            if char.player is not self.source.player:  # (it was added twice when they were the same player)
+                char.player.combat_records.append(record)
 
             if not self._lambda(char) or char in self._char_buffer:
                 continue
