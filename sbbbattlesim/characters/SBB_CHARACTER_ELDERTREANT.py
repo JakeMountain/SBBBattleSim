@@ -8,8 +8,8 @@ from sbbbattlesim.utils import Tribe
 class HeartWoodOnStart(OnStart):
     def handle(self, stack, *args, **kwargs):
         stat_change = 4 if self.source.golden else 2
-        for pos in utils.get_support_targets(self.source.position,
-                                             horn='SBB_TREASURE_BANNEROFCOMMAND' in self.source.player.treasures):
+        # (Horn of Olympus: this compared an id with the list of Treasure objects, so it was never found)
+        for pos in utils.get_support_targets(self.source.position, horn=self.source.player.banner_of_command):
             char = self.source.player.characters[pos]
             if char is not None:
                 if Tribe.TREANT in char.tribes:

@@ -8,7 +8,10 @@ class HelmOfTheUglyGoslingOnStartBuff(OnStart):
 
     def handle(self, stack, *args, **kwargs):
         for _ in range(bool(self.source.multiplier) + 1):
-            weakest = sorted(self.source.player.valid_characters(), key=lambda char: char.attack)[0]
+            characters = self.source.player.valid_characters()
+            if not characters:
+                return  # (an empty board raised IndexError and ended the simulation)
+            weakest = min(characters, key=lambda char: char.attack)
             Buff(reason=ActionReason.HELM_OF_THE_UGLY_GOSLING, source=self.source, targets=[weakest],
                  attack=10, health=10, stack=stack).resolve()
 
