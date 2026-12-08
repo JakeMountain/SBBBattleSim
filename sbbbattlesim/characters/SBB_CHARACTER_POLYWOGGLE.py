@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.events import OnAttackAndKill
@@ -15,7 +13,7 @@ class PolyWoggleSlay(OnAttackAndKill):
         level = min(self.manager.player.level + golden_promotion, 6)
         valid_chars = character_registry.pool(('POLYWOGGLE', level), lambda char: char._level == level)
         if valid_chars:
-            char = random.choice(valid_chars)
+            char = self.manager.player.rng.choice(valid_chars)
             # TODO how to handle tribe complexity
 
             new_char = char(

@@ -1,5 +1,4 @@
 import logging
-import random
 
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
@@ -19,7 +18,7 @@ class TrojanDonkeySummon(OnDamagedAndSurvived):
         else:
             valid_summons = character_registry.pool(('TROJANDONKEY', False, level), lambda char: char._level <= level)
         if valid_summons:
-            _summon = random.choice(valid_summons)
+            _summon = self.manager.player.rng.choice(valid_summons)
             summon = _summon.new(
                 player=self.manager.player,
                 position=self.manager.position,

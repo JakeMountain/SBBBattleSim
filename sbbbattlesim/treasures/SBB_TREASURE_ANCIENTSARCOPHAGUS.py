@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Damage, Aura, ActionReason
 from sbbbattlesim.events import OnDeath
 from sbbbattlesim.treasures import Treasure
@@ -14,7 +12,7 @@ class AncientSarcophagusOnDeath(OnDeath):
             valid_targets = self.manager.player.opponent.valid_characters()
             if valid_targets:
                 Damage(damage=3, reason=ActionReason.ANCIENT_SARCOPHAGUS, source=self.source,
-                       targets=[random.choice(valid_targets)]).resolve()
+                       targets=[self.manager.player.rng.choice(valid_targets)]).resolve()
 
 
 class TreasureType(Treasure):

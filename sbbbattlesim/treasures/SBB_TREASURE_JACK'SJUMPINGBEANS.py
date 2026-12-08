@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.events import OnStart
 from sbbbattlesim.treasures import Treasure
@@ -11,7 +9,7 @@ class JacksJumpingBeansOnStartBuff(OnStart):
             characters = self.source.player.valid_characters()
             if not characters:
                 return  # (an empty board raised IndexError and ended the simulation)
-            target_character = random.choice(characters)
+            target_character = self.source.player.rng.choice(characters)
             Buff(reason=ActionReason.JACKS_JUMPING_BEANS, source=self.source, targets=[target_character],
                  attack=4, health=4, stack=stack).resolve()
 

@@ -1,6 +1,5 @@
 import collections
 import logging
-import random
 import typing
 from collections import OrderedDict, defaultdict
 from copy import copy
@@ -51,6 +50,8 @@ class Player(EventManager):
         self.spells = spells or []
         self.auras = set()
         self.level = level
+        self.rng = utils.DEFAULT_RNG  # the fight's random choices (combat.fight sets both players' to its own)
+        self.observer = None  # combat.fight's observer, told of attacks, damage, deaths, summons and spells
 
         # Hidden Counters
         self._spells_cast = kwargs.get('spells_cast', None)
@@ -338,6 +339,8 @@ class Player(EventManager):
             char._despawned = True  # off the board: dead, or transformed into something else
             if kill:
                 self.graveyard.append(char)
+                if self.observer is not None:
+                    self.observer('death', character=char)
                 if logger.isEnabledFor(logging.INFO):
                     logger.info(f'{char.pretty_print()} died')
 
@@ -400,6 +403,8 @@ class Player(EventManager):
             summoned_characters.append(self.spawn(char, pos))
             # Transforms also spawn, but they are not summons
             self.combat_records.append(Record(target=char, reason=ActionReason.SUMMON))
+            if self.observer is not None:
+                self.observer('summon', character=char)
 
         # The player handles on-summon effects
         if onsummon:
@@ -413,6 +418,8 @@ class Player(EventManager):
             character.has_attacked = char_to_transform.has_attacked
             self.despawn(char_to_transform, kill=False)
             self.spawn(character, pos)
+            if self.observer is not None:
+                self.observer('transform', old=char_to_transform, new=character)
 
     def valid_characters(self, _lambda: typing.Callable[[Character], bool] = None) -> typing.List['Character']:
         """
@@ -431,10 +438,13 @@ class Player(EventManager):
         if spell.targeted:
             valid_targets = self.valid_characters(_lambda=spell.filter)
             if valid_targets:
-                target = random.choice(valid_targets)
+                target = self.rng.choice(valid_targets)
 
         if spell.targeted and target is None:
             return
+
+        if self.observer is not None:
+            self.observer('spell', player=self, spell=spell_id, target=target)
 
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.id} casting {spell}')

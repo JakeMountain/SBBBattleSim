@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Damage, ActionReason
 from sbbbattlesim.spells import Spell
 
@@ -12,7 +10,7 @@ class SpellType(Spell):
     def cast(self, target: 'Character' = None, *args, **kwargs):
         valid_targets = self.player.opponent.valid_characters()
         if valid_targets:
-            target = random.choice(valid_targets)
+            target = self.player.rng.choice(valid_targets)
             # target.change_stats(attack=-12, health=-12, temp=False, reason=StatChangeCause.SHRIVEL, source=self, *args, **kwargs)
             Damage(
                 damage=0,

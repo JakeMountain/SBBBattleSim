@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
@@ -16,7 +14,7 @@ class WombatsInDisguiseOnDeath(OnDeath):
             ('WOMBATSINDISGUISE', level), lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE")
 
         if valid_summons:
-            summon = random.choice(valid_summons).new(
+            summon = self.manager.player.rng.choice(valid_summons).new(
                 player=self.manager.player,
                 position=self.manager.position,
                 golden=self.manager.golden

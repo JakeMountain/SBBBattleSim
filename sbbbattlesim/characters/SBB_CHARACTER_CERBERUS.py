@@ -4,7 +4,6 @@ from sbbbattlesim.action import ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnAttackAndKill, OnDeath
 from sbbbattlesim.utils import get_behind_targets, Tribe
-import random
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +14,7 @@ class GrimSoulOnDeath(OnDeath):
     def handle(self, stack, *args, **kwargs):
         targets = self.manager.player.valid_characters(lambda char: char.slay and char.id not in ['SBB_CHARACTER_CERBERUS', 'SBB_CHARACTER_LOBO'])
         if targets:
-            target = random.choice(targets)
+            target = self.manager.player.rng.choice(targets)
             itr = 2 if self.manager.golden else 1
             slays = [evt for evt in target.get('OnAttackAndKill') if evt.slay]
             for _ in range(itr):

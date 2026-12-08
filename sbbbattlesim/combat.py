@@ -1,5 +1,4 @@
 import logging
-import random
 import sys
 import typing
 from dataclasses import dataclass
@@ -9,6 +8,7 @@ from sbbbattlesim.action import ActionReason
 from sbbbattlesim.events import EventManager, EventStack, dispatch_key
 from sbbbattlesim.player import Player
 from sbbbattlesim.stats import calculate_adv_stats, StatBase
+from sbbbattlesim.utils import DEFAULT_RNG
 
 sys.setrecursionlimit(500)
 
@@ -37,7 +37,23 @@ def calculate_damage(player: Player) -> int:
     return damage
 
 
-def fight(p1: Player, p2: Player, limit=-1):
+def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
+    """
+    One fight between two players. `rng` makes every random choice of the fight (anything with random.Random's
+    choice and sample); by default the random module's shared generator, so random.seed() still steers it.
+    `observer`, if given, is called as observer(kind, **details) as the fight happens, for tools that follow a fight
+    step by step (the tracker's fight replay). It only watches: it must not change the fight.
+        'attack'    attacker, defender (characters), after both sides' before-attack triggers (so a Medusa's
+                    defender is the Statue), as the hits are about to land
+        'damage'    source, target, amount (a character losing health; source may be a character, hero, spell or
+                    treasure)
+        'death'     character
+        'summon'    character (already in its slot)
+        'transform' old, new (characters)
+        'spell'     player, spell (an id), target (a character or None): a spell cast during the fight
+    """
+    p1.rng = p2.rng = rng if rng is not None else DEFAULT_RNG
+    p1.observer = p2.observer = observer
     p1.prepare_combat()
     p2.prepare_combat()
     p1.opponent, p2.opponent = p2, p1
@@ -189,7 +205,7 @@ def who_goes_first(p1, p2):
     elif p2cnt > p1cnt:
         defending, attacking = p1, p2
     else:
-        attacking, defending = random.sample((p1, p2), 2)
+        attacking, defending = p1.rng.sample((p1, p2), 2)
 
     return attacking, defending
 
@@ -243,7 +259,7 @@ def attack(attack_position, attacker, defender, **kwargs):
     if not valid_defenders:
         return
 
-    defend_character = random.choice(valid_defenders)
+    defend_character = attacker.rng.choice(valid_defenders)
     defend_position = defend_character.position
 
     # AFTER THIS POINT BOTH ATTACK AND DEFEND POSITION IS DEFINED
@@ -263,6 +279,9 @@ def attack(attack_position, attacker, defender, **kwargs):
 
     if attack_character is None or defend_character is None:
         return
+
+    if attacker.observer is not None:
+        attacker.observer('attack', attacker=attack_character, defender=defend_character)
 
     attacker_damage = defend_character.generate_attack(target=attack_character, source=defend_character, reason=ActionReason.DAMAGE_WHILE_DEFENDING, attacking=False)
     defender_damage = attack_character.generate_attack(target=defend_character, source=attack_character, reason=ActionReason.DAMAGE_WHILE_ATTACKING, attacking=True)

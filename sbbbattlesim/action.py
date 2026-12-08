@@ -250,6 +250,9 @@ class Action:
                 char('OnDamagedAndSurvived', damage=0, reason=ActionReason.DAMAGE_AND_SURVIVE, *args, **kwargs)
                 return
             char._damage += self.damage
+            observer = getattr(char.player, 'observer', None)
+            if observer is not None:
+                observer('damage', source=self.source, target=char, amount=self.damage)
 
         if self.heal > 0 or self.heal == -1:
             char._damage = 0 if self.heal == -1 else max(char._damage - self.heal, 0)

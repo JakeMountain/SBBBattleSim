@@ -1,5 +1,4 @@
 import logging
-import random
 
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
@@ -28,7 +27,7 @@ class PumpkinKingOnDeath(OnDeath):
                 summon_choices = [character_registry['SBB_CHARACTER_CAT']]
 
             if summon_choices:
-                summons.append(random.choice(summon_choices).new(
+                summons.append(self.manager.player.rng.choice(summon_choices).new(
                     player=self.manager.player,
                     position=dead.position,
                     golden=self.manager.golden

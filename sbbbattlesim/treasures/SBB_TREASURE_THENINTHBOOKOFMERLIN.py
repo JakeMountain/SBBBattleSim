@@ -13,7 +13,7 @@ class NinthBookOnDeath(OnDeath):
 
     # TODO Does this trigger twice or are there two last breaths
     def handle(self, stack, reason, *args, **kwargs):
-        spell = random_combat_spell(self.manager.player.level)
+        spell = random_combat_spell(self.manager.player.level, self.manager.player.rng)
         if spell:
             self.manager.player.cast_spell(spell.id)
 
