@@ -289,6 +289,7 @@ def attack(attack_position, attacker, defender, **kwargs):
     if not attack_character.ranged:
         attacker_damage.execute()
     defender_damage.execute()
+    previous_attacked, defender.attacked_character = defender.attacked_character, defend_character
 
     if not attack_character.ranged:
         attacker_damage.resolve()
@@ -305,3 +306,11 @@ def attack(attack_position, attacker, defender, **kwargs):
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)
+
+    defender.attacked_character = previous_attacked
+
+    # Bonus attacks (Court Wizard) happen once everything this attack set off has played out
+    while defender.bonus_attacks:
+        bonus_character, bonus_position = defender.bonus_attacks.pop(0)
+        if defender.is_on_board(bonus_character):
+            attack(attack_position=bonus_position, attacker=defender, defender=attacker)
