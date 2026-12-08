@@ -25,6 +25,10 @@ def dispatch_key(event):
 
 
 class Event:
+    # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
+    # kinds of event (the ones that set this), so the others don't make one.
+    recorded = False
+
     def __init__(
             self,
             manager: ('EventManager', 'Character', 'Player', 'Board'),
@@ -267,7 +271,8 @@ class EventManager:
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug(f'Firing {evt} with {args} {kwargs}')
                 executor.execute(evt, *args, **kwargs)
-                self.player.combat_records.append(Record(event=evt))
+                if evt.recorded:
+                    self.player.combat_records.append(Record(event=evt))
 
         return stack
 

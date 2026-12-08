@@ -7,6 +7,7 @@ from sbbbattlesim.utils import Tribe
 
 
 class PolyWoggleSlay(OnAttackAndKill):
+    recorded = True  # read by a stat
     slay = True
 
     def handle(self, killed_character, stack, *args, **kwargs):

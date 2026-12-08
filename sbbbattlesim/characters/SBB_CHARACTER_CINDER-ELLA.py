@@ -4,6 +4,7 @@ from sbbbattlesim.utils import Tribe
 
 
 class CinderellaOnSpellCast(OnSpellCast):
+    recorded = True  # read by a stat
     def handle(self, caster, spell, target, stack, reason=None, *args, **kwargs):
         self.source.progress_quest(1)
 

@@ -4,6 +4,7 @@ from sbbbattlesim.utils import Tribe
 
 
 class BravePrincessSlay(OnAttackAndKill):
+    recorded = True  # read by a stat
     slay = True
 
     def handle(self, killed_character, *args, **kwargs):

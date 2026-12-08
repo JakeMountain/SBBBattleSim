@@ -4,6 +4,7 @@ from sbbbattlesim.events import OnDeath
 
 
 class HumptyDumptyOnDeath(OnDeath):
+    recorded = True  # read by a stat
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):

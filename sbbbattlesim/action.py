@@ -316,13 +316,12 @@ class Action:
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'{self} execute ({char.pretty_print()}, {kwargs})')
 
+            # (target_id, target_attack and target_health were filled in here, reading the target's stats for every
+            # record, but nothing reads them)
             record = Record(
                 reason=self.reason,
                 source=self.source,
                 target=char,
-                target_id=char.id,
-                target_attack=char.attack,
-                target_health=char.health,
                 attack=self.attack,
                 health=self.health,
                 damage=self.damage,

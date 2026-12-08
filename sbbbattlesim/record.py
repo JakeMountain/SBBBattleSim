@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-@dataclass
+@dataclass(slots=True)  # one per action target: thousands per fight
 class Record:
     reason: 'ActionReason' = None
     source: ('Character', 'Hero', 'Spell', 'Treasure') = None
