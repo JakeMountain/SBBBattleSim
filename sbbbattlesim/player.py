@@ -204,7 +204,7 @@ class Player(EventManager):
         return support_itr
 
     def add_aura(self, *auras: Aura, **kwargs):
-        auras = sorted(set(auras), key=lambda aura: aura.priority, reverse=True)
+        auras = sorted(set(auras), key=lambda aura: (aura.priority, -aura.seq), reverse=True)
 
         for aura in auras:
             aura.execute(*self.valid_characters(), **kwargs)
@@ -296,7 +296,7 @@ class Player(EventManager):
         support_positions = (5, 6, 7) if self.banner_of_command else utils.get_behind_targets(position)
         support_units = self.valid_characters(_lambda=lambda char: (char.position in support_positions and char.support))
         support_buffs = set([char.support for char in support_units])
-        for buff in sorted(self.auras | support_buffs, key=lambda b: b.priority, reverse=True):
+        for buff in sorted(self.auras | support_buffs, key=lambda b: (b.priority, -b.seq), reverse=True):
             buff.execute(character)
 
         # Apply new support buffs

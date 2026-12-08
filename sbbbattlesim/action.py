@@ -7,7 +7,7 @@ from enum import Enum
 from typing import List
 import inspect
 
-from sbbbattlesim.events import Event
+from sbbbattlesim.events import Event, creation_order
 from sbbbattlesim.record import Record
 
 logger = logging.getLogger(__name__)
@@ -198,6 +198,7 @@ class Action:
             *args,
             **kwargs
     ):
+        self.seq = next(creation_order)  # breaks ties on priority (events.creation_order)
         self.reason = reason
         self.source = source
         self.targets = targets or []

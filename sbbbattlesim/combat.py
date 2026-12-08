@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from sbbbattlesim.action import ActionReason
-from sbbbattlesim.events import EventManager, EventStack
+from sbbbattlesim.events import EventManager, EventStack, dispatch_key
 from sbbbattlesim.player import Player
 from sbbbattlesim.stats import calculate_adv_stats, StatBase
 
@@ -54,7 +54,7 @@ def fight(p1: Player, p2: Player, limit=-1):
             if not evts:
                 return
 
-            sorting_lambda = lambda x: (x.priority, getattr(x.manager, 'position', 0))
+            sorting_lambda = dispatch_key
             evts = sorted(evts, key=sorting_lambda, reverse=True)
 
             priority = None

@@ -1,5 +1,6 @@
 import collections
 import inspect
+import itertools
 import logging
 import queue
 import typing
@@ -10,6 +11,16 @@ import copy
 from sbbbattlesim.record import Record
 
 logger = logging.getLogger(__name__)
+
+
+# Creation order: breaks ties between events (and actions) of the same priority and position. Sets held them, and
+# a set's order follows memory addresses, so the same fight with the same random seed could end differently.
+creation_order = itertools.count()
+
+
+def dispatch_key(event):
+    """Higher priority first, then the higher position, then the one created first (sorted with reverse=True)."""
+    return event.priority, getattr(event.manager, 'position', 0), -event.seq
 
 
 class Event:
@@ -24,6 +35,7 @@ class Event:
         self.source = source
         self.priority = priority
         self.kwargs = kwargs
+        self.seq = next(creation_order)
 
     def __ge__(self, other):
         return self.priority >= other.priority
@@ -199,7 +211,7 @@ class EventManager:
         if not evts:
             return
 
-        sorting_lambda = lambda x: (x.priority, getattr(x.manager, 'position', 0))
+        sorting_lambda = dispatch_key
         evts = sorted(evts, key=sorting_lambda, reverse=True)
 
         priority = None
