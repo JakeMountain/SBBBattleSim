@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.events import OnStart
 from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import random_start_combat_spell
@@ -8,7 +6,7 @@ from sbbbattlesim.utils import random_start_combat_spell
 class DeckOfManyThingsOnStart(OnStart):
     def handle(self, *args, **kwargs):
         for _ in range(bool(self.source.multiplier) + 1):
-            spell = random_start_combat_spell(self.source.player.level)
+            spell = random_start_combat_spell(self.source.player.level, self.source.player.rng)
             if spell:
                 self.source.player.cast_spell(spell.id)
 

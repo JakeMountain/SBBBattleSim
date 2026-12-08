@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim import utils
 from sbbbattlesim.action import Damage, ActionReason
 from sbbbattlesim.spells import Spell
@@ -16,7 +14,7 @@ class SpellType(Spell):
             valid_targets = self.player.opponent.valid_characters(_lambda=lambda char: char.position in (5, 6, 7))
 
         if valid_targets:
-            target = random.choice(valid_targets)
+            target = self.player.rng.choice(valid_targets)
             targets = [target]
             for behind_position in utils.get_behind_targets(target.position):
                 char = self.player.opponent.characters.get(behind_position)

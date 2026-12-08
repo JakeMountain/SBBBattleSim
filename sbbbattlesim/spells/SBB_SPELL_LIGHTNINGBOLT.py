@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Damage, ActionReason
 from sbbbattlesim.spells import Spell
 
@@ -13,4 +11,4 @@ class SpellType(Spell):
         valid_targets = self.player.opponent.valid_characters(_lambda=lambda char: char.position in (5, 6, 7))
         if valid_targets:
             Damage(damage=10, reason=ActionReason.LIGHTNING_BOLT, source=self,
-                   targets=[random.choice(valid_targets)]).resolve()
+                   targets=[self.player.rng.choice(valid_targets)]).resolve()

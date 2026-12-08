@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnDeath
@@ -16,7 +14,7 @@ class FriendlySpiritLastBreath(OnDeath):
 
         golden_multiplier = 2 if self.manager.golden else 1
 
-        char = random.choice(chars)
+        char = self.manager.player.rng.choice(chars)
         Buff(reason=ActionReason.FRIENDLY_SPIRIT_BUFF, source=self.manager, targets=[char],
              attack=self.manager.attack * golden_multiplier, health=self.manager.max_health * golden_multiplier,
              stack=stack).execute()

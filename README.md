@@ -34,6 +34,20 @@ Each card's behavior is a class in `sbbbattlesim/{characters,treasures,spells,he
 card id. A card id with no class fights as plain stats (a character) or does nothing (a treasure, spell or hero),
 without any warning.
 
+### Randomness and watching a fight
+
+One fight is `sbbbattlesim.combat.fight(p1, p2, rng=None, observer=None)`, with two `Player(id=..., **data)`.
+
+- **`rng`** makes every random choice in the fight: who attacks first on a tie, attack targets, spell targets,
+  random summons and spells. Anything with `random.Random`'s `choice` and `sample` will do, e.g.
+  `random.Random(seed)`. By default it's the `random` module's shared generator, so `random.seed()` steers fights.
+  Card code reaches it as `player.rng` (`self.player.rng`, `self.manager.player.rng`, ...) and must never call the
+  `random` module itself: `tests/test_rng.py` checks that.
+- **`observer`**, if given, is called as `observer(kind, **details)` while the fight runs: `attack` (attacker,
+  defender), `damage` (source, target, amount), `death` (character), `summon` (character), `transform` (old, new),
+  `spell` (player, spell, target). It must only watch. SBBTracker's fight replay (`tools/fight_replay.py`) uses both
+  to replay real fights from the game's log and find where the simulator first does something else.
+
 ## Tests
 
 ```sh

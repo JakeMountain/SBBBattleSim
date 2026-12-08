@@ -1,5 +1,3 @@
-import random
-
 from sbbbattlesim.characters import Character
 from sbbbattlesim.action import Damage, ActionReason
 from sbbbattlesim.events import OnDeath
@@ -16,7 +14,7 @@ class WretchedMummyDeath(OnDeath):
                 damage=self.manager.attack * (1 + bool(self.manager.golden)),
                 reason=ActionReason.WRETCHED_MUMMY_EXPLOSION,
                 source=self.manager,
-                targets=[random.choice(valid_targets)]
+                targets=[self.manager.player.rng.choice(valid_targets)]
             ).resolve()
 
 

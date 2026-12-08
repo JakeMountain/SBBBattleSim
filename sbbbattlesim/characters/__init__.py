@@ -186,7 +186,7 @@ class Registry(object):
         """
         filter(_lambda) as a tuple, worked out once per key. For cards that summon a random character during a
         fight: scanning the whole registry each time cost more than the rest of the trigger. `key` must identify
-        everything `_lambda` depends on. The order is the registry's, so random.choice picks as it did.
+        everything `_lambda` depends on. The order is the registry's, so rng.choice picks as it did.
         """
         found = self._pools.get(key)
         if found is None:

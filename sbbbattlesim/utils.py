@@ -7,6 +7,12 @@ logger = logging.getLogger(__name__)
 
 from sbbbattlesim.spells import registry as spell_registry
 
+# Where a fight's random choices come from. Every random choice goes through the fight's rng (`fight(rng=...)`,
+# reachable as `player.rng` from anything that has a player), never the random module directly, so a fight can run
+# on its own seeded random.Random, or be replayed with chosen outcomes. The default is the random module itself, so
+# its shared generator is used and random.seed() steers fights exactly as before.
+DEFAULT_RNG = random
+
 LOKI_SPELLS = (
     '''SBB_SPELL_TESTYOURMIGHT''',  # Magic Research
     '''SBB_SPELL_SUGARANDSPICE''',  # Sugar and Spice
@@ -132,16 +138,16 @@ def _spell_pool(kind, level, ids):
     return found
 
 
-def random_combat_spell(level: int):
+def random_combat_spell(level: int, rng):
     valid_spells = _spell_pool('combat', level, COMBAT_SPELLS)
     if valid_spells:
-        return random.choice(valid_spells)
+        return rng.choice(valid_spells)
 
 
-def random_start_combat_spell(level: int):
+def random_start_combat_spell(level: int, rng):
     valid_spells = _spell_pool('start', level, START_OF_FIGHT_SPELLS)
     if valid_spells:
-        return random.choice(valid_spells)
+        return rng.choice(valid_spells)
 
 
 # TODO are these the same across different effects (robin wood, helm of the gosling, juliets in graveyards)
@@ -157,7 +163,7 @@ def find_stat_extreme_character(player: 'Player', strongest: bool = True):
     sub_char = func(valid_characters, key=lambda char: (char.attack, char.cost, char.position))
     sub_chars = list(
         filter(lambda char: char.attack == sub_char.attack and char.cost == sub_char.cost, valid_characters))
-    return random.choice(sub_chars)
+    return player.rng.choice(sub_chars)
 
 
 def find_strongest_character(player: 'Player'):

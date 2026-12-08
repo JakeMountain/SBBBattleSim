@@ -1,5 +1,4 @@
 import logging
-import random
 
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.events import OnSpellCast
@@ -16,7 +15,7 @@ class MerlinOnSpellCast(OnSpellCast):
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'MERLIN TARGET {valid_targets}')
         if valid_targets:
-            target_character = random.choice(valid_targets)
+            target_character = self.source.player.rng.choice(valid_targets)
             Buff(reason=ActionReason.MERLIN_BUFF, source=self.source, targets=[target_character],
                  attack=1, health=1, temp=False, stack=stack).resolve()
 
