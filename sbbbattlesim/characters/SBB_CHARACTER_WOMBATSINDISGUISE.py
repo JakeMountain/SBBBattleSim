@@ -11,8 +11,9 @@ class WombatsInDisguiseOnDeath(OnDeath):
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
-        _lambda = lambda char: char._level <= self.manager.player.level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE"
-        valid_summons = [*character_registry.filter(_lambda=_lambda)]
+        level = self.manager.player.level
+        valid_summons = character_registry.pool(
+            ('WOMBATSINDISGUISE', level), lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE")
 
         if valid_summons:
             summon = random.choice(valid_summons).new(

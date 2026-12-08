@@ -162,6 +162,7 @@ CHARACTER_EXCLUSION = (
 class Registry(object):
     characters = OrderedDict()
     auto_registered = False
+    _pools = {}  # key -> tuple of character classes, see pool()
 
     def __getitem__(self, item):
         return self.characters.get(item, Character)
@@ -176,8 +177,20 @@ class Registry(object):
         assert name not in self.characters, name
         character.id = name
         self.characters[name] = character
+        self._pools.clear()
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Registered {name} - {character}')
+
+    def pool(self, key, _lambda: typing.Callable[[type], bool]) -> tuple:
+        """
+        filter(_lambda) as a tuple, worked out once per key. For cards that summon a random character during a
+        fight: scanning the whole registry each time cost more than the rest of the trigger. `key` must identify
+        everything `_lambda` depends on. The order is the registry's, so random.choice picks as it did.
+        """
+        found = self._pools.get(key)
+        if found is None:
+            found = self._pools[key] = tuple(self.filter(_lambda))
+        return found
 
     def filter(self, _lambda: typing.Callable[[type], bool] = lambda char_cls: True):
         return (

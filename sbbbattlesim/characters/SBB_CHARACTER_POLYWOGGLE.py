@@ -12,8 +12,8 @@ class PolyWoggleSlay(OnAttackAndKill):
 
     def handle(self, killed_character, stack, *args, **kwargs):
         golden_promotion = (2 if self.source.golden else 1)
-        _lambda = lambda char: char._level == min(self.manager.player.level + golden_promotion, 6)
-        valid_chars = list(character_registry.filter(_lambda=_lambda))
+        level = min(self.manager.player.level + golden_promotion, 6)
+        valid_chars = character_registry.pool(('POLYWOGGLE', level), lambda char: char._level == level)
         if valid_chars:
             char = random.choice(valid_chars)
             # TODO how to handle tribe complexity

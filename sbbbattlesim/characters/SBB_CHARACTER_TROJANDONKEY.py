@@ -11,12 +11,13 @@ logger = logging.getLogger(__name__)
 
 class TrojanDonkeySummon(OnDamagedAndSurvived):
     def handle(self, *args, **kwargs):
+        level = self.manager.player.level
         if self.manager.golden:
-            _lambda = lambda char: char._level == self.manager.player.level and char.id != "SBB_CHARACTER_TROJANDONKEY"
+            valid_summons = character_registry.pool(
+                ('TROJANDONKEY', True, level),
+                lambda char: char._level == level and char.id != "SBB_CHARACTER_TROJANDONKEY")
         else:
-            _lambda = lambda char: char._level <= self.manager.player.level
-
-        valid_summons = [*character_registry.filter(_lambda=_lambda)]
+            valid_summons = character_registry.pool(('TROJANDONKEY', False, level), lambda char: char._level <= level)
         if valid_summons:
             _summon = random.choice(valid_summons)
             summon = _summon.new(

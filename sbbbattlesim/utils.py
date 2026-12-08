@@ -120,14 +120,26 @@ def get_spawn_positions(position: int):
     return spawn_order.get(position, ())
 
 
+_spell_pools = {}  # (kind, level) -> tuple of spell classes, in registry order
+
+
+def _spell_pool(kind, level, ids):
+    key = (kind, level, len(spell_registry.spells))
+    found = _spell_pools.get(key)
+    if found is None:
+        found = _spell_pools[key] = tuple(spell_registry.filter(
+            _lambda=lambda spell_cls: (spell_cls._level <= level or spell_cls._level == 3) and spell_cls.id in ids))
+    return found
+
+
 def random_combat_spell(level: int):
-    valid_spells = list(spell_registry.filter(_lambda=lambda spell_cls: (spell_cls._level <= level or spell_cls._level == 3) and spell_cls.id in COMBAT_SPELLS))
+    valid_spells = _spell_pool('combat', level, COMBAT_SPELLS)
     if valid_spells:
         return random.choice(valid_spells)
 
 
 def random_start_combat_spell(level: int):
-    valid_spells = list(spell_registry.filter(_lambda=lambda spell_cls: (spell_cls._level <= level or spell_cls._level == 3) and spell_cls.id in START_OF_FIGHT_SPELLS))
+    valid_spells = _spell_pool('start', level, START_OF_FIGHT_SPELLS)
     if valid_spells:
         return random.choice(valid_spells)
 

@@ -20,9 +20,10 @@ class PumpkinKingOnDeath(OnDeath):
         )
         for dead in dead_in_order[:7]:
             if dead._level > 2:
-                summon_choices = list(character_registry.filter(
-                    _lambda=lambda char: (
-                                char._level > 1 and char._level == dead._level - 1 and Tribe.EVIL in char._tribes and char.id != "SBB_CHARACTER_PUMPKINKING")))
+                level = dead._level - 1
+                summon_choices = character_registry.pool(('PUMPKINKING', level), lambda char: (
+                    char._level > 1 and char._level == level and Tribe.EVIL in char._tribes
+                    and char.id != "SBB_CHARACTER_PUMPKINKING"))
             else:
                 summon_choices = [character_registry['SBB_CHARACTER_CAT']]
 
