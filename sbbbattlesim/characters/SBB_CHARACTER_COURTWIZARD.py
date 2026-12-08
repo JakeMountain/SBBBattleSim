@@ -2,7 +2,6 @@ import logging
 
 from sbbbattlesim.action import Aura, ActionReason
 from sbbbattlesim.characters import Character
-from sbbbattlesim.combat import attack
 from sbbbattlesim.events import OnDeath
 from sbbbattlesim.utils import Tribe
 
@@ -13,14 +12,12 @@ class CourtWizardOnDeathBuff(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason=None, *args, **kwargs):
-        if reason:
-            if reason == ActionReason.DAMAGE_WHILE_ATTACKING:
-                attack(
-                    attack_position=self.source.position,
-                    attacker=self.manager.player,
-                    defender=self.manager.player.opponent,
-                    **kwargs
-                )
+        # "attacked and killed": the Royal is the one being attacked right now. Whatever finishes it off counts (the
+        # attacker's damage, or a buff rolling back after its damage landed), and the bonus attack waits until the
+        # attack and everything it set off (slay, other deaths) has played out.
+        player = self.manager.player
+        if self.manager is player.attacked_character and player.is_on_board(self.source):
+            player.bonus_attacks.append((self.source, self.source.position))
 
 
 class CharacterType(Character):

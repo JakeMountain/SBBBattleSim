@@ -31,7 +31,7 @@ class CharacterType(Character):
     _attack = 2
     _health = 10
     _level = 4
-    _tribes = {Tribe.ANIMAL, Tribe.MAGE}
+    _tribes = {Tribe.ANIMAL}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

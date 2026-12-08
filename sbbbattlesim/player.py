@@ -94,6 +94,8 @@ class Player(EventManager):
         self.graveyard = []
         self._last_attacker = None
         self._attack_chain = 0
+        self.attacked_character = None  # the character being attacked right now (combat.attack)
+        self.bonus_attacks = []  # (character, slot) bonus attacks (Court Wizard) waiting for the attack to finish
         self.combat_records = []
         self.completed_quests = []
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])
@@ -227,6 +229,8 @@ class Player(EventManager):
         self.graveyard = []
         self._last_attacker = None
         self._attack_chain = 0
+        self.attacked_character = None
+        self.bonus_attacks = []
         self.combat_records = []
         self.completed_quests = []
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])

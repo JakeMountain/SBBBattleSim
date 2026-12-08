@@ -22,7 +22,7 @@ class CharacterType(Character):
     _attack = 4
     _health = 10
     _level = 4
-    _tribes = {Tribe.GOOD, Tribe.TREANT}
+    _tribes = {Tribe.GOOD, Tribe.ROYAL, Tribe.TREANT}
     _quest_counter = 4
 
     def __init__(self, *args, **kwargs):

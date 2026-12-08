@@ -4,7 +4,7 @@ from sbbbattlesim.treasures import Treasure
 
 
 class HelmOfTheUglyGoslingOnStartBuff(OnStart):
-    priority = 50
+    priority = 45
 
     def handle(self, stack, *args, **kwargs):
         for _ in range(bool(self.source.multiplier) + 1):
@@ -23,4 +23,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(HelmOfTheUglyGoslingOnStartBuff, source=self, priority=50)
+        self.player.register(HelmOfTheUglyGoslingOnStartBuff, source=self, priority=45)
