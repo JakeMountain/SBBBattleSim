@@ -319,6 +319,7 @@ class Player(EventManager):
                 self.auras.add(character.aura)
             character.aura.execute(*self.valid_characters())
 
+        character._despawned = False  # (a Phoenix Feather brings back the same character)
         character('OnSpawn')
 
         return character
@@ -331,8 +332,10 @@ class Player(EventManager):
             if logger.isEnabledFor(logging.INFO):
                 logger.info(f'Despawning {char.pretty_print()}')
             position = char.position
-            self.__characters[position] = None
+            if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
+                self.__characters[position] = None
 
+            char._despawned = True  # off the board: dead, or transformed into something else
             if kill:
                 self.graveyard.append(char)
                 if logger.isEnabledFor(logging.INFO):
@@ -361,6 +364,9 @@ class Player(EventManager):
                         pass
 
                 char.aura.roll_back()
+
+    def is_on_board(self, character) -> bool:
+        return self.__characters.get(character.position) is character
 
     @property
     def characters(self) -> typing.Dict[int, 'Character']:

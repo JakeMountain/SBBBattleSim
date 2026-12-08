@@ -61,6 +61,7 @@ class Character(EventManager):
         self._damage = 0
         self.slay_counter = 0
         self.dead = False
+        self._despawned = False
         self.invincible = False
         self.attack_multiplier = 1
 

@@ -98,6 +98,8 @@ def fight(p1: Player, p2: Player, limit=-1):
 
             with stack.open(*args, **kwargs) as executor:
                 for evt in self.get(event):
+                    if not evt.active():
+                        continue
                     if logger.isEnabledFor(logging.DEBUG):
                         logger.debug(f'Firing {evt} with {args} {kwargs}')
                     executor.execute(evt, *args, **kwargs)
