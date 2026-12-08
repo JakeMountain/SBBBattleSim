@@ -15,6 +15,7 @@ def calculate_adv_stats(player: Player):
     calculated_stats = {}
 
     char_ids = [char.id for char in player.starting_board.values() if char]
+    char_ids += [char.id for char in getattr(player, 'starting_hand', [])]  # Time Flies summons from the hand
     for slug, stat_cls in registry.stats.items():
         if stat_cls.disabled:
             continue

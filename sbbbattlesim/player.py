@@ -85,6 +85,7 @@ class Player(EventManager):
         # Combat values
         self.opponent = None
         self.starting_board = copy(self.__characters)
+        self.starting_hand = list(self.hand)
         self.stateful_effects = {}  # Currently only used for old puff puff logic. TODO: redo logic to use new hidden counter
         self._attack_slot = None
         self.graveyard = []
@@ -116,6 +117,14 @@ class Player(EventManager):
                     auras.update(set(treasure.aura))
                 except TypeError:
                     auras.add(treasure.aura)
+
+        # Characters that act from the hand (Time Flies). One aura per kind: each trigger uses one card.
+        hand_auras = {}
+        for char in self.hand:
+            hand_aura = getattr(char, 'hand_aura', None)
+            if hand_aura and char.id not in hand_auras:
+                hand_auras[char.id] = hand_aura
+        auras.update(hand_auras.values())
 
         for aura in auras:
             logger.debug(f'{self.id} found aura {aura}')
@@ -205,6 +214,7 @@ class Player(EventManager):
     def prepare_combat(self):
         self.opponent = None
         self.starting_board = copy(self.__characters)
+        self.starting_hand = list(self.hand)
         self.stateful_effects = {}  # Currently only used for old puff puff logic. TODO: redo logic to use new hidden counter
         self._attack_slot = None
         self.graveyard = []
@@ -303,10 +313,6 @@ class Player(EventManager):
             character.aura.execute(*self.valid_characters())
 
         character('OnSpawn')
-        self.combat_records.append(Record(
-            target=character,
-            reason=ActionReason.SUMMON
-        ))
 
         return character
 
@@ -376,6 +382,8 @@ class Player(EventManager):
                 break
 
             summoned_characters.append(self.spawn(char, pos))
+            # Transforms also spawn, but they are not summons
+            self.combat_records.append(Record(target=char, reason=ActionReason.SUMMON))
 
         # The player handles on-summon effects
         if onsummon:

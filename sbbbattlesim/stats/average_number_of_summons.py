@@ -24,6 +24,7 @@ class StatType(StatBase):
         'SBB_CHARACTER_PUMPKINKING',
         'SBB_CHARACTER_THREEBIGPIGS',
         'SBB_CHARACTER_LOBO',
+        'SBB_CHARACTER_LEAPFROG',  # Time Flies, summoned from the hand
     )
 
     @staticmethod
@@ -35,4 +36,5 @@ class StatType(StatBase):
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):
-        return (sum(stats) // len(stats))
+        # Integer division floored the average: 2.9 summons showed as 2
+        return round(sum(stats) / len(stats), 1)
