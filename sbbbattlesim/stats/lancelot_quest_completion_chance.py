@@ -13,7 +13,7 @@ class StatType(StatBase):
 
     @staticmethod
     def calculate(player: Player) -> int:
-        return sum(1 for char in player.completed_quests if char.id == 'SBB_CHARACTER_LANCELOT')
+        return min(1, sum(1 for char in player.completed_quests if char.id == 'SBB_CHARACTER_LANCELOT'))
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):

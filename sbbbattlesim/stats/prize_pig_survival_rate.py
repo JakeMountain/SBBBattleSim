@@ -11,9 +11,8 @@ class StatType(StatBase):
 
     @staticmethod
     def calculate(player: Player) -> int:
-        return len(
-            player.valid_characters(_lambda=lambda char: char.id == 'SBB_CHARACTER_PRIZEDPIG')
-        )
+        # a chance: whether a Prized Pig survived (with two it went over 100%)
+        return min(1, len(player.valid_characters(_lambda=lambda char: char.id == 'SBB_CHARACTER_PRIZEDPIG')))
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):

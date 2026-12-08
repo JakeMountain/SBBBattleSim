@@ -41,7 +41,7 @@ def finalize_adv_stats(results: typing.List['CombatStats']) -> typing.Dict[str, 
     finalize_stats = {}  # {pid: {stat display name: stat pretty print}}
     for pid, stats in merged_stats.items():
         player_stats = {}
-        for sid, stat_list in sorted(stats.items(), key=lambda sids: sids[1]):
+        for sid, stat_list in sorted(stats.items()):  # (sorted by the lists of values, which meant nothing)
             stat_cls = registry.stats[sid]
             if not stat_cls.hidden:
                 player_stats[stat_cls.display_name] = stat_cls.display_format.format(stat_cls.merge(stat_list))

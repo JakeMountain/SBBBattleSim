@@ -24,4 +24,5 @@ class StatType(StatBase):
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):
-        return round((sum(stats) / len(stats)) * 100, 3)
+        # spells cast towards the quest per brawl, on average (it was multiplied by 100 like a percentage)
+        return round(sum(stats) / len(stats), 1)
