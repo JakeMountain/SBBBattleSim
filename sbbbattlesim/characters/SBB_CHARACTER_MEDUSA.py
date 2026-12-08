@@ -8,21 +8,22 @@ from sbbbattlesim.utils import Tribe
 logger = logging.getLogger(__name__)
 
 STATUE_ID = 'SBB_CHARACTER_STATUE'
+GOLDEN_STATUE_ID = 'SBB_CHARACTER_GOLDENSTATUE'
 
 
 class MedusaOnPreAttack(OnPreAttack):
     def handle(self, defend_position, defend_player, *args, **kwargs):
-        attack = 0
-        health = 3 if self.manager.golden else 6
-
         defend_character = defend_player.characters[defend_position]
 
-        if defend_character.id != STATUE_ID:
-            new_statue = character_registry[STATUE_ID](
-                self.manager.player,
+        if defend_character.id not in (STATUE_ID, GOLDEN_STATUE_ID):
+            statue_id = GOLDEN_STATUE_ID if self.manager.golden else STATUE_ID
+            new_statue = character_registry[statue_id](
+                # the defender's: it was Medusa's player, so when the Statue died that player despawned whatever
+                # stood in the same slot on their own side (often the Medusa)
+                defend_character.player,
                 defend_character.position,
-                attack,
-                health,
+                0,
+                3 if self.manager.golden else 6,
                 golden=False,
                 keywords=[], tribes=[], cost=1
             )
