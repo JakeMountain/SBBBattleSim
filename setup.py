@@ -1,12 +1,11 @@
 #!/usr/bin/env python
 
-from distutils.core import setup
-
-from setuptools import find_packages
+from setuptools import find_packages, setup  # (not distutils: Python 3.12 removed it)
 
 setup(
     name='sbbbattlesim',
     version='0.2',
     description='A Storybook Brawl Battle Simulator',
-    packages=find_packages(),
+    # not the tests: installed, they became a top-level "tests" package that hides the tracker's own
+    packages=find_packages(exclude=['tests', 'tests.*']),
 )
