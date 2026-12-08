@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # keeps the workflow actions (checkout, setup-python) current; the simulator has no other dependencies
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
