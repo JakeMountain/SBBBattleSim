@@ -44,23 +44,7 @@ def test_prized_pig_survival_rate():
     )
 
     stats = fight(player, enemy)
-    assert stats.adv_stats[player.id]['prize_pig_survival_rate'] == 2
-
-
-def test_prized_pig_survival_rate():
-    player = make_player(
-        characters=[
-            make_character(id='SBB_CHARACTER_PRIZEDPIG', health=15),
-            make_character(id='SBB_CHARACTER_PRIZEDPIG', health=15, position=2)
-        ]
-    )
-    enemy = make_player(
-        characters=[make_character(id='SHEEEEEEEEEEEEEEEEEEEEEP')],
-        treasures=['''SBB_TREASURE_HERMES'BOOTS''']
-    )
-
-    stats = fight(player, enemy)
-    assert stats.adv_stats[player.id]['prize_pig_survival_rate'] == 2
+    assert stats.adv_stats[player.id]['prize_pig_survival_rate'] == 1  # a chance per fight, however many pigs
 
 
 def test_nutcracker_quest_progression():

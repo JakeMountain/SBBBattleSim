@@ -10,8 +10,35 @@ credit for the original simulator goes to its authors.
 ## Using it
 
 SBBTracker includes this repo as a git submodule at `sbbtracker/SBBBattleSim` and installs it with
-`pip install ./sbbtracker/SBBBattleSim`. The entry points are `sbbbattlesim.from_state` (turns the tracker's
-board state into simulator input) and `sbbbattlesim.simulate`.
+`pip install --no-deps ./sbbtracker/SBBBattleSim`. The entry point is `sbbbattlesim.simulate.simulate_brawl(data, k)`:
+it runs `k` fights and returns their results. The tracker calls it on its own long-lived process pool. `simulate`
+does the same but starts a new pool on every call.
+
+`data` is plain dicts, one per player:
+
+```python
+{"player id": {"hero": "SBB_HERO_...", "level": 5,                    # level: added to the damage a win deals
+               "characters": [{"id": "SBB_CHARACTER_...", "attack": 4, "health": 4, "golden": False,
+                               "cost": 4, "position": 1,              # 1-4 front row, 5-7 back row
+                               "tribes": ["evil", "monster"], "quest_counter": 0}],
+               "treasures": ["SBB_TREASURE_..."], "spells": ["SBB_SPELL_..."],  # spells: cast this turn
+               "hand": [<characters, as above>],
+               "mihri_buff": 0}}                                      # Mihri, King Lion only
+```
+
+Ids are always `SBB_` card ids. Stats are the ones shown when the fight starts, so everything done in the shop is
+already in them. The tracker builds this in `sbbtracker/sim_input.py`. `sbbbattlesim.from_state`, which builds it
+from the tracker's parsed log lines, is kept for this repo's tests.
+
+Each card's behavior is a class in `sbbbattlesim/{characters,treasures,spells,heroes}/<card id>.py`, found by
+card id. A card id with no class fights as plain stats (a character) or does nothing (a treasure, spell or hero),
+without any warning.
+
+## Tests
+
+```sh
+python -m pytest tests -q -p no:cacheprovider
+```
 
 ## Contributing
 

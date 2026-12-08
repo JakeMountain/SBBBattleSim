@@ -199,9 +199,13 @@ def _who_goes_first(player):
     TIGER = '''SBB_HERO_THECOLLECTOR'''
     MIMIC = '''SBB_TREASURE_TREASURECHEST'''
     DRAC = '''SBB_HERO_DRACULA'''
+    MAGIC_BEANS = '''SBB_SPELL_HERMESMAGICBEANS'''  # "You attack first this brawl." (cast in the shop)
 
     cnt = 0
     if player.hero.id == DRAC:
+        cnt += 1
+
+    if MAGIC_BEANS in player.spells:
         cnt += 1
 
     if HERMES_BOOTS in [treasure.id for treasure in player.treasures]:

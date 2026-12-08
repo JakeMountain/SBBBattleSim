@@ -2,7 +2,7 @@ import collections
 import typing
 
 import pytest
-from attr import dataclass
+from dataclasses import dataclass, field  # (was attrs', which isn't a dependency)
 
 from sbbbattlesim.simulate import simulate_brawl, simulate
 from tests import PLAYER, make_character
@@ -35,7 +35,7 @@ class MockLogObject:
     is_golden: bool = ''
     cost: str = '0'
     slot: str = '0'
-    subtypes: typing.List[str] = []
+    subtypes: typing.List[str] = field(default_factory=list)
 
     level: str = '0'
 
