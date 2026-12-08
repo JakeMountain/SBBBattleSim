@@ -22,6 +22,7 @@ class CupidOnPostDefend(OnPostDefend):
                     defender=self.manager.player
                 )
                 self.used = True
+                self.manager.unregister(self)  # (one was left on the defender for every Cupid attack)
 
 
 class CupidOnPreAttack(OnPreAttack):

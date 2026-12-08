@@ -12,10 +12,8 @@ class StatType(StatBase):
 
     @staticmethod
     def calculate(player: Player) -> int:
-        return sum(
-            1 for record in player.combat_records
-            if isinstance(record.event, PolyWoggleSlay)
-        )
+        # a chance: whether a Polywoggle slew (several slays or copies took it over 100%)
+        return min(1, sum(1 for record in player.combat_records if isinstance(record.event, PolyWoggleSlay)))
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):

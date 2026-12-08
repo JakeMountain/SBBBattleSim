@@ -22,7 +22,7 @@ LOKI_SPELLS = (
     '''SBB_SPELL_GIGANTIFY''',  # Gigantify
     '''SBB_SPELL_HUGEIFY''',  # Hugeify
     '''SBB_SPELL_KNIGHTHOOD''',  # Knighthood
-    '''SBB_SPELL_TESTYOURMIGHT''',  # Evil Twin
+    '''SBB_SPELL_EVILTWIN''',  # Evil Twin (listed Magic Research twice)
 )
 # combat spells could be used and shared between deck, book of merlin and monster book
 COMBAT_SPELLS = (
@@ -80,7 +80,7 @@ def get_adjacent_targets(position: int):
         4: (3,),
         5: (6,),
         6: (5, 7),
-        7: (7,)
+        7: (6,)  # (was (7,): Water Wraith in slot 7 watched itself instead of slot 6)
     }.get(position, ())
 
 

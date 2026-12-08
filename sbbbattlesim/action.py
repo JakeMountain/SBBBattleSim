@@ -328,7 +328,8 @@ class Action:
                 heal=self.heal,
             )
             self.source.player.combat_records.append(record)
-            char.player.combat_records.append(record)
+            if char.player is not self.source.player:  # (it was added twice when they were the same player)
+                char.player.combat_records.append(record)
 
             if not self._lambda(char) or char in self._char_buffer:
                 continue
@@ -405,7 +406,8 @@ class Action:
         char_iter = set(characters) or self._char_buffer.copy()
         dead_character_dict = collections.defaultdict(list)
         for char in char_iter | self._killed_char_buffer:
-            if char.dead and char not in char.player.graveyard:
+            # (not graveyard membership: Humpty Dumpty takes himself out of it, and was despawned again and again)
+            if char.dead and not getattr(char, '_despawned', False):
                 dead_character_dict[char.player].append(char)
         self._char_buffer = self._char_buffer - char_iter
 

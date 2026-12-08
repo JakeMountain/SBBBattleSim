@@ -14,10 +14,8 @@ class StatType(StatBase):
 
     @staticmethod
     def calculate(player: Player) -> int:
-        return sum(
-            1 for record in player.combat_records
-            if isinstance(record.event, HumptyDumptyOnDeath)
-        )
+        # a chance: whether an egg broke (with two Humpty Dumpties it went over 100%)
+        return min(1, sum(1 for record in player.combat_records if isinstance(record.event, HumptyDumptyOnDeath)))
 
     @staticmethod
     def merge(stats: typing.List[typing.Union[str, int, float]]):

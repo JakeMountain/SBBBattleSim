@@ -8,6 +8,7 @@ JULIET_ID = 'SBB_CHARACTER_JULIET'
 
 
 class RomeoOnSummon(OnSummon):
+    outlives_source = True  # registered by Romeo's Last Breath, after he died
     def handle(self, summoned_characters, stack, *args, **kwargs):
         for char in summoned_characters:
             if char is self.kwargs['juliet']:

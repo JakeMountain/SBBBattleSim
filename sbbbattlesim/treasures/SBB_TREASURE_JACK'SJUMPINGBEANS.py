@@ -8,7 +8,10 @@ from sbbbattlesim.treasures import Treasure
 class JacksJumpingBeansOnStartBuff(OnStart):
     def handle(self, stack, *args, **kwargs):
         for _ in range(self.source.multiplier + 1):
-            target_character = random.choice(self.source.player.valid_characters())
+            characters = self.source.player.valid_characters()
+            if not characters:
+                return  # (an empty board raised IndexError and ended the simulation)
+            target_character = random.choice(characters)
             Buff(reason=ActionReason.JACKS_JUMPING_BEANS, source=self.source, targets=[target_character],
                  attack=4, health=4, stack=stack).resolve()
 

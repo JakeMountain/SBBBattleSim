@@ -28,6 +28,8 @@ class Event:
     # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
     # kinds of event (the ones that set this), so the others don't make one.
     recorded = False
+    # Set on an event a character registers on purpose for after it has gone (Romeo's Last Breath waits for Juliet).
+    outlives_source = False
 
     def __init__(
             self,
@@ -41,6 +43,15 @@ class Event:
         self.priority = priority
         self.kwargs = kwargs
         self.seq = next(creation_order)
+        # An event a character registers on its player (Bearstine doubling summons, Aon buffing mages, ...) only
+        # works while that character is on the board: not once it died or was transformed, not while it waits in
+        # the hand, and not when its summon found no room. They used to keep firing.
+        self.board_only = (not self.outlives_source and manager is not source
+                           and getattr(manager, 'player', None) is manager
+                           and hasattr(source, 'position') and hasattr(source, 'player'))
+
+    def active(self):
+        return not self.board_only or self.source.player.is_on_board(self.source)
 
     def __ge__(self, other):
         return self.priority >= other.priority
@@ -268,6 +279,8 @@ class EventManager:
 
         with stack.open(*args, **kwargs) as executor:
             for evt in self.get(event):
+                if not evt.active():
+                    continue
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug(f'Firing {evt} with {args} {kwargs}')
                 executor.execute(evt, *args, **kwargs)
