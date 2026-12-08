@@ -133,8 +133,8 @@ def fight(p1: Player, p2: Player, limit=-1):
         elif defender_no_characters_left:
             winner, loser = attacker, defender
             break
-        elif not (attacker.valid_characters(_lambda=lambda char: char.attack > 0) + defender.valid_characters(
-                _lambda=lambda char: char.attack > 0)):
+        elif not (any(char.attack > 0 for char in attacker.valid_characters())
+                  or any(char.attack > 0 for char in defender.valid_characters())):
             break
 
         if logger.isEnabledFor(logging.DEBUG):

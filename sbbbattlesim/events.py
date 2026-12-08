@@ -1,4 +1,5 @@
 import collections
+import functools
 import inspect
 import itertools
 import logging
@@ -181,6 +182,12 @@ class OnSupport(Event):
         raise NotImplementedError
 
 
+@functools.lru_cache(maxsize=None)
+def _event_base(event_class):
+    """The kind of event (OnDeath, OnStart, ...): the class an event class derives from."""
+    return inspect.getmro(event_class)[1].__name__
+
+
 class EventManager:
     def __init__(self):
         self._events = collections.defaultdict(set)
@@ -192,7 +199,7 @@ class EventManager:
         if not event.is_valid():
             raise ValueError
 
-        event_base = inspect.getmro(event)[1].__name__
+        event_base = _event_base(event)
         event = event(manager=self, source=source or self, priority=priority, **kwargs)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.pretty_print()} Registered {event_base} - {event.__class__.__name__}')
@@ -200,7 +207,7 @@ class EventManager:
         return event
 
     def unregister(self, event):
-        event_base = inspect.getmro(event.__class__)[1].__name__
+        event_base = _event_base(event.__class__)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Unregistering {event} of type {event_base}')
         self._events[event_base] = self._events[event_base] - {event}
@@ -252,7 +259,7 @@ class EventManager:
         # If an event stack already exists use it otherwise make a new stack
         stack = stack or EventStack()
 
-        if not self._events[event]:
+        if not self._events.get(event):  # (indexing the defaultdict added an empty entry for every miss)
             return stack
 
         with stack.open(*args, **kwargs) as executor:

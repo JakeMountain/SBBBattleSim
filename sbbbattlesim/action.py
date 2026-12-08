@@ -341,7 +341,7 @@ class Action:
 
             if self.event:
                 self._register(char, *args, **kwargs)
-            if not setup and any(v != 0 for v in (self.attack, self.health, self.damage, self.heal)):
+            if not setup and (self.attack or self.health or self.damage or self.heal):
                 self._apply(char, *args, **kwargs)
 
             if callable(self._action):
@@ -383,7 +383,7 @@ class Action:
 
             if self.event:
                 self._unregister(char, *args, **kwargs)
-            if any(v != 0 for v in (self.attack, self.health, self.damage, self.heal)):
+            if self.attack or self.health or self.damage or self.heal:
                 self._clear(char, *args, **kwargs)
 
         self.handle_deaths(*characters)

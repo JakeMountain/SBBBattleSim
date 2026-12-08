@@ -364,7 +364,7 @@ class Player(EventManager):
 
     @property
     def characters(self) -> typing.Dict[int, 'Character']:
-        return {pos: char for pos, char in self.__characters.items()}
+        return dict(self.__characters)
 
     def summon_from_different_locations(self, characters: typing.List['Character'], *args, **kwargs) -> typing.List['Character']:
         '''Pumpkin King spawns each evil unit at the location a prior one died. This means that we need to be
@@ -408,15 +408,13 @@ class Player(EventManager):
             self.despawn(char_to_transform, kill=False)
             self.spawn(character, pos)
 
-    def valid_characters(self, _lambda: typing.Callable[[Character], bool] = lambda char: True) -> typing.List['Character']:
+    def valid_characters(self, _lambda: typing.Callable[[Character], bool] = None) -> typing.List['Character']:
         """
-        Return a list of valid characters based on an optional lambda that is passed in as an additoinal filter
-        onto the base lambda that guarantees that the character exists and is not dead
+        The characters on the board that are alive, left to right, optionally filtered by `_lambda`
         """
         # NOTE: this assumes that a dead thing can NEVER be targeted
-        base_lambda = lambda char: char is not None and not char.dead and char.health > 0
-
-        return [char for char in self.__characters.values() if base_lambda(char) and _lambda(char)]
+        alive = [char for char in self.__characters.values() if char is not None and not char.dead and char.health > 0]
+        return alive if _lambda is None else [char for char in alive if _lambda(char)]
 
     def cast_spell(self, spell_id: str, trigger_onspell: bool = True):
         spell = spell_registry[spell_id]
