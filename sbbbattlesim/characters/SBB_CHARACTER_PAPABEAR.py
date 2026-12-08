@@ -8,7 +8,7 @@ class PapaBearOnDeath(OnDeath):
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
-        stat = 12 if self.manager.golden else 8
+        stat = 12 if self.manager.golden else 6
         mama = character_registry['SBB_CHARACTER_MAMABEAR'](
             player=self.manager.player,
             position=self.manager.position,
