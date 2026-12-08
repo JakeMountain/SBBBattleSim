@@ -176,7 +176,8 @@ class Registry(object):
         assert name not in self.characters, name
         character.id = name
         self.characters[name] = character
-        logger.debug(f'Registered {name} - {character}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Registered {name} - {character}')
 
     def filter(self, _lambda: typing.Callable[[type], bool] = lambda char_cls: True):
         return (

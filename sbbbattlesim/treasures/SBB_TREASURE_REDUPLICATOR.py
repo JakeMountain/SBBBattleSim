@@ -11,7 +11,8 @@ class ReduplicatorOnSummon(OnSummon):
     def handle(self, summoned_characters, *args, **kwargs):
         if summoned_characters and not self.source.triggered:
             if len(self.manager.valid_characters()) != 7:
-                logger.debug(f'YO IM SO TRIGGERED')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'YO IM SO TRIGGERED')
                 self.source.triggered = True
                 for _ in range(self.source.multiplier + 1):
                     new_char = summoned_characters[-1].copy()

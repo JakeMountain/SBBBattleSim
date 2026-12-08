@@ -12,7 +12,8 @@ class BookOfHeroesOnAttackAndKillBuff(OnAttackAndKill):
     slay = False
 
     def handle(self, killed_character, stack, *args, **kwargs):
-        logger.debug(f'BOOK KILLED {killed_character.tribes} MIMIC {self.source.multiplier}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'BOOK KILLED {killed_character.tribes} MIMIC {self.source.multiplier}')
         if Tribe.EVIL in killed_character.tribes:
             for _ in range(self.source.multiplier + 1):
                 Buff(reason=ActionReason.BOOK_OF_HEROES, source=self.source, targets=[self.manager],

@@ -20,7 +20,8 @@ class CopycatOnPostAttack(OnPostAttack):
                     last_breaths = [evt for evt in char.get('OnDeath') if evt.last_breath]
 
                     for lb in last_breaths:
-                        logger.debug(f'Copycat Triggering LastBreath({args} {kwargs})')
+                        if logger.isEnabledFor(logging.DEBUG):
+                            logger.debug(f'Copycat Triggering LastBreath({args} {kwargs})')
                         executor.execute(lb, reason=ActionReason.COPYCAT_PROC, *args, **kwargs)
 
 

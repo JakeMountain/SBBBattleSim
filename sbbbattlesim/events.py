@@ -194,13 +194,15 @@ class EventManager:
 
         event_base = inspect.getmro(event)[1].__name__
         event = event(manager=self, source=source or self, priority=priority, **kwargs)
-        logger.debug(f'{self.pretty_print()} Registered {event_base} - {event.__class__.__name__}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.pretty_print()} Registered {event_base} - {event.__class__.__name__}')
         self._events[event_base].add(event)
         return event
 
     def unregister(self, event):
         event_base = inspect.getmro(event.__class__)[1].__name__
-        logger.debug(f'Unregistering {event} of type {event_base}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Unregistering {event} of type {event_base}')
         self._events[event_base] = self._events[event_base] - {event}
 
     def get(self, event):
@@ -244,7 +246,8 @@ class EventManager:
                 break
 
     def __call__(self, event, stack=None, *args, **kwargs):
-        logger.debug(f'{self.pretty_print()} triggered event {event}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.pretty_print()} triggered event {event}')
 
         # If an event stack already exists use it otherwise make a new stack
         stack = stack or EventStack()
@@ -254,7 +257,8 @@ class EventManager:
 
         with stack.open(*args, **kwargs) as executor:
             for evt in self.get(event):
-                logger.debug(f'Firing {evt} with {args} {kwargs}')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'Firing {evt} with {args} {kwargs}')
                 executor.execute(evt, *args, **kwargs)
                 self.player.combat_records.append(Record(event=evt))
 
@@ -275,7 +279,8 @@ class EventExecutor:
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         for (react, rargs, rkwargs, source) in reversed(self._react_buffer):
-            logger.info(f'{source} reaction {react} ({rargs} {rkwargs})')
+            if logger.isEnabledFor(logging.INFO):
+                logger.info(f'{source} reaction {react} ({rargs} {rkwargs})')
             source.manager(react, *rargs, **(rkwargs | {'source': source, 'stack': self.stack} | self.kwargs))
 
     def execute(self, event, *args, **kwargs):

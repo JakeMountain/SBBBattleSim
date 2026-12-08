@@ -76,13 +76,15 @@ def from_state(state: dict):
 
     assert isinstance(sim_data, dict)
 
-    logger.info(json.dumps(sim_data))
+    if logger.isEnabledFor(logging.INFO):
+        logger.info(json.dumps(sim_data))
 
     return sim_data
 
 
 def simulate_brawl(data: dict, k: int) -> List[CombatStats]:
-    logger.debug(f'Simulation Process Starting (k={k})')
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug(f'Simulation Process Starting (k={k})')
     return [fight(*(Player(id=i, **d) for i, d in deepcopy(data).items())) for _ in range(k)]
 
 

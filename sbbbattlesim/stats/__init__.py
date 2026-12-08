@@ -95,7 +95,8 @@ class Registry(object):
         assert name not in self.stats, name
         stat.id = name
         self.stats[name] = stat
-        logger.debug(f'Registered {name} - {stat}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Registered {name} - {stat}')
 
     def autoregister(self):
         if self.auto_registered:

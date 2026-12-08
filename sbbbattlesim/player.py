@@ -58,7 +58,8 @@ class Player(EventManager):
 
         # Base Setup
         self.hero = hero_registry[hero](player=self, *args, **kwargs)
-        logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
 
         if treasures:
             self.add_treasure(*treasures)
@@ -67,7 +68,8 @@ class Player(EventManager):
             for char_data in characters:
                 # This does not use self.add_character as that currently uses spawn
                 char = character_registry[char_data['id']](player=self, **char_data)
-                logger.debug(f'{self.id} registering character {char.pretty_print()}')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'{self.id} registering character {char.pretty_print()}')
                 self.__characters[char.position] = char
 
         if hand:
@@ -127,7 +129,8 @@ class Player(EventManager):
         auras.update(hand_auras.values())
 
         for aura in auras:
-            logger.debug(f'{self.id} found aura {aura}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self.id} found aura {aura}')
 
         self.add_aura(*auras, setup=raw)
 
@@ -145,7 +148,8 @@ class Player(EventManager):
 
     def replace_hero(self, hero_id: str, *args, **kwargs):
         self.hero = hero_registry[hero_id](player=self, *args, **kwargs)
-        logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
 
     def add_character(self, char: (str, dict, Character)) -> Character:
         if isinstance(char, str):
@@ -167,7 +171,8 @@ class Player(EventManager):
             char = character_registry[char].new(player=self, position=0, golden=False)
         elif isinstance(char, dict):
             char = character_registry[char['id']](player=self, **char)
-        logger.debug(f'{self.id} adding character {char.pretty_print()} to hand')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.id} adding character {char.pretty_print()} to hand')
         self.hand.append(char)
         return char
 
@@ -182,7 +187,8 @@ class Player(EventManager):
             mimic = 'SBB_TREASURE_TREASURECHEST' in treasure_ids
             multiplier = mimic + ((self.hero.id == 'SBB_HERO_THECOLLECTOR') if treasure._level <= 3 else 0)
             treasure = treasure(player=self, multiplier=multiplier)
-            logger.debug(f'{self.id} Registering treasure {treasure.pretty_print()}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self.id} Registering treasure {treasure.pretty_print()}')
             self.treasures.append(treasure)
 
     @property
@@ -282,7 +288,8 @@ class Player(EventManager):
         return self._attack_slot
 
     def spawn(self, character: 'Character', position: int):
-        logger.info(f'Spawning {character.pretty_print()} in {position} position')
+        if logger.isEnabledFor(logging.INFO):
+            logger.info(f'Spawning {character.pretty_print()} in {position} position')
 
         # all my spawning homies hate temporary events
         for action in character._action_history:
@@ -321,13 +328,15 @@ class Player(EventManager):
 
         # This is only false for transform effects
         for char in characters:
-            logger.info(f'Despawning {char.pretty_print()}')
+            if logger.isEnabledFor(logging.INFO):
+                logger.info(f'Despawning {char.pretty_print()}')
             position = char.position
             self.__characters[position] = None
 
             if kill:
                 self.graveyard.append(char)
-                logger.info(f'{char.pretty_print()} died')
+                if logger.isEnabledFor(logging.INFO):
+                    logger.info(f'{char.pretty_print()} died')
 
             char('Despawn', **kwargs)
 
@@ -340,7 +349,8 @@ class Player(EventManager):
                 char.support.roll_back()
 
             if char.aura:
-                logger.debug(f'{self.id} Auras for spawning is {self.auras}')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'{self.id} Auras for spawning is {self.auras}')
 
                 try:
                     self.auras -= set(char.aura)
@@ -422,7 +432,8 @@ class Player(EventManager):
         if spell.targeted and target is None:
             return
 
-        logger.debug(f'{self.id} casting {spell}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'{self.id} casting {spell}')
 
         stack = None
         if trigger_onspell:  # for spells in the passed-in list of spells cast, do not increment

@@ -21,7 +21,8 @@ class GrimSoulOnDeath(OnDeath):
             for _ in range(itr):
                 with stack.open(killed_character=None, reason=ActionReason.GRIMSOUL_SLAY_TRIGGER) as executor:  # does golden grim soul open two stacks or just the one. If just the one, flip this w/ the above for loop
                     for slay in slays:
-                        logger.debug(f'Grim soul Triggering OnAttackAndKill({args} {kwargs})')
+                        if logger.isEnabledFor(logging.DEBUG):
+                            logger.debug(f'Grim soul Triggering OnAttackAndKill({args} {kwargs})')
                         executor.execute(slay, killed_character=None, *args, **kwargs)
                     executor._react_buffer = executor._react_buffer[:1]   # Listeners to Grim Soul should react only once, no matter how many slays Grim Soul runs
 

@@ -38,7 +38,8 @@ class Registry(object):
         assert name not in self.heroes
         hero.id = name
         self.heroes[name] = hero
-        logger.debug(f'Registered {name} - {hero}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Registered {name} - {hero}')
 
     def filter(self, _lambda: typing.Callable[[type], bool] = lambda hero_cls: True):
         return (hero_cls for id, hero_cls in self.heroes.items() if _lambda(hero_cls))

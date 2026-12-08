@@ -87,7 +87,8 @@ def fight(p1: Player, p2: Player, limit=-1):
                     break
 
         def __call__(self, event, stack=None, *args, **kwargs):
-            logger.debug(f'{self.pretty_print()} triggered event {event}')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self.pretty_print()} triggered event {event}')
 
             # If an event stack already exists use it otherwise make a new stack
             stack = stack or EventStack()
@@ -97,16 +98,19 @@ def fight(p1: Player, p2: Player, limit=-1):
 
             with stack.open(*args, **kwargs) as executor:
                 for evt in self.get(event):
-                    logger.debug(f'Firing {evt} with {args} {kwargs}')
+                    if logger.isEnabledFor(logging.DEBUG):
+                        logger.debug(f'Firing {evt} with {args} {kwargs}')
                     executor.execute(evt, *args, **kwargs)
 
             return stack
 
     fight_event_manager = FightEventManager()
 
-    logger.debug('********************SETTING UP COMBAT')
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug('********************SETTING UP COMBAT')
     fight_event_manager('OnSetup')
-    logger.debug('********************STARTING COMBAT')
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug('********************STARTING COMBAT')
     fight_event_manager('OnStart')
 
     turn = 0
@@ -133,17 +137,21 @@ def fight(p1: Player, p2: Player, limit=-1):
                 _lambda=lambda char: char.attack > 0)):
             break
 
-        logger.debug(f'********************NEW ROUND OF COMBAT: turn={turn}')
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'********************NEW ROUND OF COMBAT: turn={turn}')
 
-        logger.info(f'Attacker {attacker.pretty_print()}')
-        logger.info(f'Defender {defender.pretty_print()}')
+        if logger.isEnabledFor(logging.INFO):
+            logger.info(f'Attacker {attacker.pretty_print()}')
+        if logger.isEnabledFor(logging.INFO):
+            logger.info(f'Defender {defender.pretty_print()}')
 
         # Get Attacker
         attack_position = attacker.get_attack_slot()
         if attack_position is not None:
             attack(attacker=attacker, defender=defender, attack_position=attack_position)
         else:
-            logger.debug(f'NO ATTACKER')
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'NO ATTACKER')
 
         turn += 1
         attacker, defender = defender, attacker
@@ -223,7 +231,8 @@ def attack(attack_position, attacker, defender, **kwargs):
         else:
             valid_defenders = back_characters
 
-    logger.debug(f'VALID DEFENDERS ({[valid.pretty_print() for valid in valid_defenders]})')
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug(f'VALID DEFENDERS ({[valid.pretty_print() for valid in valid_defenders]})')
 
     if not valid_defenders:
         return
@@ -234,7 +243,8 @@ def attack(attack_position, attacker, defender, **kwargs):
     # AFTER THIS POINT BOTH ATTACK AND DEFEND POSITION IS DEFINED
     # The characters in attack and defend slots may change after this point so
     # before each event attack_character and defend character is set again
-    logger.info(f'{attack_character.pretty_print()} -> {defend_character.pretty_print()}')
+    if logger.isEnabledFor(logging.INFO):
+        logger.info(f'{attack_character.pretty_print()} -> {defend_character.pretty_print()}')
 
     # Pre Damage Event
     # These functions can change the characters in given positions like Medusa

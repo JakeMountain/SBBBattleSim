@@ -16,7 +16,8 @@ class MonsterBookOnDeath(OnDeath):
         for _ in range(itr):
             spell = random_combat_spell(self.source.player.level)
             if not spell:
-                logger.debug(f'{self.source.pretty_print()} could not find a viable spell')
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f'{self.source.pretty_print()} could not find a viable spell')
                 return
 
             self.manager.player.cast_spell(spell.id)

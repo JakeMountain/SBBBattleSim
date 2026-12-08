@@ -23,9 +23,11 @@ class RiverWishOnSpawn(OnSpawn):
         player = self.source.player
         if any(treasure.id == 'SBB_TREASURE_CLOAKOFTHEASSASSIN' for treasure in player.treasures):
             target_positions = utils.get_support_targets(self.source.position, player.banner_of_command)
-            logger.debug(target_positions)
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(target_positions)
             targets = player.valid_characters(_lambda=lambda char: char.position in target_positions)
-            logger.debug(targets)
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(targets)
 
             for treasure in player.treasures:
                 if treasure.id == 'SBB_TREASURE_CLOAKOFTHEASSASSIN':
