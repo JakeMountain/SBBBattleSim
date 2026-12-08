@@ -117,6 +117,14 @@ class Player(EventManager):
                 except TypeError:
                     auras.add(treasure.aura)
 
+        # Characters that act from the hand (Time Flies). One aura per kind: each trigger uses one card.
+        hand_auras = {}
+        for char in self.hand:
+            hand_aura = getattr(char, 'hand_aura', None)
+            if hand_aura and char.id not in hand_auras:
+                hand_auras[char.id] = hand_aura
+        auras.update(hand_auras.values())
+
         for aura in auras:
             logger.debug(f'{self.id} found aura {aura}')
 
