@@ -6,7 +6,7 @@ from copy import copy
 from functools import cached_property
 
 from sbbbattlesim import utils
-from sbbbattlesim.action import Aura, Support, ActionReason
+from sbbbattlesim.action import Aura, Support, ActionReason, die_together
 from sbbbattlesim.characters import registry as character_registry, Character
 from sbbbattlesim.events import EventManager, OnStart, OnSetup
 from sbbbattlesim.heroes import registry as hero_registry
@@ -53,6 +53,7 @@ class Player(EventManager):
         self.level = level
         self.rng = utils.DEFAULT_RNG  # the fight's random choices (combat.fight sets both players' to its own)
         self.observer = None  # combat.fight's observer, told of attacks, damage, deaths, summons and spells
+        self.seat = None  # 0 for the first player given to combat.fight, 1 for the second (see die_together)
 
         # Hidden Counters
         self._spells_cast = kwargs.get('spells_cast', None)
@@ -316,7 +317,12 @@ class Player(EventManager):
         character.position = position
 
         # Apply existing buffs
-        support_positions = (5, 6, 7) if self.banner_of_command else utils.get_behind_targets(position)
+        # (Banner of Command: the back row supports the whole front row, and only the front row. A Statue that Medusa
+        # made of a back row Lady of the Lake got the other Lady's support.)
+        if self.banner_of_command:
+            support_positions = (5, 6, 7) if position in (1, 2, 3, 4) else ()
+        else:
+            support_positions = utils.get_behind_targets(position)
         support_units = self.valid_characters(_lambda=lambda char: (char.position in support_positions and char.support))
         support_buffs = set([char.support for char in support_units])
         for buff in sorted(self.auras | support_buffs, key=lambda b: (b.priority, -b.seq), reverse=True):
@@ -343,45 +349,53 @@ class Player(EventManager):
     def despawn(self, *characters: 'Character', **kwargs):
         kill = kwargs.get('kill', True)
 
-        # This is only false for transform effects
+        if kill:  # (characters that die: see die_together)
+            die_together(characters, **kwargs)
+            return
+
+        # Only transforms take a character off the board without killing it
         for char in characters:
-            if logger.isEnabledFor(logging.INFO):
-                logger.info(f'Despawning {char.pretty_print()}')
-            position = char.position
-            if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
-                self.__characters[position] = None
+            self.leave_board(char, **kwargs)
+        for char in characters:
+            self.drop_effects(char)
 
-            char._despawned = True  # off the board: dead, or transformed into something else
-            if kill:
-                self.graveyard.append(char)
-                if self.observer is not None:
-                    self.observer('death', character=char)
-                if logger.isEnabledFor(logging.INFO):
-                    logger.info(f'{char.pretty_print()} died')
+    def leave_board(self, char: 'Character', **kwargs):
+        """Takes a character off the board (to the graveyard unless kill=False). Its abilities stay until drop_effects."""
+        kill = kwargs.get('kill', True)
+        if logger.isEnabledFor(logging.INFO):
+            logger.info(f'Despawning {char.pretty_print()}')
+        position = char.position
+        if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
+            self.__characters[position] = None
 
-            char('Despawn', **kwargs)
-
+        char._despawned = True  # off the board: dead, or transformed into something else
         if kill:
-            for char in characters:
-                char('OnDeath', **kwargs)
+            self.graveyard.append(char)
+            if self.observer is not None:
+                self.observer('death', character=char)
+            if logger.isEnabledFor(logging.INFO):
+                logger.info(f'{char.pretty_print()} died')
 
-        for char in characters:
-            if char.support:
-                char.support.roll_back()
+        char('Despawn', **kwargs)
 
-            if char.aura:
-                if logger.isEnabledFor(logging.DEBUG):
-                    logger.debug(f'{self.id} Auras for spawning is {self.auras}')
+    def drop_effects(self, char: 'Character'):
+        """Ends the support and aura of a character that has left the board."""
+        if char.support:
+            char.support.roll_back()
 
+        if char.aura:
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'{self.id} Auras for spawning is {self.auras}')
+
+            try:
+                self.auras -= set(char.aura)
+            except TypeError:
                 try:
-                    self.auras -= set(char.aura)
-                except TypeError:
-                    try:
-                        self.auras.remove(char.aura)
-                    except KeyError:
-                        pass
+                    self.auras.remove(char.aura)
+                except KeyError:
+                    pass
 
-                char.aura.roll_back()
+            char.aura.roll_back()
 
     def is_on_board(self, character) -> bool:
         return self.__characters.get(character.position) is character

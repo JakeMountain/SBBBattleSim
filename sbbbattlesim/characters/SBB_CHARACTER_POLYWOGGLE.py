@@ -9,6 +9,8 @@ class PolyWoggleSlay(OnAttackAndKill):
     slay = True
 
     def handle(self, killed_character, stack, *args, **kwargs):
+        if self.manager.dead:
+            return  # (one that died in the trade doesn't transform, in the log; its slot may hold a summon by now)
         golden_promotion = (2 if self.source.golden else 1)
         level = min(self.manager.player.level + golden_promotion, 6)
         valid_chars = character_registry.pool(('POLYWOGGLE', level), lambda char: char._level == level)

@@ -186,7 +186,10 @@ def test_echowood_slay_vainpire(survives, phoenix_feather):
     juliet = player.characters[2]
     fight(player, enemy, limit=2)
 
-    assert (player.characters[7].attack, player.characters[7].health) == ((2, 2) if (survives or phoenix_feather) else (1, 1))
+    # A slay plays after the dead have left the board and before what their deaths set off (combat.attack): a
+    # Vain-Pire that dies slaying gets its +1/+1 while dead, before the Phoenix Feather brings it back, and Echowood
+    # doesn't echo a dead character's buff. (It used to come back first, and then slay.)
+    assert (player.characters[7].attack, player.characters[7].health) == ((2, 2) if survives else (1, 1))
 
 
 @pytest.mark.parametrize('last_treasure', ("SBB_TREASURE_REDUPLICATOR", "SBB_TREASURE_TREASURECHEST", ''))

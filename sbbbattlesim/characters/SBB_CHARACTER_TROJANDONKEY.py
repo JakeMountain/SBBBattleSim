@@ -19,12 +19,13 @@ class TrojanDonkeySummon(OnDamagedAndSurvived):
             valid_summons = character_registry.pool(('TROJANDONKEY', False, level), lambda char: char._level <= level)
         if not valid_summons:
             return
-        _summon = self.manager.player.rng.choice(valid_summons)
 
         def summon():
-            if self.manager.dead:
-                return
-            self.manager.player.summon(self.manager.position, [_summon.new(
+            player = self.manager.player
+            if self.manager.dead or all(player.characters.values()):
+                return  # (no room: nothing is picked. A pick then took the card a later summon was steered to.)
+            _summon = player.rng.choice(valid_summons)
+            player.summon(self.manager.position, [_summon.new(
                 player=self.manager.player,
                 position=self.manager.position,
                 golden=False

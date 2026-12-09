@@ -14,10 +14,13 @@ def test_mittens_phoenixfeather():
         characters=[make_character(attack=1, health=1)],
         treasures=['''SBB_TREASURE_HERMES'BOOTS''', "SBB_TREASURE_EXPLODINGMITTENS"]
     )
-    fight(player, enemy, limit=-1)
+    result = fight(player, enemy, limit=-1)
 
-
-    assert player.characters[1] is None
-    assert player.characters[5] is not None and player.characters[5].attack == 1
+    # The 1/1 and the 500/1 trade and die together (action.die_together): the feather brings back the 500/1, the
+    # highest Attack character that died, and then the Mittens' 1 damage to every enemy kills it and the 1/1 in slot
+    # 5. (When the attacker's death was played out first, the 500/1 lay dead on the board, uncounted, while the
+    # Mittens killed the 1/1; the 1/1 then counted as the highest Attack and was brought back instead.)
+    assert all(char is None for char in player.characters.values())
+    assert result.win_id is None
 
 

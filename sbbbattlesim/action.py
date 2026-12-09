@@ -7,7 +7,7 @@ from enum import Enum
 from typing import List
 import inspect
 
-from sbbbattlesim.events import Event, creation_order
+from sbbbattlesim.events import Event, EventStack, creation_order
 from sbbbattlesim.record import Record
 
 logger = logging.getLogger(__name__)
@@ -374,7 +374,12 @@ class Action:
         return self
 
     def roll_back(self, *characters, **kwargs):
-        char_iter = characters or self._char_buffer.copy()
+        # A dead character keeps the stats it died with: an aura or support that ends after it died (its giver died
+        # later, killed by what the death set off) is not taken off it, so its Last Breath gives what it had (Empress
+        # Pea gave her full Attack though the Sporko supporting her had died first). It still comes off if it is
+        # brought back (spawn rolls back its temporary effects by name).
+        char_iter = characters or {char for char in self._char_buffer
+                                   if not (char.dead and getattr(char, '_despawned', False))}
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
         for char in char_iter:
@@ -419,21 +424,137 @@ class Action:
         while self._after_resolve:
             self._after_resolve.pop(0)()
 
-    def handle_deaths(self, *characters):
+    def _take_dead(self, *characters):
+        """The characters this action killed that haven't been dealt with yet; they're no longer its to handle."""
         char_iter = set(characters) or self._char_buffer.copy()
-        dead_character_dict = collections.defaultdict(list)
-        for char in char_iter | self._killed_char_buffer:
-            # (not graveyard membership: Humpty Dumpty takes himself out of it, and was despawned again and again)
-            if char.dead and not getattr(char, '_despawned', False):
-                dead_character_dict[char.player].append(char)
+        # (not graveyard membership: Humpty Dumpty takes himself out of it, and was despawned again and again)
+        dead = [char for char in char_iter | self._killed_char_buffer
+                if char.dead and not getattr(char, '_despawned', False) and not getattr(char, '_death_held', False)]
         self._char_buffer = self._char_buffer - char_iter
+        return dead
 
-        if dead_character_dict:
-            char_ls = [self.source.player, self.source.player.opponent]
-            for player in char_ls:
-                if player in dead_character_dict:
-                    dead_characters = dead_character_dict[player]
-                    player.despawn(*sorted(dead_characters, key=lambda _char: _char.position, reverse=True), reason=self.reason)
+    def handle_deaths(self, *characters):
+        dead = self._take_dead(*characters)
+        if dead:
+            die_together(dead, first=self.source.player, reason=self.reason)
+
+    @staticmethod
+    def hold_deaths(*actions: 'Action'):
+        """
+        The characters these (executed) actions killed die only when they are resolved (resolve_together): what
+        happens in between (an attack's slay) doesn't play their deaths. A slay that buffed its dead attacker played
+        the attacker's death on its own, while the other fighter, dead too, still held its slot and its auras.
+        """
+        for action in actions:
+            for char in action._char_buffer | action._killed_char_buffer:
+                if char.dead:
+                    char._death_held = True
+
+    @staticmethod
+    def resolve_together(*actions: 'Action', after_leaving=None):
+        """
+        Resolves actions whose characters die at the same moment, as one death (die_together): the two hits of an
+        attack. (Resolving them one by one played the first one's deaths while the second's dead still held their
+        slots.) `after_leaving()` runs once the dead have left the board, before their deaths' effects (an attack's
+        slay), or straight away if nobody died.
+        """
+        for action in actions:
+            if action.state in (ActionState.CREATED, ActionState.ROLLED_BACK):
+                action.execute()
+        for action in actions:
+            for char in action._char_buffer | action._killed_char_buffer:
+                char._death_held = False
+        dead, reasons = [], {}
+        for action in actions:
+            if action.state == ActionState.RESOLVED:
+                continue
+            for char in action._take_dead():
+                if char not in reasons:
+                    dead.append(char)
+                    reasons[char] = action.reason
+        if dead:
+            die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving)
+        elif after_leaving is not None:
+            after_leaving()
+        for action in actions:
+            if action.state != ActionState.RESOLVED:
+                action.state = ActionState.RESOLVED
+                action._run_after_resolve()
+
+
+def die_together(characters, first=None, reasons=None, after_leaving=None, **kwargs):
+    """
+    Characters that die at the same moment (the two fighters of an attack, the targets of one spell or effect) die
+    together, as the game plays it:
+
+    1. they all leave the board, so whatever is summoned next can take any slot they freed (a Trojan Donkey hit by an
+       Ancient Sarcophagus, a Last Breath);
+    2. the effects watching for deaths (Ancient Sarcophagus, Queen of Hearts, Water Wraith, Ring of Thunder, ...) play
+       out, each with everything it sets off: a character it kills dies, its Last Breath included, there and then;
+    3. then the Last Breaths of the characters that died.
+
+    In the logs: "units die, trigger sarco, hits donkey, donkey summons in slot vacated by dead unit"; Empress Pea's
+    Last Breath after the Sarcophagus that her trade set off had killed Sporko; Princess Peep, killed by that
+    Sarcophagus, summoning her Sheep (into the slot of the Puff Puff that died with the trade) before Puff Puff's own
+    Last Breath. All of them are one order of the characters' death events, by priority, so the effects that come
+    before Last Breaths by priority (Phoenix Feather, Charon, Coin of Charon) and after them (Mordred, Time Flies) keep
+    their place; at the same priority the watching effects come before the Last Breaths. The characters are taken
+    first player's first (combat.fight's first player: the log's own player, whose Last Breaths came first both
+    times the logs had Last Breaths on both sides), and on one side from the highest slot, as the log lists deaths.
+
+    `first`: the player whose characters come first outside a fight (combat.fight gives the players their seats).
+    `reasons`: each character's reason for its death events, if not `kwargs['reason']`.
+    `after_leaving()`: runs between 1 and 2 (an attack's slay: see combat.attack).
+    """
+    kwargs.pop('kill', None)
+    kwargs.setdefault('reason', None)
+    dead = []
+    for char in characters:
+        if char not in dead:
+            dead.append(char)
+    if not dead:
+        return
+    players = []
+    for player in ([] if first is None else [first]) + [char.player for char in dead]:
+        if player not in players:
+            players.append(player)
+    if all(getattr(player, 'seat', None) is not None for player in players):
+        players.sort(key=lambda player: player.seat)
+    dead.sort(key=lambda char: (players.index(char.player), -char.position))
+
+    def death_kwargs(char):
+        return kwargs | {'reason': reasons[char]} if reasons and char in reasons else kwargs
+
+    for char in dead:
+        char.player.leave_board(char, **death_kwargs(char))
+    # Their auras and supports end as they leave, before anything else happens (a Sarcophagus that fired for one of
+    # them hit a character that a Soltak Ancient dying alongside had kept from harm). What they gave each other stays
+    # on them (roll_back leaves the dead as they died).
+    for char in dead:
+        char.player.drop_effects(char)
+    if after_leaving is not None:
+        after_leaving()
+
+    stack = EventStack()
+    executors, queue = [], []
+    for index, char in enumerate(dead):
+        char_kwargs = death_kwargs(char)
+        executor = stack.open(**char_kwargs)
+        executors.append(executor)
+        for event in char._events.get('OnDeath', ()):
+            queue.append(((-event.priority, bool(event.last_breath), index, event.seq), event, char, executor,
+                          char_kwargs))
+    queue.sort(key=lambda entry: entry[0])
+    for _, event, char, executor, char_kwargs in queue:
+        if event not in char._events.get('OnDeath', ()) or not event.active():
+            continue  # (gone since: one Last Breath can take another's place)
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'Firing {event} for {char.pretty_print()}')
+        executor.execute(event, **char_kwargs)
+        if event.recorded:
+            char.player.combat_records.append(Record(event=event))
+    for executor in executors:
+        executor.__exit__(None, None, None)  # (reactions: Muerte doubling a Last Breath)
 
 
 class Damage(Action):
