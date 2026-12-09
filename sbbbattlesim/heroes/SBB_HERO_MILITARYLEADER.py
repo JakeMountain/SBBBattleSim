@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 
 class LastBreathConvertedToOnAttackAndKillEvent(OnAttackAndKill):
     slay = True
+    before_deaths = True  # (combat.attack: before the dead leave the board, as the log shows)
 
     def handle(self, killed_character, stack, reason, *args, **kwargs):
         with stack.open() as executor:

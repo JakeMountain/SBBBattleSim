@@ -105,7 +105,7 @@ def test_custom_rng_makes_every_choice(global_random_forbidden):
         ('utils', 'random_combat_spell'), ('utils', 'find_stat_extreme_character'),
         ('SBB_CHARACTER_WRETCHEDMUMMY', 'handle'), ('SBB_CHARACTER_FRIENDLYGHOST', 'handle'),
         ('SBB_CHARACTER_PUMPKINKING', 'handle'), ('SBB_CHARACTER_POLYWOGGLE', 'handle'),
-        ('SBB_CHARACTER_TROJANDONKEY', 'handle'), ('SBB_CHARACTER_WOMBATSINDISGUISE', 'handle'),
+        ('SBB_CHARACTER_TROJANDONKEY', 'summon'), ('SBB_CHARACTER_WOMBATSINDISGUISE', 'handle'),
         ('SBB_HERO_MERLIN', 'handle'), ('SBB_TREASURE_JACK\'SJUMPINGBEANS', 'handle'),
         ('SBB_TREASURE_ANCIENTSARCOPHAGUS', 'handle'),
         ('SBB_SPELL_FIREBALL', 'cast'), ('SBB_SPELL_POISONAPPLE', 'cast'), ('SBB_SPELL_LIGHTNINGBOLT', 'cast'),

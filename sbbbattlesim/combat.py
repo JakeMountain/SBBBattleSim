@@ -4,9 +4,10 @@ import typing
 from dataclasses import dataclass
 from functools import lru_cache
 
-from sbbbattlesim.action import ActionReason
+from sbbbattlesim.action import Action, ActionReason
 from sbbbattlesim.events import EventManager, EventStack, dispatch_key
 from sbbbattlesim.player import Player
+from sbbbattlesim.record import Record
 from sbbbattlesim.stats import calculate_adv_stats, StatBase
 from sbbbattlesim.utils import DEFAULT_RNG
 
@@ -54,6 +55,7 @@ def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
     """
     p1.rng = p2.rng = rng if rng is not None else DEFAULT_RNG
     p1.observer = p2.observer = observer
+    p1.seat, p2.seat = 0, 1
     p1.prepare_combat()
     p2.prepare_combat()
     p1.opponent, p2.opponent = p2, p1
@@ -234,6 +236,23 @@ def _who_goes_first(player):
     return cnt
 
 
+def _slay(attack_character, killed_character, early, **kwargs):
+    """attack_character's slay events (OnAttackAndKill) for killing killed_character: the ones that come before the
+    dead leave the board (`before_deaths`: Trophy Hunter's), or the others."""
+    events = [event for event in attack_character._events.get('OnAttackAndKill', ())
+              if getattr(event, 'before_deaths', False) == early]
+    if not events:
+        return
+    kwargs = dict(reason=ActionReason.SLAY, killed_character=killed_character) | kwargs
+    with EventStack().open(**kwargs) as executor:
+        for event in sorted(events, key=dispatch_key, reverse=True):
+            if event not in attack_character._events.get('OnAttackAndKill', ()) or not event.active():
+                continue
+            executor.execute(event, **kwargs)
+            if event.recorded:
+                attack_character.player.combat_records.append(Record(event=event))
+
+
 def attack(attack_position, attacker, defender, **kwargs):
     attack_character = attacker.characters.get(attack_position)
     if attack_character is None:
@@ -286,23 +305,29 @@ def attack(attack_position, attacker, defender, **kwargs):
     attacker_damage = defend_character.generate_attack(target=attack_character, source=defend_character, reason=ActionReason.DAMAGE_WHILE_DEFENDING, attacking=False)
     defender_damage = attack_character.generate_attack(target=defend_character, source=attack_character, reason=ActionReason.DAMAGE_WHILE_ATTACKING, attacking=True)
 
-    if not attack_character.ranged:
-        attacker_damage.execute()
-    defender_damage.execute()
+    hits = [defender_damage] if attack_character.ranged else [attacker_damage, defender_damage]
+    for hit in hits:
+        hit.execute()
+    Action.hold_deaths(*hits)
     previous_attacked, defender.attacked_character = defender.attacked_character, defend_character
 
-    if not attack_character.ranged:
-        attacker_damage.resolve()
+    # SLAY: a slay plays once the dead have left the board, before the effects of their deaths: the log shows the
+    # slay first, and a Southern Siren that died slaying summoned its copy into its own slot. A Trophy Hunter's Last
+    # Breath slays come before that, while the dead still hold their slots: a Princess Peep that died slaying put her
+    # slay Sheep around her own slot, and then her Last Breath's Sheep into it.
+    killed = [char for char in defender_damage.targets if char.dead]
+    for char in killed:
+        _slay(attack_character, char, early=True, **kwargs)
 
-    # SLAY TRIGGER
-    for _dc in defender_damage.targets:
-        if _dc.dead:
-            attack_character('OnAttackAndKill', reason=ActionReason.SLAY, killed_character=_dc, **kwargs)
+    def slay_and_post_attack():
+        for char in killed:
+            _slay(attack_character, char, early=False, **kwargs)
+        # for copycat to work properly
+        attack_character('OnPostAttack', attack_position=attack_position, defend_position=defend_position,
+                         reason=ActionReason.POST_ATTACK, **kwargs)
 
-    # for copycat to work properly
-    attack_character('OnPostAttack', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_ATTACK, **kwargs)
-
-    defender_damage.resolve()
+    # Both fighters die together (action.die_together)
+    Action.resolve_together(*hits, after_leaving=slay_and_post_attack)
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)

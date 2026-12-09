@@ -62,6 +62,7 @@ class Character(EventManager):
         self.slay_counter = 0
         self.dead = False
         self._despawned = False
+        self._death_held = False  # killed, waiting for the rest of its attack to die with (Action.hold_deaths)
         self.invincible = False
         self.attack_multiplier = 1
 
