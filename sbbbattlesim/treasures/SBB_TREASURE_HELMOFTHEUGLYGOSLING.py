@@ -11,7 +11,11 @@ class HelmOfTheUglyGoslingOnStartBuff(OnStart):
             characters = self.source.player.valid_characters()
             if not characters:
                 return  # (an empty board raised IndexError and ended the simulation)
-            weakest = min(characters, key=lambda char: char.attack)
+            lowest = min(char.attack for char in characters)
+            weakest = [char for char in characters if char.attack == lowest]
+            # A tie on attack is a coin flip, not the leftmost or the lowest health. (A real fight had Soltak Ancient
+            # 0/46, Rotten Appletree 0/36 and Baby Root 0/6, and the game chose Baby Root; no other log has a tie.)
+            weakest = weakest[0] if len(weakest) == 1 else self.source.player.rng.choice(weakest)
             Buff(reason=ActionReason.HELM_OF_THE_UGLY_GOSLING, source=self.source, targets=[weakest],
                  attack=10, health=10, stack=stack).resolve()
 

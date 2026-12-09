@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 class CastSpellOnStart(OnStart):
     def handle(self, *args, **kwargs):
-        self.source.cast_spell(self.kwargs['spell'], trigger_onspell=False)
+        for _ in range(self.source.start_spell_casts):
+            self.source.cast_spell(self.kwargs['spell'], trigger_onspell=False)
 
 
 class Player(EventManager):
@@ -193,6 +194,16 @@ class Player(EventManager):
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'{self.id} Registering treasure {treasure.pretty_print()}')
             self.treasures.append(treasure)
+
+    @property
+    def start_spell_casts(self):
+        """
+        How many times each spell the player starts the fight with is cast. Wand of Weirding ("When you buy a spell,
+        cast it twice") casts the spell twice (in the game, the opponent's Lightning Bolt hit two characters); a
+        Treasure Chest doubles that.
+        """
+        wand = next((treasure for treasure in self.treasures if treasure.id == 'SBB_TREASURE_ELDERWAND'), None)
+        return 2 * (wand.multiplier + 1) if wand else 1
 
     @property
     def banner_of_command(self):

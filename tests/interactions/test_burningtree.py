@@ -42,3 +42,24 @@ def test_burning_tree_echowoood():
     assert echowood.attack == 50
     assert echowood.health == 30
 
+
+
+def test_burning_tree_debuff_is_not_doubled():
+    # Shrivel's -12/-12 on a Burn Beard is a plain -12/-12 (a real game: golden 27/63 went to 15/51)
+    for golden, attack, health in ((False, 27, 63), (True, 27, 63)):
+        player = make_player(
+            raw=True,
+            characters=[
+                make_character(id='SBB_CHARACTER_BURNINGTREE', position=1, attack=attack, health=health, golden=golden,
+                               tribes=[Tribe.EVIL, Tribe.TREANT]),
+            ],
+        )
+        enemy = make_player(
+            raw=True,
+            characters=[make_character(id='SBB_CHARACTER_SHEEP', position=1)],
+            spells=['SBB_SPELL_ENFEEBLEMENT'],
+        )
+        fight(enemy, player, limit=0)
+
+        burning_tree = player.characters[1]
+        assert (burning_tree.attack, burning_tree.health) == (attack - 12, health - 12)

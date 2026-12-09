@@ -90,21 +90,10 @@ def test_donkey_fallingstars_fullboard(board_full):
 
     fight(player, enemy, limit=0)
 
-    for pos in range(1, 8):
-        char = player.characters[pos]
-        if not board_full:
-            if pos == 1:
-                assert char is not None
-                assert char._damage == 0
-            elif pos == 4:
-                assert char is donkey
-            else:
-                assert char is None
-        else:
-            if pos == 4:
-                assert char is donkey
-            else:
-                assert char is None
+    # the stars kill everything else, then the Donkey summons (the real order: stars -> units die -> donkey ability),
+    # whether or not the board was full
+    assert player.characters[4] is donkey
+    assert len(player.valid_characters()) == 2
 
 
 def test_donkey_fallingstars_summondragon():

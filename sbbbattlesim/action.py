@@ -221,6 +221,7 @@ class Action:
         self.state = ActionState.CREATED
         self._char_buffer = set()
         self._killed_char_buffer = set()
+        self._after_resolve = []  # effects (Trojan Donkey's summon) that wait for the deaths this action causes
         self._event_buffer = collections.defaultdict(list)
 
         if logger.isEnabledFor(logging.DEBUG):
@@ -247,7 +248,7 @@ class Action:
 
         if self.damage > 0:
             if char.invincible and self.reason != ActionReason.DAMAGE_WHILE_DEFENDING:
-                char('OnDamagedAndSurvived', damage=0, reason=ActionReason.DAMAGE_AND_SURVIVE, *args, **kwargs)
+                char('OnDamagedAndSurvived', damage=0, reason=ActionReason.DAMAGE_AND_SURVIVE, action=self, *args, **kwargs)
                 return
             char._damage += self.damage
             observer = getattr(char.player, 'observer', None)
@@ -263,7 +264,8 @@ class Action:
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug(f'{char.pretty_print()} marked for death in execution')
             elif self.damage > 0:
-                char('OnDamagedAndSurvived', damage=self.damage, reason=ActionReason.DAMAGE_AND_SURVIVE, *args, **kwargs)
+                char('OnDamagedAndSurvived', damage=self.damage, reason=ActionReason.DAMAGE_AND_SURVIVE, action=self,
+                     *args, **kwargs)
 
     def _clear(self, char, *args, **kwargs):
         '''
@@ -404,6 +406,18 @@ class Action:
             logger.debug(f'RESOLVING DAMAGE FOR {self}')
         self.handle_deaths()
         self.state = ActionState.RESOLVED
+        self._run_after_resolve()
+
+    def after_resolve(self, effect):
+        """Do `effect()` once this action has resolved and the characters it killed are gone (at once if it has.)"""
+        if self.state == ActionState.RESOLVED:
+            effect()
+        else:
+            self._after_resolve.append(effect)
+
+    def _run_after_resolve(self):
+        while self._after_resolve:
+            self._after_resolve.pop(0)()
 
     def handle_deaths(self, *characters):
         char_iter = set(characters) or self._char_buffer.copy()

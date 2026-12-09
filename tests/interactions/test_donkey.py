@@ -47,3 +47,30 @@ def test_donkey_fullboard():
     )
 
     fight(player, enemy, limit=1)
+
+
+def test_donkey_summon_waits_for_deaths():
+    # Falling Stars kills the two 1-health characters; the Donkey, hurt by the same stars, summons after that
+    # (a real fight: "stars -> units die -> donkey ability triggers"), into the room they left on a full board
+    player = make_player(
+        raw=True,
+        level=6,
+        characters=[
+            make_character(id='', attack=1, health=1, position=1),
+            make_character(id='', attack=1, health=1, position=2),
+            make_character(id='', attack=1, health=3, position=3),
+            make_character(id='SBB_CHARACTER_TROJANDONKEY', attack=1, health=3, position=4),
+            make_character(id='', attack=1, health=3, position=5),
+            make_character(id='', attack=1, health=3, position=6),
+            make_character(id='', attack=1, health=3, position=7),
+        ],
+    )
+    enemy = make_player(
+        raw=True,
+        characters=[make_character(id='', attack=0, health=5, position=1)],
+        spells=['SBB_SPELL_FALLINGSTARS'],
+    )
+
+    fight(player, enemy, limit=0)
+
+    assert len(player.valid_characters()) == 6  # 7 - 2 dead + 1 summoned
