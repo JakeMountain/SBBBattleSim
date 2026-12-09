@@ -1165,8 +1165,8 @@ def test_helm_of_the_ugly_gosling(mimic):
     player = make_player(
         raw=True,
         characters=[
-            make_character(position=1),
-            make_character(position=2),
+            make_character(position=1, attack=1),
+            make_character(position=2, attack=2),
         ],
         treasures=[
             '''SBB_TREASURE_HELMOFTHEUGLYGOSLING''',
@@ -1190,7 +1190,7 @@ def test_helm_of_the_ugly_gosling(mimic):
     if mimic:
         char = player.characters[2]
 
-        assert char.attack == 11
+        assert char.attack == 12
         assert char.health == 11
 
 
