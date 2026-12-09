@@ -199,11 +199,11 @@ class Player(EventManager):
     def start_spell_casts(self):
         """
         How many times each spell the player starts the fight with is cast. Wand of Weirding ("When you buy a spell,
-        cast it twice") casts the spell twice (in the game, the opponent's Lightning Bolt hit two characters); a
-        Treasure Chest doubles that.
+        cast it twice") adds one cast (in the game, the opponent's Lightning Bolt hit two characters); the Mimic
+        (SBB_TREASURE_TREASURECHEST) doubles that ability, so one more: 3 casts, as played.
         """
         wand = next((treasure for treasure in self.treasures if treasure.id == 'SBB_TREASURE_ELDERWAND'), None)
-        return 2 * (wand.multiplier + 1) if wand else 1
+        return 1 + (wand.multiplier + 1) if wand else 1
 
     @property
     def banner_of_command(self):
