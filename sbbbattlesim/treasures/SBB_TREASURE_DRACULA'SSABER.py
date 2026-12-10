@@ -7,7 +7,7 @@ class DraculasSaberOnDeath(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):
-        for _ in range(self.source.multiplier + 1):
+        for _ in range(self.source.times()):
             Buff(reason=ActionReason.DRACULAS_SABER_BUFF, source=self.source, attack=1, health=1,).execute(*self.source.player.valid_characters())
 
 

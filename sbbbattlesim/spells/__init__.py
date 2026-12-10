@@ -14,6 +14,7 @@ class Spell:
     _level = 0
     targeted = False
     priority = 0
+    attacks_first = False  # "You attack first this brawl" (Hermes' Magic Beans); see combat.who_goes_first
 
     def __init__(self, player: 'Player'):
         self.player = player

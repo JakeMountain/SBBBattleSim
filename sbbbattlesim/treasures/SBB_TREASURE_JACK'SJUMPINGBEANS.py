@@ -5,7 +5,7 @@ from sbbbattlesim.treasures import Treasure
 
 class JacksJumpingBeansOnStartBuff(OnStart):
     def handle(self, stack, *args, **kwargs):
-        for _ in range(self.source.multiplier + 1):
+        for _ in range(self.source.times()):
             characters = self.source.player.valid_characters()
             if not characters:
                 return  # (an empty board raised IndexError and ended the simulation)
