@@ -35,6 +35,7 @@ class Player(EventManager):
             level: int = 0,
             raw=False,
             forked_spells: (typing.List[str], None) = None,
+            spells_cast: (int, None) = None,
             *args,
             **kwargs
     ):
@@ -60,7 +61,9 @@ class Player(EventManager):
         self.seat = None  # 0 for the first player given to combat.fight, 1 for the second (see die_together)
 
         # Hidden Counters
-        self._spells_cast = kwargs.get('spells_cast', None)
+        # spells its player has cast this game (Scion of the Storm), when the input says; else worked out from the
+        # board's Scions at the start of the fight
+        self._spells_cast = spells_cast
         self._puff_puff_counter = kwargs.get('puff_puff_counter', None)
 
         # Base Setup
@@ -295,6 +298,15 @@ class Player(EventManager):
             aura.execute(*self.valid_characters(), **kwargs)
 
         self.auras.update(auras)
+
+    def aura_stats(self, char: 'Character') -> tuple:
+        """(attack, health) that this side's auras give `char`, or would give it if it stood where its position says
+        (a character not on the board: one a Captain Croc holds)."""
+        attack = health = 0
+        for aura in self.auras:
+            if (aura.attack or aura.health) and aura._lambda(char):
+                attack, health = attack + aura.attack, health + aura.health
+        return attack, health
 
     def prepare_combat(self):
         self.opponent = None

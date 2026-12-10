@@ -24,6 +24,11 @@ class CharacterType(Character):
     _level = 2
     _tribes = {Tribe.DWARF}
 
+    def own_aura_stats(self, spells_cast=None):
+        """+2/+2 (golden +4/+4) for each treasure its player has: CraftyOnSpawn gives it on arrival."""
+        stats = 2 * len(self.player.treasures) * (2 if self.golden else 1)
+        return stats, stats
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.register(CraftyOnSpawn)

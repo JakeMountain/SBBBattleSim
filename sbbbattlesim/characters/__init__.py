@@ -107,6 +107,16 @@ class Character(EventManager):
     def valid(cls):
         return cls._attack != 0 or cls._health != 0 or cls._level != 0
 
+    def own_aura_stats(self, spells_cast: int = None) -> tuple:
+        """
+        (attack, health) that this card's own aura gives it now: stats it shows because of the game it is in, not
+        stats it has (Scion of the Storm: +2/+2 for each spell its player has cast; Crafty: +2/+2 for each treasure).
+        The aura is worked out again whenever the card arrives on a board (the card's own OnSummon or OnSpawn), so a
+        copy or a character coming out of a Captain Croc doesn't take it along (own_stats). `spells_cast`: the count
+        to use instead of its player's (as it was when a Croc swallowed the card). Most cards have none: (0, 0).
+        """
+        return 0, 0
+
     # How many times over this character gets what a Support gives it (Empress Pea: 2, golden 3). A Support's stats
     # are multiplied by this (Pea's own OnBuff reaction) and so are the copies of the ability it grants (Riverwish's
     # Slay, Baba Yaga's extra triggers). What the granted ability does later is not a support bonus.
@@ -115,7 +125,8 @@ class Character(EventManager):
     def own_stats(self):
         """
         (attack, health, tribes) without what the board is lending: auras (their stats, and the tribes they added
-        or took away: Crown of Atlas' Good, Cursed Throne's Monster) and supports. Health ignores damage.
+        or took away: Crown of Atlas' Good, Cursed Throne's Monster) and supports, and the card's own aura
+        (own_aura_stats: Scion of the Storm's spells, Crafty's treasures). Health ignores damage.
 
         What a copy, a transform or a summon of an existing character takes along. The cards differ, and each one
         follows the game:
@@ -140,8 +151,9 @@ class Character(EventManager):
         lent = [action for action in self._action_history
                 if isinstance(action, (Aura, Support)) and not getattr(action, 'permanent', False)
                 and self in action._char_buffer]
-        attack = self._base_attack - sum(action.attack for action in lent)
-        health = self._base_health - sum(action.health for action in lent)
+        own_attack, own_health = self.own_aura_stats()
+        attack = self._base_attack - sum(action.attack for action in lent) - own_attack
+        health = self._base_health - sum(action.health for action in lent) - own_health
         tribes = set(self.tribes)
         for action in reversed(lent):
             added, removed = action._tribe_changes.get(self, ((), ()))
