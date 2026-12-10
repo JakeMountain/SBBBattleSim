@@ -198,6 +198,7 @@ class Action:
             _action=None,
             tribe_shift=None,
             temp: bool = False,
+            takes_back: bool = False,
             *args,
             **kwargs
     ):
@@ -219,6 +220,8 @@ class Action:
         self.priority = priority
         self.multiplier = multiplier
         self.temp = temp
+        # This action takes back a bonus given earlier (see `_lose_max_health`), as opposed to being a debuff.
+        self.takes_back = takes_back
 
         self.attack = attack * self.multiplier
         self.health = health * self.multiplier
@@ -253,6 +256,8 @@ class Action:
         if self.attack != 0 or self.health != 0:
             char._base_attack += self.attack
             char._base_health += self.health
+            if self.takes_back and self.health < 0:
+                char._damage -= min(char._damage, -self.health)
 
             # TRIGGER ON BUFF
             char('OnBuff', reason=self.reason, source=self.source, attack=self.attack * char.attack_multiplier,
@@ -279,6 +284,18 @@ class Action:
                 char('OnDamagedAndSurvived', damage=self.damage, reason=ActionReason.DAMAGE_AND_SURVIVE, action=self,
                      *args, **kwargs)
 
+    @staticmethod
+    def _lose_max_health(char, amount):
+        '''
+        Max health goes down by `amount` because a bonus ended (a support's or aura's giver left, a temporary buff ran
+        out, or a doubled/copied share of one: Dubly, Empress Pea). The game keeps a damaged character's current health
+        as it was unless it is now above its new max: Dubly 18/18 hit down to 5 health stays at 5 when Fanny's support
+        ends and its max falls to 10 (Player.log 2026-12-09 fight 23). So the damage shrinks by what max health lost,
+        down to none. A debuff (Shrivel) is not this: it takes current health away too.
+        '''
+        char._damage -= min(char._damage, amount)
+        char._base_health -= amount
+
     def _clear(self, char, *args, **kwargs):
         '''
         This is the core function to specify how to reverse an action and should not be touched unless you are making changes to ALL effects
@@ -289,8 +306,7 @@ class Action:
         if self.health != 0:
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'health to clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
-            char._damage -= min(char._damage, self.health)
-            char._base_health -= self.health
+            self._lose_max_health(char, self.health)
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'health after clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
 
@@ -304,7 +320,7 @@ class Action:
             char._base_attack -= self.attack
 
         char('OnBuff', reason=self.reason, source=self.source, attack=-1*self.attack,
-             health=-1*self.health)
+             health=-1*self.health, takes_back=True)
 
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'finished clearing char {char.pretty_print()}')
