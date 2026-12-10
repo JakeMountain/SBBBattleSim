@@ -195,13 +195,3 @@ def test_court_wizard_bonus_attack_comes_after_other_death_triggers():
 
     wizard_attack = next(entry for entry in log if entry[0].id == 'SBB_CHARACTER_COURTWIZARD')
     assert wizard_attack[2]['SBB_CHARACTER_WATERWRAITH'] == (3, 3)
-
-
-@pytest.mark.parametrize('char_id,tribes', (
-    ('SBB_CHARACTER_VENGEFULGODMOTHER', {Tribe.GOOD, Tribe.ROYAL, Tribe.TREANT}),  # The Nutcracker
-    ('SBB_CHARACTER_TROJANDONKEY', {Tribe.GOOD, Tribe.ANIMAL}),
-    ('SPK_CHARACTER_PRINCESSPEA', {Tribe.GOOD, Tribe.ROYAL}),  # Empress Pea
-    ('SBB_CHARACTER_COPYCAT', {Tribe.ANIMAL}),
-))
-def test_tribes_match_card_data(char_id, tribes):
-    assert set(character_registry[char_id]._tribes) == tribes

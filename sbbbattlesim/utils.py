@@ -13,23 +13,6 @@ from sbbbattlesim.spells import registry as spell_registry
 # its shared generator is used and random.seed() steers fights exactly as before.
 DEFAULT_RNG = random
 
-LOKI_SPELLS = (
-    '''SBB_SPELL_TESTYOURMIGHT''',  # Magic Research
-    '''SBB_SPELL_SUGARANDSPICE''',  # Sugar and Spice
-    '''SBB_SPELL_WITCHS'SBREW''',  # Witch's Brew
-    '''SBB_SPELL_DRINKMEPOTION''',  # Luna's Grace
-    '''SBB_SPELL_SAPMAGIC''',  # Flourish
-    '''SBB_SPELL_MONSTERMASH''',  # Worm Root
-    '''SBB_SPELL_BELLE'SINFLUENCE''',  # Beauty's Influence
-    '''SBB_SPELL_FLAMINGAURA''',  # Burning Palm
-    '''SBB_SPELL_STONESKIN''',  # Stoneskin
-    '''SBB_SPELL_MERLIN'SHAT''',  # Merlin's Test
-    '''SBB_SPELL_ROYALPOWER''',  # Queen's Grace
-    '''SBB_SPELL_GIGANTIFY''',  # Gigantify
-    '''SBB_SPELL_HUGEIFY''',  # Hugeify
-    '''SBB_SPELL_KNIGHTHOOD''',  # Knighthood
-    '''SBB_SPELL_EVILTWIN''',  # Evil Twin (listed Magic Research twice)
-)
 # combat spells could be used and shared between deck, book of merlin and monster book
 COMBAT_SPELLS = (
     '''SBB_SPELL_FALLINGSTARS''',
@@ -71,7 +54,6 @@ class Tribe(enum.Enum):
     MONSTER = 'monster'
     ROYAL = 'royal'
     PUFF_PUFF = 'puff'
-    QUEEN = 'queen'
     TREANT = 'treant'
 
     GOOD = 'good'
