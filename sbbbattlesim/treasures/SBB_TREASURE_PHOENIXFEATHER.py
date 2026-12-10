@@ -5,6 +5,12 @@ import copy
 
 
 class PhoenixFeatherOnDeath(OnDeath):
+    """
+    A return is the same character back at full health with the stats it died with, and its own "when I'm summoned"
+    effects don't run again (`returned=True`; other cards react to it as to any summon: hypothesis, no log shows one).
+    Evidence, Player.log 2026-12-09 fights 29 and 31: Shoulder Faeries died 77/92 and returned 77/92; died 92/85, back
+    92/86 (the logged CreateCard shows its max health), not recomputed from the board.
+    """
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):
@@ -19,11 +25,11 @@ class PhoenixFeatherOnDeath(OnDeath):
                 self.manager.dead = False
                 self.manager.has_attacked = False
                 self.manager.player.graveyard.remove(self.manager)
-                self.manager.player.summon(self.manager.position, [self.manager])
+                self.manager.player.summon(self.manager.position, [self.manager], returned=True)
 
                 for _ in range(self.source.times() - 1):  # the extra copies Mimic/Collector give
                     new_char = self.manager.copy()
-                    self.manager.player.summon(self.manager.position, [new_char], *args, **kwargs)
+                    self.manager.player.summon(self.manager.position, [new_char], returned=True)
 
 
 

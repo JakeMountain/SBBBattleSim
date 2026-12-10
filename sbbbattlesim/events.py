@@ -121,6 +121,15 @@ class OnDespawn(Event):
 
 class OnSummon(Event):
     '''A unit is summoned'''
+
+    def __call__(self, *args, **kwargs):
+        # A character that comes back (Phoenix Feather) is not a new card: its own "when I'm summoned" effects don't
+        # run again (Shoulder Faeries came back with the stats it died with). Everyone else reacts as to any summon.
+        returned = kwargs.pop('returned_characters', ())
+        if self.source in returned:
+            return None
+        return super().__call__(*args, **kwargs)
+
     def handle(self, summoned_characters, stack, reason, *args, **kwargs):
         raise NotImplementedError
 
