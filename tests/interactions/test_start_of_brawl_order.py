@@ -96,7 +96,7 @@ def _every_start_of_brawl_source():
     """(id, the bands its OnSetup / OnStart events are registered at) for every character, treasure and hero."""
     found = {}
     for card_id in character_registry.characters:
-        if card_id in ('SBB_CHARACTER_CAPTAINCROC', 'SPAWN_TEST'):  # (no card data / needs arguments)
+        if card_id in ('SBB_CHARACTER_CAPTAINCROC', 'SPAWN_TEST'):  # (need arguments: what the Croc swallowed)
             continue
         found[card_id] = _registered_start_events(characters=[make_character(id=card_id)])
     for card_id in treasure_registry.treasures:
