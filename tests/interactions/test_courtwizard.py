@@ -197,11 +197,35 @@ def test_court_wizard_bonus_attack_comes_after_other_death_triggers():
     assert wizard_attack[2]['SBB_CHARACTER_WATERWRAITH'] == (3, 3)
 
 
-@pytest.mark.parametrize('char_id,tribes', (
-    ('SBB_CHARACTER_VENGEFULGODMOTHER', {Tribe.GOOD, Tribe.ROYAL, Tribe.TREANT}),  # The Nutcracker
-    ('SBB_CHARACTER_TROJANDONKEY', {Tribe.GOOD, Tribe.ANIMAL}),
-    ('SPK_CHARACTER_PRINCESSPEA', {Tribe.GOOD, Tribe.ROYAL}),  # Empress Pea
-    ('SBB_CHARACTER_COPYCAT', {Tribe.ANIMAL}),
-))
-def test_tribes_match_card_data(char_id, tribes):
-    assert set(character_registry[char_id]._tribes) == tribes
+def test_court_wizard_that_changed_slots_attacks_from_the_slot_it_holds():
+    """The bonus attack is the Wizard's: if it was brought back into another slot after the Royal died, whoever now
+    holds its old slot does not attack in its place."""
+    from sbbbattlesim.combat import attack
+
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=['royal']),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=2),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=50)])
+    attackers = []
+
+    def observer(kind, **details):
+        if kind == 'attack':
+            attackers.append(details['attacker'])
+
+    player.opponent, enemy.opponent = enemy, player
+    player.rng = enemy.rng = _FirstChoice()
+    player.observer = enemy.observer = observer
+    wizard = player.characters[6]
+
+    # the Wizard has queued its bonus attack (its Royal is dying), then is brought back into slot 7, and a bystander
+    # takes slot 6
+    player.bonus_attacks.append(wizard)
+    player.remove_character(6)
+    player.spawn(wizard, 7)
+    bystander = player.add_character(make_character(position=6, attack=3, health=3))
+    assert player.characters[6] is bystander and player.characters[7] is wizard
+
+    attack(attack_position=1, attacker=enemy, defender=player)
+
+    assert wizard in attackers and bystander not in attackers

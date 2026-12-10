@@ -2,13 +2,13 @@ import logging
 
 from sbbbattlesim.characters import Character
 from sbbbattlesim.combat import attack
-from sbbbattlesim.events import OnStart
+from sbbbattlesim.events import OnStartAttack
 from sbbbattlesim.utils import Tribe
 
 logger = logging.getLogger(__name__)
 
 
-class LightningDragonOnStart(OnStart):
+class LightningDragonOnStart(OnStartAttack):
 
     def handle(self, *args, **kwargs):
         attack(
@@ -30,4 +30,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(LightningDragonOnStart, source=self, priority=-5)  # after the other start-of-brawl effects (treasures, spells, Robin Wood)
+        self.player.register(LightningDragonOnStart, source=self)  # after every start-of-brawl effect: OnStartAttack

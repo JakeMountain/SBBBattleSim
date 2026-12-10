@@ -13,23 +13,6 @@ from sbbbattlesim.spells import registry as spell_registry
 # its shared generator is used and random.seed() steers fights exactly as before.
 DEFAULT_RNG = random
 
-LOKI_SPELLS = (
-    '''SBB_SPELL_TESTYOURMIGHT''',  # Magic Research
-    '''SBB_SPELL_SUGARANDSPICE''',  # Sugar and Spice
-    '''SBB_SPELL_WITCHS'SBREW''',  # Witch's Brew
-    '''SBB_SPELL_DRINKMEPOTION''',  # Luna's Grace
-    '''SBB_SPELL_SAPMAGIC''',  # Flourish
-    '''SBB_SPELL_MONSTERMASH''',  # Worm Root
-    '''SBB_SPELL_BELLE'SINFLUENCE''',  # Beauty's Influence
-    '''SBB_SPELL_FLAMINGAURA''',  # Burning Palm
-    '''SBB_SPELL_STONESKIN''',  # Stoneskin
-    '''SBB_SPELL_MERLIN'SHAT''',  # Merlin's Test
-    '''SBB_SPELL_ROYALPOWER''',  # Queen's Grace
-    '''SBB_SPELL_GIGANTIFY''',  # Gigantify
-    '''SBB_SPELL_HUGEIFY''',  # Hugeify
-    '''SBB_SPELL_KNIGHTHOOD''',  # Knighthood
-    '''SBB_SPELL_EVILTWIN''',  # Evil Twin (listed Magic Research twice)
-)
 # combat spells could be used and shared between deck, book of merlin and monster book
 COMBAT_SPELLS = (
     '''SBB_SPELL_FALLINGSTARS''',
@@ -71,7 +54,6 @@ class Tribe(enum.Enum):
     MONSTER = 'monster'
     ROYAL = 'royal'
     PUFF_PUFF = 'puff'
-    QUEEN = 'queen'
     TREANT = 'treant'
 
     GOOD = 'good'
@@ -150,20 +132,26 @@ def random_start_combat_spell(level: int, rng):
         return rng.choice(valid_spells)
 
 
-# TODO are these the same across different effects (robin wood, helm of the gosling, juliets in graveyards)
-# or do they behaave differently. Set up resources with tied attack and different cost, and tied attack&cost but different
-# position and do so for both weaker and stronger style effects
-def find_stat_extreme_character(player: 'Player', strongest: bool = True):
-    # If there are no valid characters,  return nothing
+def stat_extreme_characters(player: 'Player', strongest: bool = True) -> list:
+    """
+    The characters that are "your strongest" (or weakest) on the board, as the game's effects (Robin Wood, the Helm of
+    the Ugly Gosling) choose them: the highest (or lowest) Attack, and among those the dearest (or cheapest) card.
+    More than one only if they are tied on both; the effect picks one of those at random. Likely, not confirmed: two
+    logged fights fit it (Robin Wood took a 6-cost over a 2-cost at equal Attack; the Helm a 2-cost over a 4- and a
+    5-cost). Not yet checked in the game: whether slot breaks a tie in Attack and cost, and Juliet's graveyard effects.
+    """
     valid_characters = player.valid_characters()
     if not valid_characters:
-        return None
+        return []
 
     func = max if strongest else min
     sub_char = func(valid_characters, key=lambda char: (char.attack, char.cost, char.position))
-    sub_chars = list(
-        filter(lambda char: char.attack == sub_char.attack and char.cost == sub_char.cost, valid_characters))
-    return player.rng.choice(sub_chars)
+    return [char for char in valid_characters if char.attack == sub_char.attack and char.cost == sub_char.cost]
+
+
+def find_stat_extreme_character(player: 'Player', strongest: bool = True):
+    sub_chars = stat_extreme_characters(player, strongest)
+    return player.rng.choice(sub_chars) if sub_chars else None
 
 
 def find_strongest_character(player: 'Player'):

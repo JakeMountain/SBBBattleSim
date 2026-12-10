@@ -1,4 +1,8 @@
-from sbbbattlesim import fight
+import pytest
+
+from sbbbattlesim import character_registry, fight, hero_registry, spell_registry, treasure_registry
+from sbbbattlesim.start_of_brawl import DOCUMENTED, Setup, StartOfBrawl
+from sbbbattlesim.utils import START_OF_FIGHT_SPELLS
 from tests import make_character, make_player
 
 
@@ -20,7 +24,7 @@ def test_robin_wood_acts_before_ugly_gosling_helm():
     assert (player.characters[2].attack, player.characters[2].health) == (14, 14)
 
 
-def _stats_when_dragon_attacks(treasure, spells=()):
+def _stats_when_dragon_attacks(treasure, spells=(), dragon_health=1):
     seen = []
 
     def observer(kind, **details):
@@ -29,7 +33,7 @@ def _stats_when_dragon_attacks(treasure, spells=()):
 
     player = make_player(
         raw=True,
-        characters=[make_character(id='SBB_CHARACTER_LIGHTNINGDRAGON', position=5, attack=10, health=1)],
+        characters=[make_character(id='SBB_CHARACTER_LIGHTNINGDRAGON', position=5, attack=10, health=dragon_health)],
         treasures=[treasure],
         spells=list(spells),
     )
@@ -38,14 +42,29 @@ def _stats_when_dragon_attacks(treasure, spells=()):
     return seen
 
 
-def test_lightning_dragon_attacks_after_treasures():
-    """The Dragon's bonus attack at the start of the brawl comes after Jack's Jumping Beans / the Helm."""
-    assert _stats_when_dragon_attacks("SBB_TREASURE_JACK'SJUMPINGBEANS")[0][5] == (14, 5)
-    assert _stats_when_dragon_attacks('SBB_TREASURE_HELMOFTHEUGLYGOSLING')[0][5] == (20, 11)
+@pytest.mark.parametrize('treasure,dragon_health,expected', (
+    ("SBB_TREASURE_JACK'SJUMPINGBEANS", 1, (14, 5)),
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', 1, (20, 11)),
+    ('SBB_TREASURE_IVORYOWL', 1, (12, 3)),
+    ('SBB_TREASURE_THEROUNDTABLE', 1, (10, 10)),
+    # the Ring's 1 damage has landed by then (a Dragon with 5 health shows 4)
+    ('SBB_TREASURE_RINGOFMETEORS', 5, (10, 4)),
+))
+def test_lightning_dragon_attacks_after_every_start_of_brawl_treasure(treasure, dragon_health, expected):
+    """The Dragon's bonus attack at the start of the brawl comes after the treasures (logged: Jack's Jumping Beans, the
+    Helm, the Ivory Owl; the others by the same rule, the Ring's damage included)."""
+    seen = _stats_when_dragon_attacks(treasure, dragon_health=dragon_health)
+    assert seen and seen[0][5] == expected
 
 
-def test_lightning_dragon_attacks_after_start_of_brawl_spells():
-    """A Lightning Bolt cast at the start of the brawl kills the back character before the flying Dragon picks a target."""
+def test_lightning_dragon_killed_by_the_start_of_brawl_does_not_attack():
+    assert _stats_when_dragon_attacks('SBB_TREASURE_RINGOFMETEORS', dragon_health=1) == []
+
+
+@pytest.mark.parametrize('spell', ('SBB_SPELL_LIGHTNINGBOLT', 'SBB_SPELL_FALLINGSTARS'))
+def test_lightning_dragon_attacks_after_start_of_brawl_spells(spell):
+    """A spell cast at the start of the brawl has landed before the flying Dragon picks a target: Lightning Bolt kills
+    the back character, so the Dragon hits the front one."""
     defenders = []
 
     def observer(kind, **details):
@@ -54,13 +73,109 @@ def test_lightning_dragon_attacks_after_start_of_brawl_spells():
 
     player = make_player(
         raw=True,
-        characters=[make_character(id='SBB_CHARACTER_LIGHTNINGDRAGON', position=5, attack=10, health=1)],
-        spells=['SBB_SPELL_LIGHTNINGBOLT'],
+        characters=[make_character(id='SBB_CHARACTER_LIGHTNINGDRAGON', position=5, attack=10, health=20)],
+        spells=[spell],
     )
     enemy = make_player(raw=True, characters=[
         make_character(position=1, attack=1, health=100),
-        make_character(position=5, attack=1, health=5),
+        make_character(position=5, attack=1, health=1),
     ])
     fight(player, enemy, limit=0, observer=observer)
 
     assert defenders == [1]
+
+
+# --- the bands ----------------------------------------------------------------------------------------------------
+
+def _registered_start_events(**board):
+    player = make_player(**board)
+    return [(kind, event) for kind in ('OnSetup', 'OnStart') for event in player._events.get(kind, ())]
+
+
+def _every_start_of_brawl_source():
+    """(id, the bands its OnSetup / OnStart events are registered at) for every character, treasure and hero."""
+    found = {}
+    for card_id in character_registry.characters:
+        if card_id in ('SBB_CHARACTER_CAPTAINCROC', 'SPAWN_TEST'):  # (no card data / needs arguments)
+            continue
+        found[card_id] = _registered_start_events(characters=[make_character(id=card_id)])
+    for card_id in treasure_registry.treasures:
+        found[card_id] = _registered_start_events(treasures=[card_id])
+    for card_id in hero_registry.heroes:
+        found[card_id] = _registered_start_events(hero=card_id)
+    return {card_id: events for card_id, events in found.items() if events}
+
+
+def test_every_start_of_brawl_effect_is_on_a_named_band():
+    """No bare numbers: a new start-of-brawl card picks (or adds, with its evidence) a band in start_of_brawl.py."""
+    sources = _every_start_of_brawl_source()
+    assert sources  # (the registries are loaded)
+    for card_id, events in sources.items():
+        for kind, event in events:
+            band = Setup if kind == 'OnSetup' else StartOfBrawl
+            assert isinstance(event.priority, band), f'{card_id} {kind} is at {event.priority!r}, not a {band.__name__} band'
+
+    for spell_id in START_OF_FIGHT_SPELLS:
+        assert isinstance(spell_registry[spell_id].priority, StartOfBrawl), spell_id
+
+
+def test_every_band_says_who_is_in_it_and_how_sure_we_are():
+    assert set(DOCUMENTED) == set(Setup) | set(StartOfBrawl)
+    for band, (confidence, who) in DOCUMENTED.items():
+        assert confidence in ('likely', 'hypothesis') and who, band
+
+
+@pytest.mark.parametrize('card_id,band', (
+    ('SBB_TREASURE_IVORYOWL', StartOfBrawl.IVORY_OWL),
+    ('SBB_CHARACTER_ELDERTREANT', StartOfBrawl.HEARTWOOD_ELDER),
+    ('SBB_CHARACTER_FORGEMASTERDWARF', StartOfBrawl.LORDY),
+    ('SBB_CHARACTER_KINGARTHUR', StartOfBrawl.KING_ARTHUR),
+    ('SBB_CHARACTER_KINGTREE', StartOfBrawl.ASHWOOD_ELM),
+    ('SBB_CHARACTER_ROBINWOOD', StartOfBrawl.ROBIN_WOOD),
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', StartOfBrawl.UGLY_GOSLING_HELM),
+    ('SBB_TREASURE_THEROUNDTABLE', StartOfBrawl.ROUND_TABLE),
+    ("SBB_TREASURE_JACK'SJUMPINGBEANS", StartOfBrawl.ORDINARY),
+    ('SBB_TREASURE_DECKOFMANYTHINGS', StartOfBrawl.ORDINARY),
+    ('SBB_TREASURE_MIRRORUNIVERSE', StartOfBrawl.ORDINARY),
+    ('SBB_CHARACTER_LANCELOT', StartOfBrawl.ORDINARY),
+    ('SBB_TREASURE_RINGOFMETEORS', StartOfBrawl.RING_OF_METEORS),
+    ('SBB_CHARACTER_PUFFPUFF', StartOfBrawl.SNAPSHOT),
+    ('SBB_CHARACTER_PUFFYPUFF', StartOfBrawl.SNAPSHOT),
+    ('SBB_CHARACTER_THEGREATANDPOWERFUL', StartOfBrawl.SNAPSHOT),
+    ("SBB_TREASURE_DRACULA'SSABER", Setup.SABER),
+    ('SBB_TREASURE_EYESOFARES', Setup.BOARD_COUNT),
+    ('SBB_TREASURE_HEXINGWAND', Setup.BOARD_COUNT),
+    ('SBB_HERO_FALLENANGEL', Setup.BOARD_COUNT),
+))
+def test_each_start_of_brawl_card_is_in_its_band(card_id, band):
+    assert {event.priority for _, event in _every_start_of_brawl_source()[card_id]} == {band}
+
+
+def test_the_spells_you_start_with_are_ordinary_except_poison_apple():
+    for spell_id in START_OF_FIGHT_SPELLS:
+        expected = StartOfBrawl.POISON_APPLE if spell_id == 'SBB_SPELL_POISONAPPLE' else StartOfBrawl.ORDINARY
+        assert spell_registry[spell_id].priority == expected, spell_id
+
+
+# What the logged fights show (combat-trigger-order.md TO-007, TO-020, TO-030): the first plays before the second.
+EVIDENCED_ORDER = (
+    ('SBB_CHARACTER_ROBINWOOD', 'SBB_TREASURE_HELMOFTHEUGLYGOSLING'),
+    ('SBB_CHARACTER_ROBINWOOD', "SBB_TREASURE_JACK'SJUMPINGBEANS"),
+    ('SBB_CHARACTER_KINGARTHUR', 'SBB_TREASURE_HELMOFTHEUGLYGOSLING'),
+    ('SBB_TREASURE_IVORYOWL', 'SBB_SPELL_DISINTEGRATE'),
+    ('SBB_CHARACTER_FORGEMASTERDWARF', 'SBB_SPELL_LIGHTNINGBOLT'),
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', 'SBB_SPELL_LIGHTNINGBOLT'),
+    ("SBB_TREASURE_JACK'SJUMPINGBEANS", 'SBB_SPELL_LIGHTNINGBOLT'),
+)
+
+
+@pytest.mark.parametrize('first,second', EVIDENCED_ORDER)
+def test_the_logged_start_of_brawl_orders_hold(first, second):
+    def band(card_id):
+        if card_id.startswith('SBB_SPELL'):
+            assert card_id in spell_registry
+            return spell_registry[card_id].priority
+        return max(event.priority for _, event in _every_start_of_brawl_source()[card_id])
+
+    # (a tie plays in the order the effects were created: Jack's Jumping Beans and the Bolt are both ordinary)
+    assert band(first) >= band(second)

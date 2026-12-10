@@ -189,12 +189,14 @@ class Action:
             _lambda=None,
             priority: int = 0,
             multiplier: int = 1,
+            reevaluate: bool = True,
             attack: int = 0,
             health: int = 0,
             damage: int = 0,
             heal: int = 0,
             event: (Event, None) = None,
             _action=None,
+            tribe_shift=None,
             temp: bool = False,
             *args,
             **kwargs
@@ -204,7 +206,16 @@ class Action:
         self.source = source
         self.targets = targets or []
         self._lambda = _lambda or (lambda _: True)
+        # Does the player re-check who this action applies to when a character's abilities or tribes change
+        # (Player.reevaluate_auras)? Only actions with a condition on the character (`_lambda`) can change their mind,
+        # and not one whose condition isn't about the character (Monkey's Paw: `reevaluate=False`).
+        self.conditional = _lambda is not None and reevaluate
         self._action = _action
+        # `tribe_shift(tribes)` changes the set of tribes it is given, in place: an aura that turns characters Good,
+        # Evil, Monster... It is run on a character's own tribes and what it changed is recorded in `_tribe_changes`,
+        # so Character.own_stats can tell what the board lent a character from what it is.
+        self.tribe_shift = tribe_shift
+        self._tribe_changes = {}  # char -> (tribes this added, tribes this took away)
         self.priority = priority
         self.multiplier = multiplier
         self.temp = temp
@@ -306,6 +317,15 @@ class Action:
         for _ in range(self._event_count(char)):
             registered = char.register(self.event, priority=self.priority, source=self.source, *args, **kwargs)
             self._event_buffer[char].append(registered)
+        self._abilities_changed(char)
+
+    @staticmethod
+    def _abilities_changed(char):
+        # (the player re-checks the conditions on its characters that name what they can do or are, once the effect
+        # that changed it is done: Cloak of the Assassin's "characters with Slay")
+        note = getattr(char.player, 'note_abilities_changed', None)
+        if note is not None:
+            note(char)
 
     def _event_count(self, char):
         """How many times this action's event is registered on a character."""
@@ -319,6 +339,20 @@ class Action:
         events = self._event_buffer[char]
         for e in events:
             char.unregister(e)
+        self._abilities_changed(char)
+
+    def _shift_tribes(self, char, setup):
+        before = set(char.tribes)
+        self.tribe_shift(char.tribes)
+        added, removed = char.tribes - before, before - char.tribes
+        if setup and not (added or removed):
+            # The board of a fight comes from a log, whose tribes may already have this applied. Then what it does
+            # is what it does to the card's own tribes.
+            own = set(char._tribes)
+            shifted = set(own)
+            self.tribe_shift(shifted)
+            added, removed = shifted - own, own - shifted
+        self._tribe_changes[char] = (added, removed)
 
     def execute(self, *characters, **kwargs):
         setup = kwargs.get('setup', False)
@@ -354,8 +388,12 @@ class Action:
             if not setup and (self.attack or self.health or self.damage or self.heal):
                 self._apply(char, *args, **kwargs)
 
+            if self.tribe_shift is not None:
+                self._shift_tribes(char, setup)
+                self._abilities_changed(char)
             if callable(self._action):
                 self._action(char)
+                self._abilities_changed(char)  # (Trophy Hunter makes Last Breaths into Slays)
 
         self.state = ActionState.EXECUTED
         return self
@@ -417,6 +455,16 @@ class Action:
         self.handle_deaths()
         self.state = ActionState.RESOLVED
         self._run_after_resolve()
+
+    @property
+    def hits_several(self) -> bool:
+        """
+        Whether the action hurts more than one character at once (Falling Stars, Ring of Meteors, a Lightning Bolt cast
+        twice is two actions). The game plays what the survivors set off (a Trojan Donkey's summon) after the deaths
+        such an action causes, so a slot they free can take it; the one hit of an attack comes first. Likely: one played
+        fight, "stars -> units die -> donkey ability" (combat-trigger-order.md, TO-031).
+        """
+        return len(self.targets) > 1
 
     def after_resolve(self, effect):
         """Do `effect()` once this action has resolved and the characters it killed are gone (at once if it has.)"""
@@ -592,9 +640,20 @@ class Buff(Action):
 
 
 class Support(Buff):
-    def __init__(self, source=None, attack: int = 0, health: int = 0, *args, **kwargs):
-        kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=True) | kwargs
+    """
+    What a Support gives the characters it supports. It is the difference the supporter makes, and it is what Evil Eye
+    and Empress Pea multiply: its stats (Evil Eye doubles them: `multiplier`; Pea's OnBuff reaction adds the rest of
+    hers), and the abilities it grants (`event`, registered `multiplier * Pea's support_multiplier` times, which is
+    why Pea gets Riverwish's Slay twice). What a granted ability does later is not a support bonus.
+
+    A Support lasts while its supporter is on the board, and rolls back when it leaves. `permanent=True` is for the
+    ones that give stats for good ("Treant Support: At the start of each brawl, +2/+2 permanently"): they keep
+    their stats when the supporter leaves, and a copy or transform of the supported character keeps them too.
+    """
+    def __init__(self, source=None, attack: int = 0, health: int = 0, permanent: bool = False, *args, **kwargs):
+        kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent) | kwargs
         multiplier = source.player.support_itr
+        self.permanent = permanent
 
         if source.player.hero.id == 'SBB_HERO_GANDALF':
             attack += 2
@@ -603,7 +662,11 @@ class Support(Buff):
         super().__init__(multiplier=multiplier, source=source, attack=attack, health=health, *args, **kwargs)
 
     def _event_count(self, char):
-        return self.multiplier * char.support_event_copies  # (Empress Pea gets a support's ability more than once)
+        return self.multiplier * char.support_multiplier  # (Empress Pea gets a support's ability more than once)
+
+    def _clear(self, char, *args, **kwargs):
+        if not self.permanent:
+            super()._clear(char, *args, **kwargs)
 
 
 class Aura(Buff):

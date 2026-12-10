@@ -4,11 +4,9 @@ from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import Tribe
 
 
-def _heartwood_tribe_shift(char: Character):
-    if Tribe.GOOD in char.tribes:
-        char.tribes.remove(Tribe.GOOD)
-    if Tribe.EVIL not in char.tribes:
-        char.tribes.add(Tribe.EVIL)
+def _heartwood_tribe_shift(tribes: set):
+    tribes.discard(Tribe.GOOD)
+    tribes.add(Tribe.EVIL)
 
 
 class TreasureType(Treasure):
@@ -22,4 +20,4 @@ class TreasureType(Treasure):
         stats = self.times(1)
         self.aura = Aura(reason=ActionReason.CORRUPTED_HEARTWOOD, source=self, attack=stats,
                          _lambda=lambda char: Tribe.ANIMAL in char.tribes or Tribe.TREANT in char.tribes,
-                         _action=_heartwood_tribe_shift)
+                         tribe_shift=_heartwood_tribe_shift)

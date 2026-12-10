@@ -110,20 +110,46 @@ class Character(EventManager):
     def valid(cls):
         return cls._attack != 0 or cls._health != 0 or cls._level != 0
 
-    support_event_copies = 1  # times a support's ability (Baba Yaga's extra slays) is given to this character
+    # How many times over this character gets what a Support gives it (Empress Pea: 2, golden 3). A Support's stats
+    # are multiplied by this (Pea's own OnBuff reaction) and so are the copies of the ability it grants (Riverwish's
+    # Slay, Baba Yaga's extra triggers). What the granted ability does later is not a support bonus.
+    support_multiplier = 1
 
     def own_stats(self):
         """
-        (attack, health, tribes) without what the board is lending: auras (their stats, and a tribe they gave) and
-        supports. This is what a copy or a transform takes along. Health ignores damage.
+        (attack, health, tribes) without what the board is lending: auras (their stats, and the tribes they added
+        or took away: Crown of Atlas' Good, Cursed Throne's Monster) and supports. Health ignores damage.
+
+        What a copy, a transform or a summon of an existing character takes along. The cards differ, and each one
+        follows the game:
+        - Southern Siren's copy of the character it slew: this. The copy is a character of the Siren's side, so that
+          side lends it its own auras and supports.
+        - Polywoggle's transform: this for the stats it had gained itself. The new character is another card, so it
+          has that card's own tribes.
+        - Mirror Mirror's copy: a new 1/1 of the same card, with that card's own tribes (class `_tribes`).
+        - Reduplicator and Phoenix Feather: `copy()`. The copy stays on the same board, so it keeps what the board
+          lends (by replaying the actions the original went through) and not `own_stats`.
+        - Tweedle Dee's Dum and Romeo's Juliet: the character's current stats, lent ones included. In the played
+          fights the Dum came out with the Support and aura stats of the Dee that died, and Juliet with the stats she
+          died with; reading `own_stats` instead made both diverge from the log (corpus fights 2026-12-07 #22 and
+          #24). What lent them is lent again to the new character.
+
+        Tribes: `tribe_shift` actions record what they changed in each character they ran on, so this is exactly
+        what they changed: a tribe the character has by itself (Belle's Influence, a log's tribes) stays, and an
+        aura that changes no tribe (Military Leader) takes none away. A tribe change that was rolled back is not
+        reversed (none of the tribe auras ends mid-fight).
         """
         from sbbbattlesim.action import Aura, Support  # (action imports this module's users)
         lent = [action for action in self._action_history
-                if isinstance(action, (Aura, Support)) and self in action._char_buffer]
+                if isinstance(action, (Aura, Support)) and not getattr(action, 'permanent', False)
+                and self in action._char_buffer]
         attack = self._base_attack - sum(action.attack for action in lent)
         health = self._base_health - sum(action.health for action in lent)
-        tribes = self._tribes if any(action._action for action in lent) else self.tribes
-        return attack, health, set(tribes)
+        tribes = set(self.tribes)
+        for action in reversed(lent):
+            added, removed = action._tribe_changes.get(self, ((), ()))
+            tribes = (tribes - set(added)) | set(removed)
+        return attack, health, tribes
 
     @property
     def slay(self):
@@ -167,12 +193,15 @@ class Character(EventManager):
                 self.player.completed_quests.append(self)
 
 
+# Characters the game's random summons never pick: the card data's InPool=False (tokens, transformations, and cards a
+# character gives birth to). tests/test_card_data.py checks this against CardFile.txt.
 CHARACTER_EXCLUSION = (
     'SBB_CHARACTER_CAPTAINCROC',
     'SBB_CHARACTER_FROGPRINCE',
     'SBB_CHARACTER_AWOKENPRINCESS',
     'SBB_CHARACTER_EVILWOLF',
-    'SBB_CHARACTER_CERBERUS'
+    'SBB_CHARACTER_CERBERUS',
+    'SBB_CHARACTER_PUFFYPUFF',
 )
 
 

@@ -9,6 +9,9 @@ logger = logging.getLogger(__name__)
 
 
 class DoublyOnBuff(OnBuff):
+    # Doubles the whole change, losses too (not OnBuff.gains), and that is what takes the doubled stats back when an aura
+    # or support it was doubling ends. Hypothesis: the game doubles a debuff as well ("Double bonuses" is the same wording
+    # as Burn Beard's, which ignores debuffs); no log has Dubly under a debuff.
     def handle(self, reason, stack, attack, health, *args, **kwargs):
         if reason in [ActionReason.DOUBLEY_BUFF, ActionReason.SINGINGSWORD_BUFF]:
             return

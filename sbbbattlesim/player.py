@@ -53,6 +53,7 @@ class Player(EventManager):
         self.spells = spells or []
         self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
         self.auras = set()
+        self._abilities_changed = {}  # characters whose abilities or tribes changed: see reevaluate_auras
         self.level = level
         self.rng = utils.DEFAULT_RNG  # the fight's random choices (combat.fight sets both players' to its own)
         self.observer = None  # combat.fight's observer, told of attacks, damage, deaths, summons and spells
@@ -100,7 +101,7 @@ class Player(EventManager):
         self._last_attacker = None
         self._attack_chain = 0
         self.attacked_character = None  # the character being attacked right now (combat.attack)
-        self.bonus_attacks = []  # (character, slot) bonus attacks (Court Wizard) waiting for the attack to finish
+        self.bonus_attacks = []  # characters whose bonus attack (Court Wizard) waits for the attack to finish
         self.combat_records = []
         self.completed_quests = []
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])
@@ -145,6 +146,35 @@ class Player(EventManager):
         for char in sorted(support_characters, key=lambda char: char.support.priority, reverse=True):
             support_targets = front if banner else utils.get_support_targets(char.position)
             char.support.execute(*self.valid_characters(_lambda=lambda char: char.position in support_targets), setup=raw)
+        self.reevaluate_auras(setup=raw)
+
+    def note_abilities_changed(self, char: 'Character'):
+        self._abilities_changed[char] = True
+
+    def reevaluate_auras(self, setup=False):
+        """
+        An aura or support that applies to "characters with Slay" (Cloak of the Assassin, Muerte's Last Breath
+        doubling) or to a tribe applies to a character for as long as it qualifies. A character can start or stop
+        qualifying in place: a Riverwish Mermaid arrives behind it or dies, a tribe changes. Once the effect that
+        changed it is done (the end of a spawn, of a character leaving the board, of the setup), every such
+        condition is checked again for the characters that changed: they gain what they now qualify for and lose what
+        they no longer do. (While the board is being set up from a log its stats already include everything, so
+        they only gain the record of it.)
+        """
+        changed, self._abilities_changed = list(self._abilities_changed), {}
+        if not changed:
+            return
+        for aura in sorted(self.auras, key=lambda aura: (aura.priority, -aura.seq), reverse=True):
+            if not aura.conditional:
+                continue
+            for char in changed:
+                if not self.is_on_board(char):
+                    continue
+                qualifies, has = aura._lambda(char), char in aura._char_buffer
+                if qualifies and not has:
+                    aura.execute(char, setup=setup)
+                elif has and not qualifies and not setup:
+                    aura.roll_back(char)
 
     def pretty_print(self):
         return f'{self.id} {", ".join([char.pretty_print() if char else "_" for char in self.characters.values()])}'
@@ -296,8 +326,8 @@ class Player(EventManager):
         if 'OnSetup' in self._events:
             self._events.pop('OnSetup')
 
-        if 'OnStart' in self._events:
-            self._events.pop('OnStart')
+        for kind in ('OnStart', 'OnStartAttack'):
+            self._events.pop(kind, None)
 
     def get_attack_slot(self) -> (int, None):
         if self._attack_slot is None:
@@ -375,6 +405,7 @@ class Player(EventManager):
                 self.auras.add(character.aura)
             character.aura.execute(*self.valid_characters())
 
+        self.reevaluate_auras()
         character._despawned = False  # (a Phoenix Feather brings back the same character)
         character('OnSpawn')
 
@@ -430,6 +461,8 @@ class Player(EventManager):
                     pass
 
             char.aura.roll_back()
+
+        self.reevaluate_auras()
 
     def is_on_board(self, character) -> bool:
         return self.__characters.get(character.position) is character

@@ -1,6 +1,7 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import find_strongest_character, find_weakest_character, Tribe
 
 
@@ -29,4 +30,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(RobinWoodOnFightStart, priority=50, source=self)
+        self.player.register(RobinWoodOnFightStart, priority=StartOfBrawl.ROBIN_WOOD, source=self)

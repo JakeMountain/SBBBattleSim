@@ -102,6 +102,11 @@ class OnStart(Event):
     '''Start of Brawl'''
 
 
+class OnStartAttack(Event):
+    '''A bonus attack at the start of brawl (Lightning Dragon). It plays after every OnStart effect, not at a priority
+    among them: the logged fights show it after spells, treasures and Robin Wood alike (start_of_brawl.py).'''
+
+
 class OnSpawn(Event):
     '''Triggered after a unit spawns'''
 
@@ -215,9 +220,22 @@ class OnSpellCast(Event):
 
 
 class OnBuff(Event):
-    '''Triggered when something has a stat change'''
+    '''
+    Triggered when something has a stat change: a buff, a debuff, or an aura or support taking its stats back.
+    `attack` and `health` are the change, and negative for a loss.
+    '''
     def handle(self, stack, attack, health, reason=None, *args, **kwargs):
         raise NotImplementedError
+
+    @staticmethod
+    def gains(attack, health):
+        '''
+        The part of a change that is a gain: (attack, health), each 0 if it was a loss. "Bonuses to my Attack" (Burn
+        Beard) and "copy my bonuses" (Echowood) are about gains only: a debuff is a plain loss, which the game does not
+        mirror (Burn Beard hit by Shrivel's -12/-12 went from 27/63 to 15/51). Dubly's "double bonuses" is not read
+        this way yet: it doubles losses too (see its file).
+        '''
+        return max(attack, 0), max(health, 0)
 
 
 class OnSupport(Event):

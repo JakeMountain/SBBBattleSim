@@ -2,6 +2,7 @@ import logging
 
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 
 logger = logging.getLogger(__name__)
@@ -22,4 +23,4 @@ class TreasureType(Treasure):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.player.register(IvoryOwlOnStartOnStartBuff, priority=120, source=self)
+        self.player.register(IvoryOwlOnStartOnStartBuff, priority=StartOfBrawl.IVORY_OWL, source=self)

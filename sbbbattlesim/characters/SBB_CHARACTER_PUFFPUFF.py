@@ -3,6 +3,7 @@ import collections
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnDeath, OnSummon, OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import Tribe
 import logging
 
@@ -73,7 +74,7 @@ class CharacterType(Character):
 
         self.player.register(PuffPuffOnSummon, source=self, priority=-15)
         self.register(PuffPuffDeath)
-        self.player.register(PuffPuffOnStart, source=self, priority=9000)
+        self.player.register(PuffPuffOnStart, source=self, priority=StartOfBrawl.SNAPSHOT)
 
     @classmethod
     def new(cls, *args, **kwargs):

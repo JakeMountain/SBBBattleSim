@@ -1,5 +1,6 @@
 from sbbbattlesim.action import ActionReason, Aura
 from sbbbattlesim.events import OnSetup
+from sbbbattlesim.start_of_brawl import Setup
 from sbbbattlesim.treasures import Treasure
 
 
@@ -18,5 +19,5 @@ class TreasureType(Treasure):
         super().__init__(*args, **kwargs)
         attack = self.times(5)
         self.aura = Aura(reason=ActionReason.EYE_OF_ARES_BUFF, source=self, attack=attack)
-        self.player.register(EyeOfAresOnSetup, priority=100, source=self)
+        self.player.register(EyeOfAresOnSetup, priority=Setup.BOARD_COUNT, source=self)
 

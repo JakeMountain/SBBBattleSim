@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 class BabaYagaOnSlayBuff(OnSlay):
     def handle(self, source, stack, *args, **kwargs):
         if isinstance(source, OnSlay):
-            return
+            return  # (a slay that a Baba Yaga re-triggered doesn't trigger the Baba Yagas again: it is the source then)
 
         for _ in range(2 if self.source.golden else 1):
             with stack.open(source=self, *args, **kwargs) as executor:
