@@ -27,7 +27,7 @@ class CharacterType(Character):
     _attack = 2
     _health = 2
     _level = 4
-    _tribes = {Tribe.ANIMAL}
+    _tribes = {Tribe.GOOD, Tribe.ANIMAL}
 
     @property
     def hand_aura(self):

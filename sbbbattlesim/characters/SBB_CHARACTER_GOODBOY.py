@@ -11,6 +11,18 @@ logger = logging.getLogger(__name__)
 class GoodBoyDeath(OnDeath):
     last_breath = True
 
+    @property
+    def priority(self):
+        # With a Time Flies in hand, after it (-20): in the game, the one that came out for Good Boy's death got the
+        # buff. Otherwise in the usual order of Last Breaths.
+        if any(char.id == 'SBB_CHARACTER_LEAPFROG' for char in self.manager.player.hand):
+            return -25
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        self._priority = value
+
     def handle(self, stack, reason, *args, **kwargs):
         golden_multiplyer = 2 if self.manager.golden else 1
         attack_buff = self.manager.attack * golden_multiplyer
