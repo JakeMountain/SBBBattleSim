@@ -4,12 +4,14 @@ import traceback
 import typing
 from collections import OrderedDict
 
+from sbbbattlesim.events import OncePerBrawl
+
 logger = logging.getLogger(__name__)
 
 logic_path = __path__
 
 
-class Hero:
+class Hero(OncePerBrawl):
     display_name = ''
     id = ''
 

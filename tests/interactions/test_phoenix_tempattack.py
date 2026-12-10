@@ -19,7 +19,7 @@ def test_phoenix_tempattack():
 
     feather = next(treasure for treasure in player.treasures if treasure.id == 'SBB_TREASURE_PHOENIXFEATHER')
 
-    assert feather.feather_used
+    assert feather.triggered
     assert player.characters[1] is temp_attack_char
     assert player.characters[1].attack == 7
     assert player.characters[1]._action_history[-1].attack == 6

@@ -7,11 +7,20 @@ from dataclasses import dataclass
 from typing import Dict, List
 import json
 
+from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.combat import CombatStats, fight
 from sbbbattlesim.player import Player
 from sbbbattlesim.stats import finalize_adv_stats
 
 logger = logging.getLogger(__name__)
+
+
+def _tribes(data, content_id: str) -> list:
+    """A card's tribes: the log's subtypes, or, when it gives none (None, as against an empty list for a card with
+    no tribe), the tribes of the card itself."""
+    if data.subtypes is not None:
+        return [subtype.lower() for subtype in data.subtypes]
+    return [tribe.value for tribe in character_registry[content_id]._tribes]
 
 
 def from_state(state: dict):
@@ -37,7 +46,7 @@ def from_state(state: dict):
                     'golden': data.is_golden if isinstance(data.is_golden, bool) else data.is_golden.lower() == "true",
                     'cost': int(data.cost),
                     'position': int(data.slot) + 1,  # This is done to match slot to normal board positions
-                    'tribes': [subtype.lower() for subtype in data.subtypes] if data.subtypes is not None else [],
+                    'tribes': _tribes(data, content_id),
                     'quest_counter': int(data.counter) if data.counter else 0
                 })
             elif data.zone == 'Treasure':
@@ -57,7 +66,7 @@ def from_state(state: dict):
                     'golden': data.is_golden if isinstance(data.is_golden, bool) else data.is_golden.lower() == "true",
                     'cost': int(data.cost),
                     'position': int(data.slot) + 1,  # This is done to match slot to normal board positions
-                    'tribes': [subtype.lower() for subtype in data.subtypes] if data.subtypes is not None else [],
+                    'tribes': _tribes(data, content_id),
                     'quest_counter': int(data.counter) if data.counter else 0
                 })
             elif data.zone == 'NONE' and '_SPELL_' in data.content_id:

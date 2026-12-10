@@ -11,14 +11,19 @@ class TimeFliesFromHand(OnDeath):
     normal spawn order from the dead character's slot, after that character's own last breath summons.
     """
     last_breath = False
+    summons_from_hand = True
+    arrives_before_group_buffs = True  # (Good Boy's Last Breath reached the Time Flies its death brought out: TO-022)
+
+    def _card(self):
+        return next((char for char in self.manager.player.hand if char.id == CharacterType.id), None)
+
+    def hand_summon_pending(self):
+        return self._card() is not None
 
     def handle(self, stack, reason, *args, **kwargs):
-        player = self.manager.player
-        time_flies = next((char for char in player.hand if char.id == CharacterType.id), None)
-        if time_flies is None:
-            return
-        if player.summon(self.manager.position, [time_flies], *args, **kwargs):
-            player.hand.remove(time_flies)
+        time_flies = self._card()
+        if time_flies is not None:
+            self.manager.player.summon_from_hand(self.manager.position, time_flies)
 
 
 class CharacterType(Character):

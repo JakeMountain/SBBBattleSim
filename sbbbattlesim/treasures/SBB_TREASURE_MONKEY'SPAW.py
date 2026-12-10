@@ -14,10 +14,8 @@ class CoinOfCharonOnDeath(OnDeath):
         if self.manager._level < 2:
             return
 
-        # This should only proc once per combat
-        if self.source.coin_trigger:
-            return  # This has already procced
-        self.source.coin_trigger = True
+        if not self.source.claim_once():
+            return
 
         for _ in range(self.source.times()):
             Buff(reason=ActionReason.COIN_OF_CHARON, source=self.source, targets=[self.manager],
@@ -32,5 +30,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.coin_trigger = False
         self.aura = Aura(event=CoinOfCharonOnDeath, source=self, priority=400)
