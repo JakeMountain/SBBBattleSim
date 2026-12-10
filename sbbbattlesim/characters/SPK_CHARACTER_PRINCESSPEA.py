@@ -8,13 +8,13 @@ from sbbbattlesim.utils import Tribe
 logger = logging.getLogger(__name__)
 
 class PrincessPeaOnBuff(OnBuff):
-    def handle(self, reason, stack, attack, health, *args, **kwargs):
+    def handle(self, reason, stack, attack, health, takes_back=False, *args, **kwargs):
         if reason not in [ActionReason.SUPPORT_BUFF]:
             return
         # The support's own stats came once; she gets the rest of what her multiplier makes of them.
         extra = self.source.support_multiplier - 1
         Buff(reason=ActionReason.PRINCESS_PEA_SELFBUFF, source=self.source, targets=[self.source],
-             attack=attack * extra, health=health * extra, stack=stack).resolve()
+             attack=attack * extra, health=health * extra, takes_back=takes_back, stack=stack).resolve()
 
 class PrincessPeaLastBreath(OnDeath):
     last_breath = True
