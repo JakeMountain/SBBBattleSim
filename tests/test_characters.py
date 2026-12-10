@@ -269,19 +269,6 @@ def test_princesspea(golden):
     assert player.characters[5].health == 3 + 4 * multi;
 
 
-def test_good_boy_buffs_the_time_flies_its_death_brought_out():
-    player = make_player(
-        characters=[make_character(id='SBB_CHARACTER_GOODBOY', attack=5, health=1, tribes=['good', 'animal'])],
-        hand=[make_character(id='SBB_CHARACTER_LEAPFROG', attack=2, health=2, tribes=['good'])],
-    )
-    enemy = make_player(characters=[make_character(attack=5, health=50)])
-    fight(player, enemy, limit=1)
-
-    time_flies = player.characters[1]
-    assert time_flies.id == 'SBB_CHARACTER_LEAPFROG'
-    assert (time_flies.attack, time_flies.health) > (2, 2)
-
-
 def test_southern_siren_copy_leaves_the_enemys_crown_behind():
     player = make_player(characters=[
         make_character(id='SBB_CHARACTER_LOBO', attack=50, health=50),

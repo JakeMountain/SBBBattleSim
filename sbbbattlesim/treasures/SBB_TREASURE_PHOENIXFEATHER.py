@@ -8,12 +8,12 @@ class PhoenixFeatherOnDeath(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):
-        if not self.source.feather_used and self.manager in self.manager.player.graveyard:
+        if not self.source.triggered and self.manager in self.manager.player.graveyard:
 
             all_characters = self.manager.player.valid_characters() + [self.manager]
             max_attack = max(all_characters, key=lambda x: x.attack).attack
             if self.manager.attack >= max_attack:
-                self.source.feather_used = True
+                self.source.claim_once()
                 
                 self.manager._damage = 0
                 self.manager.dead = False
@@ -36,5 +36,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.feather_used = False
         self.aura = Aura(event=PhoenixFeatherOnDeath, source=self, priority=1000)

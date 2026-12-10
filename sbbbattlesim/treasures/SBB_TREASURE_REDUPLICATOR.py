@@ -11,9 +11,7 @@ class ReduplicatorOnSummon(OnSummon):
     def handle(self, summoned_characters, *args, **kwargs):
         if summoned_characters and not self.source.triggered:
             if len(self.manager.valid_characters()) != 7:
-                if logger.isEnabledFor(logging.DEBUG):
-                    logger.debug(f'YO IM SO TRIGGERED')
-                self.source.triggered = True
+                self.source.claim_once()
                 for _ in range(self.source.times()):
                     new_char = summoned_characters[-1].copy()
                     self.manager.summon(new_char.position, [new_char], *args, **kwargs)
@@ -26,5 +24,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.triggered = False
         self.player.register(ReduplicatorOnSummon, source=self, priority=-10)

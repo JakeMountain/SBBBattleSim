@@ -535,6 +535,20 @@ class Action:
                 action._run_after_resolve()
 
 
+def _death_priority(event, char):
+    """
+    The priority a death event plays at. A group_buff Last Breath (Good Boy) plays just after the hand summons that
+    this death sets off and that arrive first (Time Flies), so what it gives reaches the card that came out: a
+    played fight had Time Flies come out of the hand, then Good Boy's buff reach it (TO-022). Summoning Last
+    Breaths (Black Cat's Cat) still take the slot before Time Flies, at their usual priority.
+    """
+    if not event.group_buff:
+        return event.priority
+    arrivals = [other.priority for other in char._events.get('OnDeath', ())
+                if other.arrives_before_group_buffs and other.hand_summon_pending()]
+    return min([event.priority, *(priority - 5 for priority in arrivals)])
+
+
 def die_together(characters, first=None, reasons=None, after_leaving=None, **kwargs):
     """
     Characters that die at the same moment (the two fighters of an attack, the targets of one spell or effect) die
@@ -595,8 +609,8 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
         executor = stack.open(**char_kwargs)
         executors.append(executor)
         for event in char._events.get('OnDeath', ()):
-            queue.append(((-event.priority, bool(event.last_breath), index, event.seq), event, char, executor,
-                          char_kwargs))
+            queue.append(((-_death_priority(event, char), bool(event.last_breath), index, event.seq), event, char,
+                          executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:
         if event not in char._events.get('OnDeath', ()):

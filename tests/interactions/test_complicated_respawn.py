@@ -22,7 +22,7 @@ def test_advanced_dubly_respawn():
 
     feather = next(treasure for treasure in player.treasures if treasure.id == 'SBB_TREASURE_PHOENIXFEATHER')
 
-    assert feather.feather_used
+    assert feather.triggered
 
     assert (player.characters[1].attack, player.characters[1].health) == (3, 1)
     assert (player.characters[2].attack, player.characters[2].health) == (3, 1)
@@ -48,6 +48,6 @@ def test_advanced_respawn():
 
     feather = next(treasure for treasure in player.treasures if treasure.id == 'SBB_TREASURE_PHOENIXFEATHER')
 
-    assert feather.feather_used
+    assert feather.triggered
     assert (player.characters[1].attack, player.characters[1].health) == (3, 1)
     assert (player.characters[2].attack, player.characters[2].health) == (3, 1)
