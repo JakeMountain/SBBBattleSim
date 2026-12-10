@@ -167,12 +167,15 @@ class Character(EventManager):
                 self.player.completed_quests.append(self)
 
 
+# Characters the game's random summons never pick: the card data's InPool=False (tokens, transformations, and cards a
+# character gives birth to). tests/test_card_data.py checks this against CardFile.txt.
 CHARACTER_EXCLUSION = (
     'SBB_CHARACTER_CAPTAINCROC',
     'SBB_CHARACTER_FROGPRINCE',
     'SBB_CHARACTER_AWOKENPRINCESS',
     'SBB_CHARACTER_EVILWOLF',
-    'SBB_CHARACTER_CERBERUS'
+    'SBB_CHARACTER_CERBERUS',
+    'SBB_CHARACTER_PUFFYPUFF',
 )
 
 

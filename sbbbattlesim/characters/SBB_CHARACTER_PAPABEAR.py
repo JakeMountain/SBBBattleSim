@@ -8,16 +8,13 @@ class PapaBearOnDeath(OnDeath):
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
-        stat = 12 if self.manager.golden else 6
-        mama = character_registry['SBB_CHARACTER_MAMABEAR'](
-            player=self.manager.player,
-            position=self.manager.position,
-            attack=stat,
-            health=stat,
-            golden=False,
-            tribes=[Tribe.GOOD, Tribe.ANIMAL],
-            cost=1
-        )
+        # The Mama Bear's own stats (6/6, golden 12/12) come from her card.
+        mama = character_registry['SBB_CHARACTER_MAMABEAR'].new(
+            self.manager.player, self.manager.position, golden=self.manager.golden)
+        # What a golden Papa summons is the card data's SBB_CHARACTER_MAMABEAR_GOLDEN: golden stats, but a Regular
+        # (not golden) character, as the simulator has always built it. Whether the game flags her golden is unknown
+        # (hypothesis: not); the flag only matters to things that look at golden characters.
+        mama.golden = False
         self.manager.player.summon(self.manager.position, [mama])
 
 

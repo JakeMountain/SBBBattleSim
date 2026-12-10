@@ -6,7 +6,7 @@ class TreasureType(Treasure):
     display_name = 'Sheperd\'s Sling'
     aura = True
 
-    _level = 3
+    _level = 2
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

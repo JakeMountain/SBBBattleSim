@@ -6,7 +6,7 @@ class TreasureType(Treasure):
     display_name = 'Six of Shields'
     aura = True
 
-    _level = 5
+    _level = 4
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
