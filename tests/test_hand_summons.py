@@ -199,7 +199,7 @@ def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_t
     plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1)
     player = make_player(
         characters=[make_character(id=BLACK_CAT, attack=1, health=1, tribes=['animal'], position=1),
-                    make_character(id='SBB_CHARACTER_PROSPERO', attack=7, health=100000, position=2,
+                    make_character(id='SBB_CHARACTER_PROSPERO', attack=7, health=100000, position=5,
                                    tribes=['animal', 'good', 'mage'])],
         hand=[golden, plain],
         treasures=['SBB_TREASURE_SURGINGSTONE'],
