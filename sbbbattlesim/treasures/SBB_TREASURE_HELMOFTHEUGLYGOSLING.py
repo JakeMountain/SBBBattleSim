@@ -7,7 +7,7 @@ class HelmOfTheUglyGoslingOnStartBuff(OnStart):
     priority = 45
 
     def handle(self, stack, *args, **kwargs):
-        for _ in range(bool(self.source.multiplier) + 1):
+        for _ in range(self.source.times()):
             characters = self.source.player.valid_characters()
             if not characters:
                 return  # (an empty board raised IndexError and ended the simulation)

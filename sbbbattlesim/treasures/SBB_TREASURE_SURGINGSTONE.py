@@ -13,5 +13,5 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        stats = 3 * (self.multiplier + 1)
+        stats = self.times(3)
         self.aura = Aura(reason=ActionReason.RING_OF_RAGE, source=self, attack=stats)
