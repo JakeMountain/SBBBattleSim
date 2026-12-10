@@ -19,6 +19,6 @@ class TreasureType(Treasure):
         super().__init__(*args, **kwargs)
         self.active = False
         self.player.register(MonkeysPawOnSetup, source=self, priority=Setup.BOARD_COUNT)
-        stats = 5 * (bool(self.multiplier) + 1)
+        stats = self.times(5)
         self.aura = Aura(reason=ActionReason.MONKEYS_PAW, source=self, health=stats, attack=stats,
                          _lambda=lambda _: self.active)

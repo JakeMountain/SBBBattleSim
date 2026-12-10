@@ -7,7 +7,7 @@ from sbbbattlesim.utils import stat_extreme_characters
 
 class HelmOfTheUglyGoslingOnStartBuff(OnStart):
     def handle(self, stack, *args, **kwargs):
-        for _ in range(bool(self.source.multiplier) + 1):
+        for _ in range(self.source.times()):
             # "Your weakest character", as Robin Wood's: the lowest Attack, and of those the cheapest (utils.stat_extreme_
             # characters). A real fight had Soltak Ancient 0/46 (cost 4), Rotten Appletree 0/36 (cost 5) and Baby
             # Root 0/6 (cost 2) tied at 0 Attack, and the game chose Baby Root; a random pick would have done so 1 time in 3.

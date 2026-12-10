@@ -11,6 +11,8 @@ class SummoningPortalBuff(OnSummon):
     def handle(self, summoned_characters, stack, *args, **kwargs):
         for char in summoned_characters:
             self.source.buff_count += 1
+            # HYPOTHESIS: the Mimic/Collector should double the +2 (times(2) = 4), not add 1 to it as here. This is the
+            # one treasure that doesn't use Treasure.times; no log has shown it with a Mimic, so the numbers stay.
             buff = self.source.buff_count * (2 + self.source.multiplier)
             Buff(reason=ActionReason.SUMMONING_PORTA, source=self.source, attack=buff, health=buff, stack=stack).execute(char)
 

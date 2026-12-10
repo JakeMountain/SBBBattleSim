@@ -1,26 +1,28 @@
 import pytest
 
 from sbbbattlesim import fight
+from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
 
+# Baby Bear: Last Breath: Summon a 4/4 Papa Bear (that summons a 6/6 Mama Bear). Golden: 8/8 and 12/12.
+CHAIN = (
+    ('SBB_CHARACTER_PAPABEAR', 4),
+    ('SBB_CHARACTER_MAMABEAR', 6),
+)
 
-@pytest.mark.parametrize('golden', (True, False))
-@pytest.mark.parametrize('limit', (1, 2))
-def test_babybear_dying(golden, limit):
+
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('deaths', (1, 2))
+def test_baby_bear_dies_into_papa_bear_who_dies_into_mama_bear(golden, deaths):
     player = make_player(
         raw=True,
-        characters=[
-            make_character(id='SBB_CHARACTER_BABYBEAR', position=6,
-                           attack=2 if golden else 1, health=2 if golden else 1, golden=golden),
-        ],
+        characters=[make_character(id='SBB_CHARACTER_BABYBEAR', position=6, attack=1, health=1, golden=golden)],
     )
-    enemy = make_player(
-        raw=True,
-        characters=[make_character(attack=500, health=500)],
-    )
-    fight(player, enemy, limit=limit)
+    enemy = make_player(raw=True, characters=[make_character(attack=500, health=500)])
+    fight(player, enemy, limit=deaths)
 
-    if limit == 1:
-        assert player.characters[6].id == 'SBB_CHARACTER_PAPABEAR'
-    if limit == 2:
-        assert player.characters[6].id == 'SBB_CHARACTER_MAMABEAR'
+    bear_id, stat = CHAIN[deaths - 1]
+    bear = player.characters[6]
+    assert bear.id == bear_id
+    assert (bear.attack, bear.health) == (stat * (2 if golden else 1),) * 2
+    assert bear.tribes == {Tribe.GOOD, Tribe.ANIMAL}

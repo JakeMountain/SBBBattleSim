@@ -21,8 +21,8 @@ class WaterWraithOnDeath(OnDeath):
 class CharacterType(Character):
     display_name = 'Water Wraith'
 
-    _attack = 2
-    _health = 2
+    _attack = 3
+    _health = 3
     _level = 3
     _tribes = {Tribe.EVIL, Tribe.MONSTER}
 

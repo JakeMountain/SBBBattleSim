@@ -191,8 +191,10 @@ class Player(EventManager):
                 return
 
             treasure = treasure_registry[treasure_id]
-            mimic = 'SBB_TREASURE_TREASURECHEST' in treasure_ids
-            multiplier = mimic + ((self.hero.id == 'SBB_HERO_THECOLLECTOR') if treasure._level <= 3 else 0)
+            # Mimic: +1 for every treasure of the player. Collector: +1 for its low-level treasures. They add up.
+            mimic = any(treasure_registry[other_id].is_mimic for other_id in treasure_ids)
+            collector = 0 < treasure._level <= self.hero.doubles_treasures_up_to_level
+            multiplier = int(mimic) + int(collector)
             treasure = treasure(player=self, multiplier=multiplier)
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'{self.id} Registering treasure {treasure.pretty_print()}')
@@ -200,29 +202,25 @@ class Player(EventManager):
 
     def start_spell_casts(self, spell_id: str) -> int:
         """
-        How many times a spell the player starts the fight with is cast. Wand of Weirding ("When you buy a spell,
-        cast it twice") adds one cast (in the game, the opponent's Lightning Bolt hit two characters). Forking Rod
-        does the same for a spell that costs 2 or less; a discount can bring a dearer spell under that, which only
-        the fight shows, so the caller lists those in `forked_spells`. The Mimic (SBB_TREASURE_TREASURECHEST) doubles
-        either ability, so one more each: with the Wand, 3 casts, as played.
+        How many times a spell the player starts the fight with is cast: once, plus what each treasure adds
+        (`Treasure.extra_casts`: Wand of Weirding, Forking Rod; `forked_spells` tells the Rod about discounted
+        spells).
         """
-        casts = 1
-        for treasure in self.treasures:
-            if treasure.id == 'SBB_TREASURE_ELDERWAND' or (
-                    treasure.id == 'SBB_TREASURE_COMPACTMIRROR'
-                    and (spell_registry[spell_id].cost <= 2 or spell_id in self.forked_spells)):
-                casts += treasure.multiplier + 1
-        return casts
+        return 1 + sum(treasure.extra_casts(spell_id) for treasure in self.treasures)
 
     @property
     def banner_of_command(self):
         return 'SBB_TREASURE_BANNEROFCOMMAND' in [treasure.id for treasure in self.treasures]
 
     @property
+    def has_mimic(self) -> bool:
+        return any(treasure.is_mimic for treasure in self.treasures)
+
+    @property
     def support_itr(self):
         treasure_ids = [treasure.id for treasure in self.treasures]
         evileye = 'SBB_TREASURE_HELMOFCOMMAND' in treasure_ids
-        mimic = 'SBB_TREASURE_TREASURECHEST' in treasure_ids
+        mimic = self.has_mimic
 
         support_itr = 1
         if evileye:

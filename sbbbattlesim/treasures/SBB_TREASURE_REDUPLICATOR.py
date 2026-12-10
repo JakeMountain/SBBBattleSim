@@ -14,7 +14,7 @@ class ReduplicatorOnSummon(OnSummon):
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug(f'YO IM SO TRIGGERED')
                 self.source.triggered = True
-                for _ in range(self.source.multiplier + 1):
+                for _ in range(self.source.times()):
                     new_char = summoned_characters[-1].copy()
                     self.manager.summon(new_char.position, [new_char], *args, **kwargs)
 

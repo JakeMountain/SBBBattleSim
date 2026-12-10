@@ -6,10 +6,10 @@ class TreasureType(Treasure):
     display_name = 'Six of Shields'
     aura = True
 
-    _level = 5
+    _level = 4
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        stats = 3 * (self.multiplier + 1)
+        stats = self.times(3)
         self.aura = Aura(reason=ActionReason.SIX_OF_SHIELDS, source=self, health=stats)

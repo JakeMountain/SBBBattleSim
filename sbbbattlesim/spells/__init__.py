@@ -16,6 +16,7 @@ class Spell:
     _level = 0
     targeted = False
     priority = StartOfBrawl.ORDINARY  # the order of the spells you start the fight with (start_of_brawl.py)
+    attacks_first = False  # "You attack first this brawl" (Hermes' Magic Beans); see combat.who_goes_first
 
     def __init__(self, player: 'Player'):
         self.player = player

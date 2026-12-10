@@ -6,7 +6,7 @@ from sbbbattlesim.utils import random_start_combat_spell
 
 class DeckOfManyThingsOnStart(OnStart):
     def handle(self, *args, **kwargs):
-        for _ in range(bool(self.source.multiplier) + 1):
+        for _ in range(self.source.times()):
             spell = random_start_combat_spell(self.source.player.level, self.source.player.rng)
             if spell:
                 self.source.player.cast_spell(spell.id)

@@ -8,6 +8,7 @@ from sbbbattlesim.action import Action, ActionReason
 from sbbbattlesim.events import EventManager, EventStack, dispatch_key
 from sbbbattlesim.player import Player
 from sbbbattlesim.record import Record
+from sbbbattlesim.spells import registry as spell_registry
 from sbbbattlesim.stats import calculate_adv_stats, StatBase
 from sbbbattlesim.utils import DEFAULT_RNG
 
@@ -214,27 +215,16 @@ def who_goes_first(p1, p2):
 
 
 def _who_goes_first(player):
-    HERMES_BOOTS = '''SBB_TREASURE_HERMES'BOOTS'''
-    TIGER = '''SBB_HERO_THECOLLECTOR'''
-    MIMIC = '''SBB_TREASURE_TREASURECHEST'''
-    DRAC = '''SBB_HERO_DRACULA'''
-    MAGIC_BEANS = '''SBB_SPELL_HERMESMAGICBEANS'''  # "You attack first this brawl." (cast in the shop)
+    """How many "you attack first" effects the player has; the player with more attacks first, a tie is random.
 
-    cnt = 0
-    if player.hero.id == DRAC:
-        cnt += 1
-
-    if MAGIC_BEANS in player.spells:
-        cnt += 1
-
-    if HERMES_BOOTS in [treasure.id for treasure in player.treasures]:
-        cnt += 1
-        if MIMIC in [treasure.id for treasure in player.treasures]:
-            cnt += 1
-        if player.hero.id == TIGER:
-            cnt += 1
-
-    return cnt
+    The sources are the hero (Sad Dracula), spells (Hermes' Magic Beans, cast in the shop) and treasures (Hermes'
+    Boots), each declaring `attacks_first`. A treasure counts `times()` (Mimic/Collector double it). Two copies of the
+    same card count once (HYPOTHESIS: no fight has had two Boots or two Beans, and the effect may well stack).
+    """
+    count = int(player.hero.attacks_first)
+    count += sum(1 for spell_id in set(player.spells) if spell_registry[spell_id].attacks_first)
+    count += sum(times for times in {t.id: t.times() for t in player.treasures if t.attacks_first}.values())
+    return count
 
 
 def _slay(attack_character, killed_character, early, **kwargs):
