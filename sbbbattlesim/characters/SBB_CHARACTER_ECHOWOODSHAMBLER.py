@@ -12,8 +12,9 @@ class EchoWoodBuff(OnBuff):
     def handle(self, stack, attack, health, reason=None, on_init=False, *args, **kwargs):
         if not on_init and not self.manager.dead and reason != ActionReason.ECHOWOOD_BUFF:
             gold_multiplier = 2 if self.source.golden else 1
-            attack_change = max(0, gold_multiplier * attack)
-            health_change = max(0, gold_multiplier * health)
+            attack_gained, health_gained = self.gains(attack, health)
+            attack_change = gold_multiplier * attack_gained
+            health_change = gold_multiplier * health_gained
 
             if attack_change > 0 or health_change > 0:
                 Buff(reason=ActionReason.ECHOWOOD_BUFF, source=self.source, attack=attack_change,

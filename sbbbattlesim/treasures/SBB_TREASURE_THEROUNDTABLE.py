@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 
 class RoundTableBuff(OnStart):
@@ -24,4 +25,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(RoundTableBuff, priority=30, source=self)
+        self.player.register(RoundTableBuff, priority=StartOfBrawl.ROUND_TABLE, source=self)

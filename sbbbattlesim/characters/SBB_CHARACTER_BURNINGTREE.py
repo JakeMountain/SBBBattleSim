@@ -11,13 +11,13 @@ class BurningTreeOnBuff(OnBuff):
     def handle(self, reason, stack, attack, health, *args, **kwargs):
         if reason in [ActionReason.BURNING_TREE_BUFF]:
             return
-        if attack <= 0:
-            # "Bonuses to my Attack also add to my Health": only gains. A debuff (Shrivel's -12/-12) is a plain
-            # loss and does not also take the attack loss off the health again (the game: 27/63 went to 15/51).
+        # "Bonuses to my Attack also add to my Health": gains only (OnBuff.gains)
+        attack_gained, _ = self.gains(attack, health)
+        if attack_gained == 0:
             return
         golden_multiplier = 2 if self.source.golden else 1
         Buff(reason=ActionReason.BURNING_TREE_BUFF, source=self.source, targets=[self.source],
-             health=attack * golden_multiplier, stack=stack).resolve()
+             health=attack_gained * golden_multiplier, stack=stack).resolve()
 
 
 class CharacterType(Character):

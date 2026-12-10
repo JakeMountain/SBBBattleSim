@@ -2,6 +2,7 @@ from sbbbattlesim import utils
 from sbbbattlesim.action import Support
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import Tribe
 
 
@@ -36,4 +37,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(HeartWoodOnStart, priority=100, source=self)
+        self.player.register(HeartWoodOnStart, priority=StartOfBrawl.HEARTWOOD_ELDER, source=self)
