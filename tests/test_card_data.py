@@ -91,7 +91,7 @@ def test_character_matches_card_data(char_id):
 
 @needs_card_file
 @pytest.mark.parametrize(
-    'char_id', [id_ for id_ in CHARACTER_IDS if f'GOLDEN_{id_}' in CARDS and id_ != 'SBB_CHARACTER_CAPTAINCROC'])
+    'char_id', [id_ for id_ in CHARACTER_IDS if f'GOLDEN_{id_}' in CARDS])
 def test_golden_character_matches_card_data(char_id):
     card = CARDS[f'GOLDEN_{char_id}']
     golden = character_registry[char_id].new(player=Player(id='card data', hero=''), position=1, golden=True)

@@ -87,21 +87,18 @@ class Character(EventManager):
         )
 
     def copy(self):
-        new = self.__class__(
-            player=self.player,
-            position=self.position,
-            golden=self.golden,
-            attack=self._base_attack,
-            health=self._base_health,
-            tribes=self._tribes,
-            cost=self._level,
-            quest_counter=self.quest_counter
-        )
+        new = self.__class__(**self.copy_arguments())
 
         for action in self._action_history:
             action.execute(new, setup=True, from_copy=True)
 
         return new
+
+    def copy_arguments(self) -> dict:
+        """What `copy()` makes the copy with, before it replays what this character went through. A card that holds
+        something more than its stats (Captain Croc: what it swallowed) adds it."""
+        return dict(player=self.player, position=self.position, golden=self.golden, attack=self._base_attack,
+                    health=self._base_health, tribes=self._tribes, cost=self._level, quest_counter=self.quest_counter)
 
     def pretty_print(self):
         return f'''{"*" if self.golden else ""}{self.display_name}{"*" if self.golden else ""} P{self.position} ({self.attack}/{self.health}) {[tribe.value for tribe in self.tribes]}'''
