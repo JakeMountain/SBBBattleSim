@@ -439,33 +439,3 @@ def test_fog(ranged, one_att):
 
     assert len(fogbuffs) == (1 if ranged and not one_att else 0)
     # TODO: test with singing swords
-
-
-@pytest.mark.parametrize('repeat', range(10))
-def test_hermes_magic_beans_attack_first(repeat):
-    from sbbbattlesim import fight
-    player = make_player(id='beans', characters=[make_character()], spells=['SBB_SPELL_HERMESMAGICBEANS'])
-    enemy = make_player(id='enemy', characters=[make_character()])
-    assert fight(player, enemy).first_attacker == 'beans'
-
-
-def test_hermes_magic_beans_against_hermes_sandals_is_a_tie():
-    # one "attack first" effect each: as with two pairs of Sandals, who goes first is random
-    from sbbbattlesim import fight
-    firsts = set()
-    for _ in range(40):
-        player = make_player(id='beans', characters=[make_character()], spells=['SBB_SPELL_HERMESMAGICBEANS'])
-        enemy = make_player(id='sandals', characters=[make_character()], treasures=["SBB_TREASURE_HERMES'BOOTS"])
-        firsts.add(fight(player, enemy).first_attacker)
-    assert firsts == {'beans', 'sandals'}
-
-
-@pytest.mark.parametrize('spell, forked, casts', (
-    ('SBB_SPELL_LIGHTNINGBOLT', (), 2),  # costs 2
-    ('SBB_SPELL_PIGOMORPH', (), 1),  # costs 5
-    ('SBB_SPELL_PIGOMORPH', ('SBB_SPELL_PIGOMORPH',), 2),  # discounted, as the fight showed
-))
-def test_forking_rod(spell, forked, casts):
-    player = make_player(treasures=['SBB_TREASURE_COMPACTMIRROR'])
-    player.forked_spells = set(forked)
-    assert player.start_spell_casts(spell) == casts

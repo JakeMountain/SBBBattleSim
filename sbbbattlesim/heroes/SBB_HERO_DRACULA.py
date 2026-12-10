@@ -13,6 +13,7 @@ class SadDraculaOnAttackAndKill(OnAttackAndKill):
 
 class HeroType(Hero):
     display_name = 'Sad Dracula'
+    attacks_first = True
     aura = True
 
     def __init__(self, *args, **kwargs):

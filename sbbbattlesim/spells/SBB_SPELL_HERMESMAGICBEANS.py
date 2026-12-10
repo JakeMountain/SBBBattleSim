@@ -7,6 +7,7 @@ class SpellType(Spell):
     display_name = '''Hermes' Magic Beans'''
     _level = 4
     cost = 0
+    attacks_first = True
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
         pass

@@ -16,10 +16,30 @@ class Treasure(EventManager):
 
     _level = 0
 
+    # What a treasure contributes to the fight, declared here and read by the player/engine (so no id checks there):
+    is_mimic = False  # the Mimic: doubles the player's other treasures (see `times`)
+    attacks_first = False  # "you attack first" (Hermes' Boots); the engine counts these, see combat.who_goes_first
+
     def __init__(self, player: 'Player', multiplier: int = 0):
         self.player = player
         self.multiplier = multiplier
         self.aura = None
+
+    def times(self, n: int = 1) -> int:
+        """`n` times what this treasure does, once for the treasure and once more for each doubling it gets.
+
+        The one place the Mimic/Collector model lives. `multiplier` is how many extra copies of itself the treasure
+        has: 1 for the Mimic ("doubles your other treasures"), 1 for the Collector hero on a treasure of level 3 or
+        less, set by Player.add_treasure. They add up, so with both a treasure does everything 3 times (not 2).
+        The additive stacking is a HYPOTHESIS (the sim's own model; no log has had Mimic and Collector together).
+        Use it for stats (`self.times(5)`), repeated effects (`range(self.times())`) and extra triggers.
+        """
+        return n * (self.multiplier + 1)
+
+    def extra_casts(self, spell_id: str) -> int:
+        """How many extra times this treasure makes the player cast a spell they start the fight with (Wand of
+        Weirding, Forking Rod). The player sums these over its treasures."""
+        return 0
 
     def pretty_print(self):
         return self.display_name

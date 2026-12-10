@@ -15,7 +15,7 @@ class BookOfHeroesOnAttackAndKillBuff(OnAttackAndKill):
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'BOOK KILLED {killed_character.tribes} MIMIC {self.source.multiplier}')
         if Tribe.EVIL in killed_character.tribes:
-            for _ in range(self.source.multiplier + 1):
+            for _ in range(self.source.times()):
                 Buff(reason=ActionReason.BOOK_OF_HEROES, source=self.source, targets=[self.manager],
                      attack=2, health=2, stack=stack).resolve()
 
