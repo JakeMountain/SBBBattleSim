@@ -13,20 +13,14 @@ class WombatsInDisguiseOnDeath(OnDeath):
         valid_summons = character_registry.pool(
             ('WOMBATSINDISGUISE', level), lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE")
 
-        if valid_summons:
-            summon = self.manager.player.rng.choice(valid_summons).new(
-                player=self.manager.player,
-                position=self.manager.position,
-                golden=self.manager.golden
-            )
-
+        def buff(summon):  # (only once there is room for it)
             attack_buff = self.source.attack * (2 if self.source.golden else 1)
             health_buff = self.source.max_health * (2 if self.source.golden else 1)
-
             Buff(reason=ActionReason.WOMBATS_IN_DISGUISE_BUFF, source=self.source,
                  attack=attack_buff, health=health_buff, temp=False).execute(summon)
 
-            self.manager.player.summon(self.manager.position, [summon])
+        self.manager.player.summon_random(self.manager.position, valid_summons, golden=self.manager.golden,
+                                          prepare=buff)
 
 
 class CharacterType(Character):

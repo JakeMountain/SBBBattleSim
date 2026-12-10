@@ -55,7 +55,7 @@ class TestSpawnCharacter(Character):
         super().__init__(*args, **kwargs)
         self.spawn_char = spawn_char
         self.spawn_pos = spawn_pos
-        self.player.register(SpawnOnStart, source=self)
+        self.player.register(SpawnOnStart, source=self, board_only=True)
 
 
 from sbbbattlesim import character_registry

@@ -39,13 +39,7 @@ class PumpkinKingOnDeath(OnDeath):
                     and cls.id != "SBB_CHARACTER_PUMPKINKING"))
             else:
                 summon_choices = [character_registry['SBB_CHARACTER_CAT']]
-            if not summon_choices or all(player.characters.values()):
-                continue
-            player.summon(char.position, [player.rng.choice(summon_choices).new(
-                player=player,
-                position=char.position,
-                golden=self.manager.golden
-            )])
+            player.summon_random(char.position, summon_choices, golden=self.manager.golden)
 
 
 class CharacterType(Character):

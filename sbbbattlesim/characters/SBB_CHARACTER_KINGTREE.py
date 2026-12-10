@@ -27,4 +27,4 @@ class CharacterType(Character):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.player.register(AshwoodElmOnStart, priority=StartOfBrawl.ASHWOOD_ELM, source=self)
+        self.player.register(AshwoodElmOnStart, priority=StartOfBrawl.ASHWOOD_ELM, source=self, board_only=True)

@@ -42,5 +42,5 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(FairyBuffOnSummon, source=self, priority=-16)
+        self.player.register(FairyBuffOnSummon, source=self, priority=-16, board_only=True)
 

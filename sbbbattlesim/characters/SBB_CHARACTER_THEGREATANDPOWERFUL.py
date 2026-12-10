@@ -58,9 +58,9 @@ class CharacterType(Character):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.player.register(StormKingOnSpellCast, source=self)
-        self.player.register(StormKingOnSummon, source=self, priority=-15)
-        self.player.register(StormKingOnStart, source=self, priority=StartOfBrawl.SNAPSHOT)
+        self.player.register(StormKingOnSpellCast, source=self, board_only=True)
+        self.player.register(StormKingOnSummon, source=self, priority=-15, board_only=True)
+        self.player.register(StormKingOnStart, source=self, priority=StartOfBrawl.SNAPSHOT, board_only=True)
 
     @classmethod
     def new(cls, *args, **kwargs):

@@ -1053,7 +1053,7 @@ def test_summoning_portal(mimic):
 
 
 @pytest.mark.parametrize('mimic', (True, False))
-def test_ring_of_rage(mimic):
+def test_three_of_swords_gives_attack_and_a_mimic_doubles_it(mimic):
     player = make_player(
         raw=True,
         characters=[

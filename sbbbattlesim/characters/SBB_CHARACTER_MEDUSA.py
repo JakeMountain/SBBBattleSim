@@ -27,9 +27,7 @@ class MedusaOnPreAttack(OnPreAttack):
                 golden=False,
                 keywords=[], tribes=[], cost=1
             )
-            defend_character.player.transform(
-                defend_character.position, new_statue
-            )
+            defend_character.player.transform(defend_character, new_statue)
 
 
 class CharacterType(Character):

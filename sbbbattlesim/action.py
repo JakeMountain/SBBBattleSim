@@ -422,7 +422,7 @@ class Action:
         # Pea gave her full Attack though the Sporko supporting her had died first). It still comes off if it is
         # brought back (spawn rolls back its temporary effects by name).
         char_iter = characters or {char for char in self._char_buffer
-                                   if not (char.dead and getattr(char, '_despawned', False))}
+                                   if not char.death_resolved}
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self} rolling back >>> {[char.pretty_print() for char in char_iter]}')
         for char in char_iter:
@@ -482,7 +482,7 @@ class Action:
         char_iter = set(characters) or self._char_buffer.copy()
         # (not graveyard membership: Humpty Dumpty takes himself out of it, and was despawned again and again)
         dead = [char for char in char_iter | self._killed_char_buffer
-                if char.dead and not getattr(char, '_despawned', False) and not getattr(char, '_death_held', False)]
+                if char.dead and not char.left_board and not getattr(char, '_death_held', False)]
         self._char_buffer = self._char_buffer - char_iter
         return dead
 
@@ -613,7 +613,7 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:
-        if event not in char._events.get('OnDeath', ()) or not event.active():
+        if event not in char._events.get('OnDeath', ()):
             continue  # (gone since: one Last Breath can take another's place)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Firing {event} for {char.pretty_print()}')

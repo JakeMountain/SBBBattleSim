@@ -3,6 +3,8 @@ import pytest
 from sbbbattlesim import fight
 from tests import make_character, make_player
 
+BOOTS = '''SBB_TREASURE_HERMES'BOOTS'''
+
 
 @pytest.mark.parametrize('golden', (True, False))
 def test_medusa(golden):
@@ -107,3 +109,21 @@ def test_medusa_cupid():
 
     assert creature is not statue
     assert statue.health == 5
+
+
+@pytest.mark.parametrize('golden', (True, False))
+def test_the_statue_belongs_to_the_defender_it_was_made_of(golden):
+    """The Statue is the defender's: when it dies, its player despawns whatever stands in its slot, so it must not be
+    the Medusa's player's. (A Court Wizard in the defender's slot: it was the Medusa's side that lost a character.)"""
+    player = make_player(
+        characters=[make_character(id='SBB_CHARACTER_MEDUSA', position=6, attack=1, health=5, golden=golden)],
+        treasures=[BOOTS],
+    )
+    enemy = make_player(characters=[make_character(id='SBB_CHARACTER_COURTWIZARD', position=1, attack=1, health=9)])
+    medusa = player.characters[6]
+    fight(player, enemy, limit=1)
+
+    statue = enemy.characters[1]
+    assert statue.id in ('SBB_CHARACTER_STATUE', 'SBB_CHARACTER_GOLDENSTATUE')
+    assert statue.player is enemy
+    assert player.characters[6] is medusa and not medusa.dead

@@ -33,8 +33,8 @@ def events_of(fight_args, **kwargs):
 
 
 def test_a_summon_takes_the_slot_of_a_character_that_died_in_the_same_attack():
-    """Fight 57: Mama Bear and Brave Princess trade, Ancient Sarcophagus hits a Trojan Donkey, and the Donkey's
-    summon goes into the slot Brave Princess left."""
+    """A Trojan Donkey hurt by the same effect that follows an attack summons into the slot the attack's dead left.
+    (Fight 57: Mama Bear and Brave Princess trade, Ancient Sarcophagus hits a Trojan Donkey.)"""
     player = make_player(
         characters=[make_character(position=1, attack=10, health=10, tribes=[Tribe.EVIL])],
         treasures=[BOOTS, 'SBB_TREASURE_ANCIENTSARCOPHAGUS'],
@@ -52,8 +52,9 @@ def test_a_summon_takes_the_slot_of_a_character_that_died_in_the_same_attack():
 
 
 def test_a_last_breath_summons_into_a_slot_freed_by_the_same_attack():
-    """Fight 56: Wizard's Familiar and Puff Puff (slot 1) trade, the Sarcophagus kills Princess Peep (slot 7), and her
-    Sheep go to 7 and 1: Puff Puff has already left slot 1."""
+    """A Last Breath's summon can use a slot that a fighter of the same attack has already left.
+    (Fight 56: Wizard's Familiar and Puff Puff (slot 1) trade, the Sarcophagus kills Princess Peep (slot 7), and her
+    Sheep go to 7 and 1.)"""
     player = make_player(
         characters=[make_character(position=1, attack=10, health=10, tribes=[Tribe.EVIL])],
         treasures=[BOOTS, 'SBB_TREASURE_ANCIENTSARCOPHAGUS'],
@@ -70,8 +71,9 @@ def test_a_last_breath_summons_into_a_slot_freed_by_the_same_attack():
 
 
 def test_last_breaths_come_after_the_effects_watching_for_deaths():
-    """Fight 47: Empress Pea attacks Cupid and both die; Ancient Sarcophagus (for Cupid) plays, and kills, before
-    Empress Pea's Last Breath. Here a Princess Peep attacks: her Sheep come after the Sarcophagus."""
+    """What a death sets off (Ancient Sarcophagus) plays before the Last Breaths of the characters that died with it.
+    (Fight 47: Empress Pea attacks Cupid and both die. Here a Princess Peep attacks: her Sheep come after the
+    Sarcophagus.)"""
     player = make_player(
         characters=[make_character(position=1, attack=1, health=1, tribes=[Tribe.EVIL])],
         treasures=['SBB_TREASURE_ANCIENTSARCOPHAGUS'],
@@ -92,8 +94,9 @@ def test_last_breaths_come_after_the_effects_watching_for_deaths():
 
 
 def test_an_aura_ends_when_its_character_dies_before_the_deaths_play_out():
-    """Fight 60: Vain-Pire and Soltak Ancient trade, and the Sarcophagus that fires for Vain-Pire hurts the character
-    behind Soltak, who no longer protects it."""
+    """The dead have left the board, and their auras ended, before what their deaths set off plays.
+    (Fight 60: Vain-Pire and Soltak Ancient trade, and the Sarcophagus hurts the character behind Soltak, who no
+    longer protects it.)"""
     player = make_player(
         characters=[make_character(position=1, attack=10, health=10, tribes=[Tribe.EVIL])],
         treasures=[BOOTS, 'SBB_TREASURE_ANCIENTSARCOPHAGUS'],
@@ -108,14 +111,16 @@ def test_an_aura_ends_when_its_character_dies_before_the_deaths_play_out():
 
 
 def test_the_dead_keep_the_stats_they_died_with():
-    """Fight 47: Empress Pea's Last Breath gave her full Attack, though a character supporting her died before it
-    played. An aura (or support) that ends after a character died doesn't come off it; it does off the living."""
+    """An aura (or support) that ends after a character died doesn't come off it; it does off the living.
+    (Fight 47: Empress Pea's Last Breath gave her full Attack, though a character supporting her died before it
+    played.)"""
     player = make_player(characters=[make_character(position=1, attack=5, health=5),
                                      make_character(position=2, attack=5, health=5)])
     dead, alive = player.characters[1], player.characters[2]
     aura = Aura(source=dead, attack=3)
     aura.execute(dead, alive)
-    dead.dead, dead._despawned = True, True
+    dead.dead = True
+    player.leave_board(dead)
 
     aura.roll_back()
 
@@ -123,7 +128,8 @@ def test_the_dead_keep_the_stats_they_died_with():
 
 
 def test_a_slay_plays_after_its_dead_attacker_left_the_board():
-    """A Southern Siren that died slaying Nian summoned its copy into its own slot (the newest log, fight 19)."""
+    """A slay plays after its attacker, dead in the trade, has left the board: a Southern Siren that died slaying
+    summons its copy into its own slot. (Fight 19 of the log of 2026-12-08.)"""
     player = make_player(
         characters=[make_character(id='SBB_CHARACTER_LOBO', position=3, attack=10, health=10),
                     make_character(position=1, attack=0, health=50), make_character(position=2, attack=0, health=50)],
@@ -139,8 +145,8 @@ def test_a_slay_plays_after_its_dead_attacker_left_the_board():
 
 
 def test_trophy_hunters_slay_last_breath_comes_before_the_dead_leave():
-    """Fight 56: a Princess Peep that died slaying (Trophy Hunter) put her slay Sheep around her own slot, then her Last
-    Breath's Sheep into it."""
+    """A slay with the Trophy Hunter's timing plays before the dead leave: the slay's Sheep go around the dead
+    attacker's slot, then its Last Breath's Sheep into it. (Fight 56: a Princess Peep that died slaying.)"""
     player = make_player(
         hero='SBB_HERO_MILITARYLEADER',
         characters=[make_character(id='SBB_CHARACTER_PRINCESSPEEP', position=1, attack=5, health=1)],
@@ -154,7 +160,8 @@ def test_trophy_hunters_slay_last_breath_comes_before_the_dead_leave():
 
 
 def test_three_of_swords_gives_summons_in_any_slot_its_attack():
-    """Fight 48: Three of Swords ("Your characters have +3 Attack"): a Statue that Medusa made was 3/6."""
+    """Three of Swords ("Your characters have +3 Attack") applies to characters summoned into any slot.
+    (Fight 48: a Statue that Medusa made was 3/6.)"""
     player = make_player(
         characters=[make_character(position=1, attack=0, health=50),
                     make_character(id='SBB_CHARACTER_BLACKCAT', position=2, attack=4, health=1)],
@@ -169,8 +176,8 @@ def test_three_of_swords_gives_summons_in_any_slot_its_attack():
 
 
 def test_the_great_pumpkin_summons_for_itself_first_then_in_order_of_death_the_highest_levels():
-    """Fight 60: 9 Evil characters dead (levels 6, 5, 5, 4 and five 1s) and 6 free slots: a level 5 in the Pumpkin's
-    slot first, then for the others in the order they died, the 1s that died last left out."""
+    """With more dead than room: a level 5 in the Pumpkin's slot first, then for the others in the order they died,
+    the 1s that died last left out. (Fight 60: 9 Evil characters dead, levels 6, 5, 5, 4 and five 1s, 6 free slots.)"""
     player = make_player(
         characters=[make_character(position=6, attack=1, health=1),
                     make_character(id='SBB_CHARACTER_PUMPKINKING', position=7, attack=10, health=10,
@@ -182,8 +189,8 @@ def test_the_great_pumpkin_summons_for_itself_first_then_in_order_of_death_the_h
                        ('SBB_CHARACTER_CAT', 2), ('SBB_CHARACTER_CAT', 4), ('SBB_CHARACTER_CUPID', 3),
                        ('SBB_CHARACTER_CAT', 1), ('SBB_CHARACTER_MEDUSA', 5)):
         dead = character_registry[card].new(player=player, position=slot, golden=False)
-        dead.dead = dead._despawned = True
-        player.graveyard.append(dead)
+        dead.dead = True
+        player.leave_board(dead)
     pumpkin = player.characters[7]
     pumpkin.dead = True
     summoned = []
@@ -196,8 +203,9 @@ def test_the_great_pumpkin_summons_for_itself_first_then_in_order_of_death_the_h
 
 
 def test_shoulder_faeries_take_the_strongest_evils_attack_in_place_of_their_own():
-    """Fight 21: Wombats in Disguise (16/13) summoned Shoulder Faeries 17/14; the strongest Evil (16 Attack) made its
-    1 a 16 and Three of Swords added 3: 35/14. No Good character, so the Health stayed."""
+    """Shoulder Faeries take the strongest Evil's Attack in place of their own, and Three of Swords adds to that; with
+    no Good character their Health stays. (Fight 21: Wombats in Disguise (16/13) summoned them 17/14; 16 Attack from
+    the strongest Evil, +3: 35/14.)"""
     player = make_player(
         characters=[make_character(id='SBB_CHARACTER_WOMBATSINDISGUISE', position=1, attack=16, health=13,
                                    tribes=['animal']),
@@ -216,7 +224,8 @@ def test_shoulder_faeries_take_the_strongest_evils_attack_in_place_of_their_own(
 
 
 def test_banner_of_command_supports_only_the_front_row():
-    """Fight 60: a Statue that Medusa made of a back row Lady of the Lake didn't get the other Lady's support."""
+    """Banner of Command: the back row supports the whole front row, and only the front row. (Fight 60: a Statue that
+    Medusa made of a back row Lady of the Lake got the other Lady's support.)"""
     player = make_player(
         characters=[make_character(id='SBB_CHARACTER_GRUMBLEGORE', position=5, attack=1, health=1)],
         treasures=['SBB_TREASURE_BANNEROFCOMMAND'],
@@ -242,7 +251,8 @@ class CountingRandom(random.Random):
 
 
 def test_a_trojan_donkey_with_no_room_picks_nothing():
-    """A pick made for a summon that found no room took the card that the replay steered a later summon to."""
+    """A summon that finds no room picks nothing. (A pick for it took the card the replay steered a later summon to;
+    see also test_board_rules.)"""
     player = make_player(characters=[make_character(position=1, attack=1, health=10)], treasures=[BOOTS])
     enemy = make_player(
         level=3,

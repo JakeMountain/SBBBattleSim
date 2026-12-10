@@ -8,7 +8,6 @@ JULIET_ID = 'SBB_CHARACTER_JULIET'
 
 
 class RomeoOnSummon(OnSummon):
-    outlives_source = True  # registered by Romeo's Last Breath, after he died
     def handle(self, summoned_characters, stack, *args, **kwargs):
         for char in summoned_characters:
             if char is self.kwargs['juliet']:
@@ -41,7 +40,8 @@ class RomeoLastBreath(OnDeath):
                 player=juliet.player,
             )
 
-            self.manager.player.register(RomeoOnSummon, source=self.source, juliet=new_juliet)
+            self.manager.player.register(RomeoOnSummon, source=self.source, juliet=new_juliet,
+                                           board_only=False)  # (Romeo has died: Juliet's buff waits for her)
             self.manager.player.summon(self.source.position, [new_juliet])
 
 

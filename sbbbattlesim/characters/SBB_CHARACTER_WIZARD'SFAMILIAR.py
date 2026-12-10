@@ -22,4 +22,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(WizardFamiliarOnSpell, source=self)
+        self.player.register(WizardFamiliarOnSpell, source=self, board_only=True)

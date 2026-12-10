@@ -8,13 +8,7 @@ class BravePrincessSlay(OnAttackAndKill):
     slay = True
 
     def handle(self, killed_character, *args, **kwargs):
-        # (this asked whether the character was in combat_records, a list of Records: always true, and a scan of
-        # thousands of records on every trigger. A completed quest kept counting and was added again each time.)
-        if self.source not in self.manager.player.completed_quests:
-            self.manager.quest_counter -= 1
-            if self.manager.quest_counter <= 0 :
-                self.manager.player.completed_quests.append(self.source)
-                # self.manager.unregister(self)
+        self.manager.progress_quest(1)  # (a completed quest stops counting there)
 
 
 class CharacterType(Character):

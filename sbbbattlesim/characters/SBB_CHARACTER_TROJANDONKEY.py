@@ -22,14 +22,8 @@ class TrojanDonkeySummon(OnDamagedAndSurvived):
 
         def summon():
             player = self.manager.player
-            if self.manager.dead or all(player.characters.values()):
-                return  # (no room: nothing is picked. A pick then took the card a later summon was steered to.)
-            _summon = player.rng.choice(valid_summons)
-            player.summon(self.manager.position, [_summon.new(
-                player=self.manager.player,
-                position=self.manager.position,
-                golden=False
-            )])
+            if not self.manager.dead:
+                player.summon_random(self.manager.position, valid_summons)
 
         # When one effect hurts several characters (Falling Stars, Ring of Meteors) the summon comes after the
         # deaths ("stars -> units die -> donkey ability"), so that a slot they freed can take it (Action.hits_several).
