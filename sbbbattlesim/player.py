@@ -488,7 +488,7 @@ class Player(EventManager):
 
         return final_summoned_characters
 
-    def summon(self, pos: int, characters: typing.List['Character'], onsummon: bool = True, *args, **kwargs) -> typing.List['Character']:
+    def summon(self, pos: int, characters: typing.List['Character'], onsummon: bool = True, returned: bool = False, *args, **kwargs) -> typing.List['Character']:
         summoned_characters = []
         spawn_order = utils.get_spawn_positions(pos)
         for char in characters:
@@ -504,7 +504,8 @@ class Player(EventManager):
 
         # The player handles on-summon effects
         if onsummon:
-            stack = self('OnSummon', summoned_characters=summoned_characters)
+            stack = self('OnSummon', summoned_characters=summoned_characters,
+                         returned_characters=summoned_characters if returned else ())
 
         return summoned_characters
 
