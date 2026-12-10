@@ -283,7 +283,9 @@ def test_good_boy_buffs_the_time_flies_its_death_brought_out():
 
 
 def test_southern_siren_copy_leaves_the_enemys_crown_behind():
-    player = make_player(characters=[make_character(id='SBB_CHARACTER_LOBO', attack=50, health=50)])
+    player = make_player(characters=[
+        make_character(id='SBB_CHARACTER_LOBO', attack=50, health=50),
+    ], spells=['SBB_SPELL_HERMESMAGICBEANS'])  # (so the Siren attacks first)
     enemy = make_player(
         characters=[make_character(id='SBB_CHARACTER_BLACKCAT', attack=2, health=2, tribes=['evil', 'animal'])],
         treasures=['SBB_TREASURE_CROWNOFATLAS'],
