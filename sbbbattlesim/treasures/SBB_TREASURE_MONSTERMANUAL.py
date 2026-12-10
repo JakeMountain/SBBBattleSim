@@ -21,6 +21,5 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.coin_trigger = False
         self.aura = Aura(event=MonsterManualOnDeath, source=self, priority=400,
                          _lambda=lambda char: Tribe.MONSTER in char.tribes)

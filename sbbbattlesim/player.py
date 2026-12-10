@@ -49,6 +49,7 @@ class Player(EventManager):
         self.__characters = OrderedDict({i: None for i in range(1, 8)})
         self.treasures = []
         self.hand = []
+        self._hand_auras = {}  # character id -> the aura its cards in the hand give: one for all copies (see _hand_aura)
         self.spells = spells or []
         self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
         self.auras = set()
@@ -87,7 +88,7 @@ class Player(EventManager):
                 if not char_id.startswith('SBB_CHARACTER'):
                     continue
 
-                self.add_character_to_hand(char_data)
+                self.add_character_to_hand(char_data, register=False)  # (their auras are added with the rest, below)
 
         # Combat values
         self.opponent = None
@@ -127,13 +128,8 @@ class Player(EventManager):
                 except TypeError:
                     auras.add(treasure.aura)
 
-        # Characters that act from the hand (Time Flies). One aura per kind: each trigger uses one card.
-        hand_auras = {}
-        for char in self.hand:
-            hand_aura = getattr(char, 'hand_aura', None)
-            if hand_aura and char.id not in hand_auras:
-                hand_auras[char.id] = hand_aura
-        auras.update(hand_auras.values())
+        # Characters that act from the hand (Time Flies)
+        auras.update(aura for char in self.hand if (aura := self._hand_aura(char)))
 
         for aura in auras:
             if logger.isEnabledFor(logging.DEBUG):
@@ -173,7 +169,7 @@ class Player(EventManager):
             # TODO: This either needs to always use despawn logic or implement something else
             self.despawn(char, kill=False)
 
-    def add_character_to_hand(self, char: (str, dict, Character)) -> Character:
+    def add_character_to_hand(self, char: (str, dict, Character), register: bool = True) -> Character:
         if isinstance(char, str):
             char = character_registry[char].new(player=self, position=0, golden=False)
         elif isinstance(char, dict):
@@ -181,9 +177,41 @@ class Player(EventManager):
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.id} adding character {char.pretty_print()} to hand')
         self.hand.append(char)
+        if register and (aura := self._hand_aura(char)):
+            self.add_aura(aura)
         return char
 
-    # TODO: Do we need a remove from hand option or should that be on the user since Player.hand is a public list?
+    def remove_from_hand(self, char: Character):
+        """Takes a card out of the hand (summoned, say); once the last card of its kind is gone, so is its aura."""
+        self.hand.remove(char)
+        if not any(other.id == char.id for other in self.hand):
+            aura = self._hand_auras.pop(char.id, None)
+            if aura:
+                self.auras.discard(aura)
+                aura.roll_back()
+
+    def _hand_aura(self, char: Character):
+        """
+        The aura a card gives while it waits in the hand (`hand_aura` on its class: Time Flies' "when one of your
+        characters dies, summon me from your hand"), or None for the cards that give none, or when one is already
+        in place: one aura per kind, since each trigger uses one card. It is added when the first card of its kind
+        enters the hand and rolled back when the last one leaves (remove_from_hand).
+        """
+        hand_aura = getattr(char, 'hand_aura', None)
+        if not hand_aura or char.id in self._hand_auras:
+            return None
+        self._hand_auras[char.id] = hand_aura
+        return hand_aura
+
+    def summon_from_hand(self, position: int, card: Character) -> bool:
+        """
+        Summons a card from the hand where a character died (Time Flies, Mordred): into the first free slot in the
+        usual spawn order from `position`, and out of the hand. With no room it stays in the hand. True if it came.
+        """
+        if card not in self.hand or not self.summon(position, [card]):
+            return False
+        self.remove_from_hand(card)
+        return True
 
     def add_treasure(self, *treasure_ids: typing.List[str]):
         for treasure_id in treasure_ids:

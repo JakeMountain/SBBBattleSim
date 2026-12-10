@@ -3,14 +3,14 @@ import pkgutil
 import typing
 from collections import OrderedDict
 
-from sbbbattlesim.events import EventManager
+from sbbbattlesim.events import EventManager, OncePerBrawl
 
 logger = logging.getLogger(__name__)
 
 logic_path = __path__
 
 
-class Treasure(EventManager):
+class Treasure(EventManager, OncePerBrawl):
     display_name = ''
     id = ''
 

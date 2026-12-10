@@ -170,7 +170,7 @@ def test_supported_unit_dies_and_comes_back():
 
     feather = next(treasure for treasure in player.treasures if treasure.id == 'SBB_TREASURE_PHOENIXFEATHER')
 
-    assert feather.feather_used
+    assert feather.triggered
     assert player.characters[2] is not None
     assert (player.characters[2].attack, player.characters[2].health) == (100, 4)
     assert (player.characters[7].attack, player.characters[7].health) == (1, 4)

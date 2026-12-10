@@ -24,6 +24,23 @@ def dispatch_key(event):
     return event.priority, getattr(event.manager, 'position', 0), -event.seq
 
 
+class OncePerBrawl:
+    """
+    For a hero or treasure whose effect happens once a brawl ("the first time one of your characters dies each
+    brawl": Mordred, Charon, Coin of Charon; Muerte's first Last Breath; the Reduplicator's first summon; the Phoenix
+    Feather). `claim_once()` is True the first time it's called and False after, so call it when the effect really
+    happens: a trigger that found nothing to do (a character too low a level for Charon, a full board for the
+    Reduplicator) leaves it for the next one, while Mordred's first death uses it up even with an empty hand.
+    """
+    triggered = False
+
+    def claim_once(self) -> bool:
+        if self.triggered:
+            return False
+        self.triggered = True
+        return True
+
+
 class Event:
     # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
     # kinds of event (the ones that set this), so the others don't make one.
@@ -102,6 +119,18 @@ class OnSummon(Event):
 class OnDeath(Event):
     '''A character dies'''
     last_breath: typing.ClassVar[bool] = False
+    # A Last Breath that gives something to a group of the player's characters (Good Boy: "your other Good
+    # characters"). It plays after the hand summon its death set off (TO-022 in combat-trigger-order.md): the card
+    # that came out of the hand is one of "your characters" by then. See action.die_together.
+    group_buff: typing.ClassVar[bool] = False
+    # A trigger on a death that brings a card out of the hand (Time Flies, Mordred), and whether it arrives before
+    # the group_buff Last Breaths (Time Flies: seen in a played fight; Mordred: hypothesis, so it doesn't).
+    summons_from_hand: typing.ClassVar[bool] = False
+    arrives_before_group_buffs: typing.ClassVar[bool] = False
+
+    def hand_summon_pending(self) -> bool:
+        """Whether this death will bring a card out of the hand (for summons_from_hand triggers)."""
+        return False
 
     @classmethod
     def is_valid(cls):

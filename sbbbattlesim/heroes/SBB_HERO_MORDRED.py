@@ -10,18 +10,14 @@ class MordredOnDeath(OnDeath):
     first death uses it up even when the hand is empty or there's no room.
     """
     last_breath = False
+    summons_from_hand = True
 
     def handle(self, stack, reason, *args, **kwargs):
-        mordred = self.source
-        if mordred.used:
+        if not self.source.claim_once():
             return
-        mordred.used = True
         player = self.manager.player
-        if not player.hand:
-            return
-        leftmost = min(player.hand, key=lambda char: char.position)
-        if player.summon(self.manager.position, [leftmost], *args, **kwargs):
-            player.hand.remove(leftmost)
+        if player.hand:
+            player.summon_from_hand(self.manager.position, min(player.hand, key=lambda char: char.position))
 
 
 class HeroType(Hero):
@@ -30,5 +26,4 @@ class HeroType(Hero):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.used = False
         self.aura = Aura(event=MordredOnDeath, source=self, priority=-15)
