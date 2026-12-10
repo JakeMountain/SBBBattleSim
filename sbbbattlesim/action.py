@@ -25,6 +25,7 @@ class ActionReason(enum.Enum):
     DAMAGE_WHILE_ATTACKING = 1
     DAMAGE_WHILE_DEFENDING = 2
     SUPPORT_BUFF = 3
+    RIVERWISH_SLAY = 504  # the slay Riverwish Mermaid gives: not a support buff, which Empress Pea would double
     AURA_BUFF = 4
     PLAYER_AURA = 5
     PRE_ATTACK = 6
@@ -302,9 +303,13 @@ class Action:
             return
 
         # Apply Events
-        for _ in range(self.multiplier):
+        for _ in range(self._event_count(char)):
             registered = char.register(self.event, priority=self.priority, source=self.source, *args, **kwargs)
             self._event_buffer[char].append(registered)
+
+    def _event_count(self, char):
+        """How many times this action's event is registered on a character."""
+        return self.multiplier
 
     def _unregister(self, char, *args, **kwargs):
         if not self.event:
@@ -582,6 +587,9 @@ class Support(Buff):
             health += 1
 
         super().__init__(multiplier=multiplier, source=source, attack=attack, health=health, *args, **kwargs)
+
+    def _event_count(self, char):
+        return self.multiplier * char.support_event_copies  # (Empress Pea gets a support's ability more than once)
 
 
 class Aura(Buff):

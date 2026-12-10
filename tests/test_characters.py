@@ -1,4 +1,5 @@
 import logging
+import random
 
 import pytest
 
@@ -295,3 +296,64 @@ def test_southern_siren_copy_leaves_the_enemys_crown_behind():
     copy = next(char for char in player.valid_characters() if char.id == 'SBB_CHARACTER_BLACKCAT')
     assert (copy.attack, copy.health) == (1, 1)
     assert Tribe.GOOD not in copy.tribes
+
+
+def test_polywoggle_leaves_its_cloak_buff_behind():
+    class Mermaid(random.Random):
+        def choice(self, seq):
+            return next((x for x in seq if getattr(x, 'id', '') == 'SBB_CHARACTER_RIVERWISHMERMAID'), seq[0])
+
+    player = make_player(
+        level=3,
+        characters=[
+            make_character(position=1, attack=0, health=5),
+            make_character(position=5, id='SBB_CHARACTER_POLYWOGGLE', attack=4, health=4, tribes=['animal']),
+        ],
+        treasures=['SBB_TREASURE_CLOAKOFTHEASSASSIN'],
+        spells=['SBB_SPELL_HERMESMAGICBEANS'],
+    )
+    enemy = make_player(characters=[make_character(attack=0, health=1)])
+    fight(player, enemy, limit=1, rng=Mermaid())
+
+    mermaid = player.characters[5]
+    assert (mermaid.id, mermaid.attack, mermaid.health) == ('SBB_CHARACTER_RIVERWISHMERMAID', 4, 8)
+    front = player.characters[1]  # the Mermaid's support gives it Slay, so the Cloak buffs it
+    assert (front.attack, front.health) == (3, 8)
+
+
+def test_reduplicator_copies_tweedle_dum_with_its_stats():
+    player = make_player(
+        characters=[make_character(id='SBB_CHARACTER_TWEEDLEDEE', attack=11, health=4)],
+        treasures=['SBB_TREASURE_REDUPLICATOR'],
+    )
+    enemy = make_player(characters=[make_character(attack=50, health=50)])
+    fight(player, enemy, limit=1)
+
+    dums = [(char.attack, char.health) for char in player.valid_characters()]
+    assert dums == [(4, 11), (4, 11)]
+
+
+@pytest.mark.parametrize('golden, slays', ((False, 5), (True, 7)))
+def test_empress_pea_gets_a_supports_slay_ability_more_than_once(golden, slays):
+    player = make_player(
+        raw=True,
+        characters=[
+            make_character(position=1, id='SPK_CHARACTER_PRINCESSPEA', attack=10, health=10, golden=golden),
+            make_character(position=5, id='SBB_CHARACTER_BABAYAGA', attack=0, health=5, golden=True),
+        ],
+    )
+    pea = player.characters[1]
+    assert len(list(pea.get('OnSlay'))) == (slays - 1) // 2  # each golden Baba Yaga trigger adds two slays
+
+
+def test_jormungand_gains_once_for_its_own_slay_with_bad_moon():
+    player = make_player(
+        characters=[make_character(id='SBB_CHARACTER_WORLDSERPENT', attack=50, health=50)],
+        treasures=['SBB_TREASURE_BADMOON'],
+        spells=['SBB_SPELL_HERMESMAGICBEANS'],
+    )
+    enemy = make_player(characters=[make_character(attack=0, health=1)])
+    fight(player, enemy, limit=1)
+
+    jormungand = player.characters[1]
+    assert (jormungand.attack, jormungand.health) == (71, 72)
