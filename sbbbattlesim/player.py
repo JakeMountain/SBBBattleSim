@@ -312,7 +312,7 @@ class Player(EventManager):
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])
 
         for spl in self.spells:
-            if spl in utils.START_OF_FIGHT_SPELLS:
+            if spl in utils.START_OF_FIGHT_SPELLS and not spell_registry[spl].acts_in_the_shop:
                 self.register(CastSpellOnStart, spell=spl, source=self, priority=spell_registry[spl].priority)
 
     def resolve_combat(self):

@@ -17,6 +17,10 @@ class Spell:
     targeted = False
     priority = StartOfBrawl.ORDINARY  # the order of the spells you start the fight with (start_of_brawl.py)
     attacks_first = False  # "You attack first this brawl" (Hermes' Magic Beans); see combat.who_goes_first
+    # A spell whose effect happens when it's cast in the shop ("Give your characters +1/+1 permanently"): the board
+    # the fight starts from already has it, so a spell the player cast in the shop isn't cast again at the start of
+    # the brawl. It can still be cast at the start by an effect that casts a random spell then.
+    acts_in_the_shop = False
 
     def __init__(self, player: 'Player'):
         self.player = player

@@ -31,11 +31,11 @@ def test_extra_spell_casts_for_a_spell_costing_2_or_less(treasures, casts):
 
 @pytest.mark.parametrize('treasures, forked, casts', (
     ([WAND], (), 2),  # the Wand doubles any spell
-    ([ROD], (), 1),  # Blessing of Athena costs 3
-    ([ROD], ('SBB_SPELL_ANGEL\'SBLESSING',), 2),  # ... unless a discount brought it under, as the fight showed
-    ([ROD, MIMIC], ('SBB_SPELL_ANGEL\'SBLESSING',), 3),
+    ([ROD], (), 1),  # Smite costs 3
+    ([ROD], ('SBB_SPELL_DISINTEGRATE',), 2),  # ... unless a discount brought it under (seen with Blessing of Athena)
+    ([ROD, MIMIC], ('SBB_SPELL_DISINTEGRATE',), 3),
     ([ROD, MIMIC], (), 1),
 ))
 def test_extra_spell_casts_for_a_dearer_spell(treasures, forked, casts):
-    player, _ = _fight_with_spell('''SBB_SPELL_ANGEL'SBLESSING''', treasures, forked)  # +1/+1 to my board per cast
-    assert player.characters[5].health == 1 + casts
+    _, enemy = _fight_with_spell('SBB_SPELL_DISINTEGRATE', treasures, forked)  # costs 3: 30 damage per cast
+    assert enemy.characters[5].health == 1000 - 30 * casts
