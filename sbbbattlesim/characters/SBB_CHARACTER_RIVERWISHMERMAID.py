@@ -1,13 +1,7 @@
-import logging
-
-from sbbbattlesim import utils
 from sbbbattlesim.action import Buff, Support, ActionReason
 from sbbbattlesim.characters import Character
-from sbbbattlesim.events import OnAttackAndKill, OnSpawn
+from sbbbattlesim.events import OnAttackAndKill
 from sbbbattlesim.utils import Tribe
-
-logger = logging.getLogger(__name__)
-
 
 class RiverwishMermaidOnAttackAndKill(OnAttackAndKill):
     slay = True
@@ -16,22 +10,6 @@ class RiverwishMermaidOnAttackAndKill(OnAttackAndKill):
         stats = 2 if self.source.golden else 1
         Buff(reason=ActionReason.RIVERWISH_SLAY, source=self.source, targets=[self.manager], attack=stats, health=stats,
              stack=stack).resolve()
-
-
-class RiverWishOnSpawn(OnSpawn):
-    def handle(self, stack, *args, **kwargs):
-        player = self.source.player
-        if any(treasure.id == 'SBB_TREASURE_CLOAKOFTHEASSASSIN' for treasure in player.treasures):
-            target_positions = utils.get_support_targets(self.source.position, player.banner_of_command)
-            if logger.isEnabledFor(logging.DEBUG):
-                logger.debug(target_positions)
-            targets = player.valid_characters(_lambda=lambda char: char.position in target_positions)
-            if logger.isEnabledFor(logging.DEBUG):
-                logger.debug(targets)
-
-            for treasure in player.treasures:
-                if treasure.id == 'SBB_TREASURE_CLOAKOFTHEASSASSIN':
-                    treasure.aura.execute(*targets)
 
 
 class CharacterType(Character):
@@ -45,7 +23,6 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.register(RiverWishOnSpawn)
         self.support = Support(source=self, event=RiverwishMermaidOnAttackAndKill, priority=100)
 
 

@@ -20,4 +20,4 @@ class TreasureType(Treasure):
         self.player.register(MonkeysPawOnSetup, source=self, priority=100)
         stats = self.times(5)
         self.aura = Aura(reason=ActionReason.MONKEYS_PAW, source=self, health=stats, attack=stats,
-                         _lambda=lambda _: self.active)
+                         _lambda=lambda _: self.active, reevaluate=False)  # (not about the character)

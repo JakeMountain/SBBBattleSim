@@ -110,7 +110,10 @@ class Character(EventManager):
     def valid(cls):
         return cls._attack != 0 or cls._health != 0 or cls._level != 0
 
-    support_event_copies = 1  # times a support's ability (Baba Yaga's extra slays) is given to this character
+    # How many times over this character gets what a Support gives it (Empress Pea: 2, golden 3). A Support's stats
+    # are multiplied by this (Pea's own OnBuff reaction) and so are the copies of the ability it grants (Riverwish's
+    # Slay, Baba Yaga's extra triggers). What the granted ability does later is not a support bonus.
+    support_multiplier = 1
 
     def own_stats(self):
         """
@@ -119,7 +122,8 @@ class Character(EventManager):
         """
         from sbbbattlesim.action import Aura, Support  # (action imports this module's users)
         lent = [action for action in self._action_history
-                if isinstance(action, (Aura, Support)) and self in action._char_buffer]
+                if isinstance(action, (Aura, Support)) and not getattr(action, 'permanent', False)
+                and self in action._char_buffer]
         attack = self._base_attack - sum(action.attack for action in lent)
         health = self._base_health - sum(action.health for action in lent)
         tribes = self._tribes if any(action._action for action in lent) else self.tribes

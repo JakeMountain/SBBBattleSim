@@ -7,15 +7,14 @@ from sbbbattlesim.utils import Tribe
 
 logger = logging.getLogger(__name__)
 
-# this probably doesn't work with Riverwish Mermaid and that is not my problem
-# TODO make reggie fix this
 class PrincessPeaOnBuff(OnBuff):
     def handle(self, reason, stack, attack, health, *args, **kwargs):
         if reason not in [ActionReason.SUPPORT_BUFF]:
             return
-        golden_multiplier = 2 if self.source.golden else 1
+        # The support's own stats came once; she gets the rest of what her multiplier makes of them.
+        extra = self.source.support_multiplier - 1
         Buff(reason=ActionReason.PRINCESS_PEA_SELFBUFF, source=self.source, targets=[self.source],
-             attack=attack * golden_multiplier, health=health * golden_multiplier, stack=stack).resolve()
+             attack=attack * extra, health=health * extra, stack=stack).resolve()
 
 class PrincessPeaLastBreath(OnDeath):
     last_breath = True
@@ -41,8 +40,9 @@ class CharacterType(Character):
     _tribes = {Tribe.GOOD, Tribe.ROYAL}
 
     @property
-    def support_event_copies(self):
-        # supports count double for her (triple if golden): their abilities here, their stats in PrincessPeaOnBuff
+    def support_multiplier(self):
+        # "I get double (golden: triple) bonuses from Supports": what a support makes of its stats here
+        # (PrincessPeaOnBuff) and of the abilities it gives (Action._event_count) comes from this one number.
         return 3 if self.golden else 2
 
     def __init__(self, *args, **kwargs):
