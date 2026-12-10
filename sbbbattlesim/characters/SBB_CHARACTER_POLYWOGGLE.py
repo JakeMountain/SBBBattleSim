@@ -17,10 +17,14 @@ class PolyWoggleSlay(OnAttackAndKill):
         if valid_chars:
             char = self.manager.player.rng.choice(valid_chars)
             # TODO how to handle tribe complexity
+            # The new character keeps what Polywoggle itself had gained, not what auras and supports lent it (in the
+            # game, a 4/4 under Cloak of the Assassin became a plain 4/8 Riverwish Mermaid).
+            own_attack, own_health, _ = self.manager.own_stats()
+            base = 2 if self.manager.golden else 1
 
             new_char = char(
-                attack=char._attack + max(1, self.manager._base_attack - (2 if self.manager.golden else 1)),
-                health=char._health + max(1, self.manager._base_health - (2 if self.manager.golden else 1)),
+                attack=char._attack + max(0, own_attack - base),
+                health=char._health + max(0, own_health - base),
                 golden=self.manager.golden,
                 position=self.manager.position,
                 player=self.manager.player,

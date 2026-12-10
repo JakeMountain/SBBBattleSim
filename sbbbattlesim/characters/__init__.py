@@ -110,6 +110,21 @@ class Character(EventManager):
     def valid(cls):
         return cls._attack != 0 or cls._health != 0 or cls._level != 0
 
+    support_event_copies = 1  # times a support's ability (Baba Yaga's extra slays) is given to this character
+
+    def own_stats(self):
+        """
+        (attack, health, tribes) without what the board is lending: auras (their stats, and a tribe they gave) and
+        supports. This is what a copy or a transform takes along. Health ignores damage.
+        """
+        from sbbbattlesim.action import Aura, Support  # (action imports this module's users)
+        lent = [action for action in self._action_history
+                if isinstance(action, (Aura, Support)) and self in action._char_buffer]
+        attack = self._base_attack - sum(action.attack for action in lent)
+        health = self._base_health - sum(action.health for action in lent)
+        tribes = self._tribes if any(action._action for action in lent) else self.tribes
+        return attack, health, set(tribes)
+
     @property
     def slay(self):
         return bool([e for e in self.get('OnAttackAndKill') if e.slay])

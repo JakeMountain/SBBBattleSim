@@ -40,6 +40,11 @@ class CharacterType(Character):
     _level = 6
     _tribes = {Tribe.GOOD, Tribe.ROYAL}
 
+    @property
+    def support_event_copies(self):
+        # supports count double for her (triple if golden): their abilities here, their stats in PrincessPeaOnBuff
+        return 3 if self.golden else 2
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.register(PrincessPeaOnBuff, priority=9999)

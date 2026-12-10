@@ -15,7 +15,8 @@ class JormungandrOnAttackAndKill(OnAttackAndKill):
 
 class JormungandrOnSlay(OnSlay):
     def handle(self, source, stack, reason, *args, **kwargs):
-        if source.source is not self.source:
+        # "another one of your characters": not its own slays, Bad Moon's on it included
+        if source.manager is not self.source:
             modifier = 40 if self.source.golden else 20
             Buff(reason=ActionReason.JORM_ON_SLAY_BUFF, source=self.source, targets=[self.source],
                  attack=modifier, health=modifier, stack=stack, *args, **kwargs).resolve()
