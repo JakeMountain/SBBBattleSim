@@ -16,9 +16,10 @@ class PolyWoggleSlay(OnAttackAndKill):
         valid_chars = character_registry.pool(('POLYWOGGLE', level), lambda char: char._level == level)
         if valid_chars:
             char = self.manager.player.rng.choice(valid_chars)
-            # TODO how to handle tribe complexity
             # The new character keeps what Polywoggle itself had gained, not what auras and supports lent it (in the
-            # game, a 4/4 under Cloak of the Assassin became a plain 4/8 Riverwish Mermaid).
+            # game, a 4/4 under Cloak of the Assassin became a plain 4/8 Riverwish Mermaid). Its tribes are the new
+            # card's own (it is another card; what the board lends is lent again on arrival), so the tribes half of
+            # own_stats isn't used. See Character.own_stats for what each copy or transform takes.
             own_attack, own_health, _ = self.manager.own_stats()
             base = 2 if self.manager.golden else 1
 

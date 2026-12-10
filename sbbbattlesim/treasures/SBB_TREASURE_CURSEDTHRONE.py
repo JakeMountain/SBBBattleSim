@@ -6,9 +6,9 @@ from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import Tribe
 
 
-def _throne_tribe_add(char: Character):
-    if Tribe.ROYAL in char.tribes:
-        char.tribes.add(Tribe.MONSTER)
+def _throne_tribe_add(tribes: set):
+    if Tribe.ROYAL in tribes:
+        tribes.add(Tribe.MONSTER)
 
 class CursedThroneOnAttackAndKill(OnAttackAndKill):
     slay = True
@@ -31,4 +31,4 @@ class TreasureType(Treasure):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.aura = Aura(reason=ActionReason.CURSED_THRONE, source=self, event=CursedThroneOnAttackAndKill,
-                         priority=100, _lambda=lambda char: Tribe.ROYAL in char.tribes, _action=_throne_tribe_add)
+                         priority=100, _lambda=lambda char: Tribe.ROYAL in char.tribes, tribe_shift=_throne_tribe_add)

@@ -4,11 +4,11 @@ from sbbbattlesim.heroes import Hero
 from sbbbattlesim.utils import Tribe
 
 
-def beauty_tribe_shift(char: Character):
-    if Tribe.GOOD in char.tribes:
-        char.tribes.add(Tribe.EVIL)
-    elif Tribe.EVIL in char.tribes:
-        char.tribes.add(Tribe.GOOD)
+def beauty_tribe_shift(tribes: set):
+    if Tribe.GOOD in tribes:
+        tribes.add(Tribe.EVIL)
+    elif Tribe.EVIL in tribes:
+        tribes.add(Tribe.GOOD)
 
 
 class HeroType(Hero):
@@ -17,4 +17,4 @@ class HeroType(Hero):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.aura = Aura(reason=ActionReason.BEAUTY_TRIBE_SHIFT, _action=beauty_tribe_shift, source=self, priority=-100)
+        self.aura = Aura(reason=ActionReason.BEAUTY_TRIBE_SHIFT, tribe_shift=beauty_tribe_shift, source=self, priority=-100)

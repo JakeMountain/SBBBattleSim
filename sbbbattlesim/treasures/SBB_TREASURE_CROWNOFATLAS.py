@@ -4,11 +4,9 @@ from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import Tribe
 
 
-def _crown_tribe_shift(char: Character):
-    if Tribe.EVIL in char.tribes:
-        char.tribes.remove(Tribe.EVIL)
-    if Tribe.GOOD not in char.tribes:
-        char.tribes.add(Tribe.GOOD)
+def _crown_tribe_shift(tribes: set):
+    tribes.discard(Tribe.EVIL)
+    tribes.add(Tribe.GOOD)
 
 
 class TreasureType(Treasure):
@@ -21,4 +19,4 @@ class TreasureType(Treasure):
         super().__init__(*args, **kwargs)
         stats = self.times(1)
         self.aura = Aura(reason=ActionReason.CROWN_OF_ATLAS, source=self, health=stats, attack=stats,
-                         _lambda=lambda char: Tribe.ANIMAL in char.tribes, _action=_crown_tribe_shift)
+                         _lambda=lambda char: Tribe.ANIMAL in char.tribes, tribe_shift=_crown_tribe_shift)

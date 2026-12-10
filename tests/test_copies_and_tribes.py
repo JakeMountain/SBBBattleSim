@@ -1,0 +1,108 @@
+"""
+What a copy or a transform takes along (Character.own_stats) and what a tribe change is (Action.tribe_shift).
+
+The rules:
+- Southern Siren's copy of a character is the character without what its own side lent it: the stats of auras and
+  supports, and the tribes auras changed (Crown of Atlas' Good). A tribe the character has by itself stays, and an aura
+  that changes no tribe (Trophy Hunter) takes none away.
+- Tweedle Dee's Dum is made from Dee as it was, lent stats included (real fights, 2026-12-07 fight 22).
+"""
+import pytest
+
+from sbbbattlesim import fight
+from sbbbattlesim.utils import Tribe
+from tests import make_character, make_player
+
+SIREN = 'SBB_CHARACTER_LOBO'
+BEANS = 'SBB_SPELL_HERMESMAGICBEANS'  # (so the Siren attacks first)
+NO_HERO = 'MISSING HERO'
+
+
+def siren_copies(victim, others=(), treasures=(), hero=NO_HERO, golden=False):
+    """The copies a Siren makes of the character in the enemy's slot 1, which it slays."""
+    player = make_player(characters=[make_character(id=SIREN, attack=50, health=50, golden=golden)], spells=[BEANS])
+    enemy = make_player(characters=[victim, *others], treasures=list(treasures), hero=hero)
+    fight(player, enemy, limit=1)
+    return [char for char in player.valid_characters() if char.id != SIREN]
+
+
+# What the enemy's side lends, the tribes a card has by itself, and what the board makes of them (the shown tribes).
+TRIBE_AURAS = {
+    'crown_of_atlas': dict(treasures=['SBB_TREASURE_CROWNOFATLAS'], own=['evil', 'animal'], shown={'good', 'animal'}),
+    'corrupted_heartwood': dict(treasures=['SBB_TREASURE_CORRUPTEDHEARTWOOD'], own=['good', 'animal'],
+                                shown={'evil', 'animal'}),
+    'cursed_throne': dict(treasures=['SBB_TREASURE_CURSEDTHRONE'], own=['royal'], shown={'royal', 'monster'}),
+    'the_world_tree': dict(treasures=['SBB_TREASURE_RADIANTPRISM'], own=['dwarf'],
+                           shown={tribe.value for tribe in Tribe}),
+    'beauty': dict(hero='SBB_HERO_PRINCESSBELLE', own=['good'], shown={'good', 'evil'}),
+}
+
+
+@pytest.mark.parametrize('golden', (False, True), ids=('siren', 'golden_siren'))
+@pytest.mark.parametrize('aura', TRIBE_AURAS)
+def test_a_copy_has_the_tribes_it_has_by_itself_not_those_its_side_lent_it(aura, golden):
+    case = TRIBE_AURAS[aura]
+    copies = siren_copies(make_character(position=1, attack=1, health=1, tribes=case['own']),
+                          treasures=case.get('treasures', ()), hero=case.get('hero', NO_HERO), golden=golden)
+
+    assert len(copies) == (2 if golden else 1)
+    for copy in copies:
+        assert {tribe.value for tribe in copy.tribes} == set(case['own'])
+
+
+@pytest.mark.parametrize('aura', ('crown_of_atlas', 'corrupted_heartwood', 'the_world_tree'))
+def test_a_copy_of_a_character_the_log_shows_with_the_tribes_lent_drops_them_too(aura):
+    # (the board of a fight comes from a log: its tribes may already be what the aura made of them)
+    case = TRIBE_AURAS[aura]
+    cards = {'crown_of_atlas': 'SBB_CHARACTER_BLACKCAT', 'corrupted_heartwood': 'SBB_CHARACTER_GOODBOY',
+             'the_world_tree': 'SBB_CHARACTER_BLACKCAT'}
+    copies = siren_copies(make_character(id=cards[aura], position=1, attack=1, health=1, tribes=list(case['shown'])),
+                          treasures=case['treasures'])
+
+    copy, = copies
+    expected = {'SBB_CHARACTER_BLACKCAT': {Tribe.EVIL, Tribe.ANIMAL},
+                'SBB_CHARACTER_GOODBOY': {Tribe.GOOD, Tribe.ANIMAL}}[cards[aura]]
+    assert copy.tribes == expected
+
+
+def test_an_aura_that_changes_no_tribe_does_not_take_a_tribe_from_the_copy():
+    # Trophy Hunter (Military Leader's hero) turns Last Breaths into Slays and gives +2 attack: no tribe changes.
+    copies = siren_copies(make_character(id='SBB_CHARACTER_BLACKCAT', position=1, attack=3, health=1,
+                                         tribes=['evil', 'animal', 'monster']), hero='SBB_HERO_MILITARYLEADER')
+
+    copy, = copies
+    assert copy.tribes == {Tribe.EVIL, Tribe.ANIMAL, Tribe.MONSTER}
+    assert (copy.attack, copy.health) == (1, 1)  # (the +2 Attack was the hero's)
+
+
+def test_a_copy_gets_back_the_tribes_every_aura_on_its_side_changed():
+    # Crown turns Evil Animals Good, and Cursed Throne makes Royals Monsters: an Evil Royal Animal gets both.
+    copies = siren_copies(make_character(position=1, attack=1, health=1, tribes=['evil', 'royal', 'animal']),
+                          treasures=['SBB_TREASURE_CROWNOFATLAS', 'SBB_TREASURE_CURSEDTHRONE'])
+
+    copy, = copies
+    assert copy.tribes == {Tribe.EVIL, Tribe.ROYAL, Tribe.ANIMAL}
+
+
+def test_a_copy_leaves_a_supports_stats_behind():
+    copies = siren_copies(make_character(position=1, attack=1, health=4),
+                          others=[make_character(id='SBB_CHARACTER_BABYROOT', position=5, attack=0, health=3)])
+
+    copy, = copies
+    assert (copy.attack, copy.health) == (1, 1)
+
+
+@pytest.mark.parametrize('golden', (False, True))
+def test_tweedle_dum_is_made_from_dee_with_what_lent_stats_it_had(golden):
+    # The game's Dum came out with the Support (and aura) stats its Dee had; the support then gives the Dum its own.
+    player = make_player(characters=[
+        make_character(id='SBB_CHARACTER_TWEEDLEDEE', position=1, attack=10, health=6, golden=golden),
+        make_character(id='SBB_CHARACTER_BABYROOT', position=5, attack=0, health=3),  # +3 Health support to slot 1
+    ])
+    enemy = make_player(characters=[make_character(attack=50, health=50)])
+    fight(player, enemy, limit=1)
+
+    dum = player.characters[1]
+    assert dum.id == 'SBB_CHARACTER_TWEEDLEDUM'
+    swapped = (6, 10) if not golden else (12, 20)  # (Dee's Health as Attack, her Attack as Health; golden doubles)
+    assert (dum.attack, dum.health) == (swapped[0], swapped[1] + 3)
