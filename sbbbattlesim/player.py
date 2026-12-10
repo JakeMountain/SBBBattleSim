@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 class CastSpellOnStart(OnStart):
     def handle(self, *args, **kwargs):
-        for _ in range(self.source.start_spell_casts):
+        for _ in range(self.source.start_spell_casts(self.kwargs['spell'])):
             self.source.cast_spell(self.kwargs['spell'], trigger_onspell=False)
 
 
@@ -34,6 +34,7 @@ class Player(EventManager):
             spells: (typing.List[dict], None) = None,
             level: int = 0,
             raw=False,
+            forked_spells: (typing.List[str], None) = None,
             *args,
             **kwargs
     ):
@@ -49,6 +50,7 @@ class Player(EventManager):
         self.treasures = []
         self.hand = []
         self.spells = spells or []
+        self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
         self.auras = set()
         self.level = level
         self.rng = utils.DEFAULT_RNG  # the fight's random choices (combat.fight sets both players' to its own)
@@ -196,15 +198,21 @@ class Player(EventManager):
                 logger.debug(f'{self.id} Registering treasure {treasure.pretty_print()}')
             self.treasures.append(treasure)
 
-    @property
-    def start_spell_casts(self):
+    def start_spell_casts(self, spell_id: str) -> int:
         """
-        How many times each spell the player starts the fight with is cast. Wand of Weirding ("When you buy a spell,
-        cast it twice") adds one cast (in the game, the opponent's Lightning Bolt hit two characters); the Mimic
-        (SBB_TREASURE_TREASURECHEST) doubles that ability, so one more: 3 casts, as played.
+        How many times a spell the player starts the fight with is cast. Wand of Weirding ("When you buy a spell,
+        cast it twice") adds one cast (in the game, the opponent's Lightning Bolt hit two characters). Forking Rod
+        does the same for a spell that costs 2 or less; a discount can bring a dearer spell under that, which only
+        the fight shows, so the caller lists those in `forked_spells`. The Mimic (SBB_TREASURE_TREASURECHEST) doubles
+        either ability, so one more each: with the Wand, 3 casts, as played.
         """
-        wand = next((treasure for treasure in self.treasures if treasure.id == 'SBB_TREASURE_ELDERWAND'), None)
-        return 1 + (wand.multiplier + 1) if wand else 1
+        casts = 1
+        for treasure in self.treasures:
+            if treasure.id == 'SBB_TREASURE_ELDERWAND' or (
+                    treasure.id == 'SBB_TREASURE_COMPACTMIRROR'
+                    and (spell_registry[spell_id].cost <= 2 or spell_id in self.forked_spells)):
+                casts += treasure.multiplier + 1
+        return casts
 
     @property
     def banner_of_command(self):

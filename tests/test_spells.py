@@ -458,3 +458,14 @@ def test_hermes_magic_beans_against_hermes_sandals_is_a_tie():
         enemy = make_player(id='sandals', characters=[make_character()], treasures=["SBB_TREASURE_HERMES'BOOTS"])
         firsts.add(fight(player, enemy).first_attacker)
     assert firsts == {'beans', 'sandals'}
+
+
+@pytest.mark.parametrize('spell, forked, casts', (
+    ('SBB_SPELL_LIGHTNINGBOLT', (), 2),  # costs 2
+    ('SBB_SPELL_PIGOMORPH', (), 1),  # costs 5
+    ('SBB_SPELL_PIGOMORPH', ('SBB_SPELL_PIGOMORPH',), 2),  # discounted, as the fight showed
+))
+def test_forking_rod(spell, forked, casts):
+    player = make_player(treasures=['SBB_TREASURE_COMPACTMIRROR'])
+    player.forked_spells = set(forked)
+    assert player.start_spell_casts(spell) == casts
