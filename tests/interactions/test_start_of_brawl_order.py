@@ -179,3 +179,32 @@ def test_the_logged_start_of_brawl_orders_hold(first, second):
 
     # (a tie plays in the order the effects were created: Jack's Jumping Beans and the Bolt are both ordinary)
     assert band(first) >= band(second)
+
+
+# --- spells that already acted in the shop ------------------------------------------------------------------------
+
+def test_a_spell_whose_effect_is_permanent_is_not_cast_again_at_the_start_of_the_brawl():
+    """Blessing of Athena ("Give your characters +1/+1 permanently") acted when it was cast in the shop: the board the
+    fight starts from already has the +1/+1 (a played fight: the board was 11/11 and stayed so), so it isn't cast again."""
+    player = make_player(raw=True, characters=[make_character(position=1, attack=11, health=11)],
+                         spells=["SBB_SPELL_ANGEL'SBLESSING"])
+    enemy = make_player(raw=True, characters=[make_character(attack=0, health=100)])
+    fight(player, enemy, limit=0)
+    assert (player.characters[1].attack, player.characters[1].health) == (11, 11)
+
+
+@pytest.mark.parametrize('spell_id', START_OF_FIGHT_SPELLS)
+def test_only_the_spells_that_act_in_the_shop_skip_the_start_of_the_brawl(spell_id):
+    """Every other start-of-brawl spell (damage, "this brawl", "at the start of the brawl") still acts at the start."""
+    player = make_player(spells=[spell_id])
+    player.prepare_combat()  # where the spells you start with are registered
+    events = [event for event in player._events.get('OnStart', ()) if event.kwargs.get('spell') == spell_id]
+    acts_in_the_shop = spell_registry[spell_id].acts_in_the_shop
+    assert bool(events) != acts_in_the_shop
+    assert acts_in_the_shop == (spell_id == "SBB_SPELL_ANGEL'SBLESSING")
+
+
+def test_a_random_start_of_brawl_spell_can_still_be_a_blessing():
+    """The Deck of Many Things casts a random spell at the start of the brawl: a Blessing cast then does act."""
+    from sbbbattlesim.utils import _spell_pool
+    assert "SBB_SPELL_ANGEL'SBLESSING" in {cls.id for cls in _spell_pool('start', 6, START_OF_FIGHT_SPELLS)}
