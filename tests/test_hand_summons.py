@@ -187,3 +187,24 @@ def test_a_card_whose_log_gives_no_subtypes_has_its_own_tribes(subtypes, expecte
     state = {'Me': [MockLogObject(zone='Hand', content_id=TIME_FLIES, cardattack='2', cardhealth='2',
                                   is_golden=False, cost='4', slot='0', subtypes=subtypes)]}
     assert sorted(from_state(state)['Me']['hand'][0]['tribes']) == sorted(expected)
+
+
+# -- What a Time Flies from the hand arrives as ---------------------------------------------------------------------
+
+def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_the_hand():
+    # Played fight 2026-12-10 #28: a golden Time Flies (4/4 in the hand) came out 18/12: Three of Swords' +3 attack and
+    # Bearstine's +2/+2 are on it as it arrives, and Bearstine ("When you summon an Animal during a brawl, double its
+    # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. It is the first card in the hand that comes out.
+    golden = make_character(id=TIME_FLIES, attack=4, health=4, golden=True, tribes=['animal'], position=0)
+    plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1)
+    player = make_player(
+        characters=[make_character(id=BLACK_CAT, attack=1, health=1, tribes=['animal'], position=1),
+                    make_character(id='SBB_CHARACTER_PROSPERO', attack=7, health=100000, position=2,
+                                   tribes=['animal', 'good', 'mage'])],
+        hand=[golden, plain],
+        treasures=['SBB_TREASURE_SURGINGSTONE'],
+    )
+    fight(player, hits_hard_and_first(), limit=1)
+
+    arrived = [char for char in board(player).values() if char.id == TIME_FLIES]
+    assert [(char.attack, char.health) for char in arrived] == [(18, 12)]
