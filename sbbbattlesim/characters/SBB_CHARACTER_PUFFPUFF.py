@@ -72,9 +72,9 @@ class CharacterType(Character):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.player.register(PuffPuffOnSummon, source=self, priority=-15)
+        self.player.register(PuffPuffOnSummon, source=self, priority=-15, board_only=True)
         self.register(PuffPuffDeath)
-        self.player.register(PuffPuffOnStart, source=self, priority=StartOfBrawl.SNAPSHOT)
+        self.player.register(PuffPuffOnStart, source=self, priority=StartOfBrawl.SNAPSHOT, board_only=True)
 
     @classmethod
     def new(cls, *args, **kwargs):

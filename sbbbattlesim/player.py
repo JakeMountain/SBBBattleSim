@@ -378,7 +378,7 @@ class Player(EventManager):
             character.aura.execute(*self.valid_characters())
 
         self.reevaluate_auras()
-        character._despawned = False  # (a Phoenix Feather brings back the same character)
+        character.left_board = False  # (a Phoenix Feather brings back the same character)
         character('OnSpawn')
 
         return character
@@ -405,7 +405,7 @@ class Player(EventManager):
         if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
             self.__characters[position] = None
 
-        char._despawned = True  # off the board: dead, or transformed into something else
+        char.left_board = True
         if kill:
             self.graveyard.append(char)
             if self.observer is not None:
@@ -480,14 +480,43 @@ class Player(EventManager):
 
         return summoned_characters
 
-    def transform(self, pos: int, character: 'Character', *args, **kwargs):
-        char_to_transform = self.__characters[pos]
-        if char_to_transform is not None:
-            character.has_attacked = char_to_transform.has_attacked
-            self.despawn(char_to_transform, kill=False)
-            self.spawn(character, pos)
-            if self.observer is not None:
-                self.observer('transform', old=char_to_transform, new=character)
+    def summon_random(self, pos: int, pool, golden: bool = False, prepare=None):
+        """
+        Summons a character picked at random from `pool` (Trojan Donkey, Pumpkin King, Wombats in Disguise), around slot
+        `pos`, if there is room; otherwise nothing happens and nothing is picked (a pick for a summon that found no room
+        took the card that a replay had steered the next summon to). `prepare(character)` is called on the new
+        character before it arrives (Wombats' buff), and only when there is room. Returns the summoned character, or
+        None.
+        """
+        if not pool or all(self.__characters.values()):
+            return None
+        character = self.rng.choice(pool).new(player=self, position=pos, golden=golden)
+        if prepare is not None:
+            prepare(character)
+        return character if self.summon(pos, [character]) else None
+
+    def can_transform(self, old: 'Character') -> bool:
+        """Whether `old` is still there to be transformed: not dead, not gone from its slot."""
+        return not old.dead and self.is_on_board(old)
+
+    def transform(self, old: ('Character', int), character: 'Character', *args, **kwargs):
+        """
+        Turns `old` into `character` in its slot (Polywoggle, Medusa, Pigomorph), unless `old` is no longer there: it
+        died, or was transformed already, and a summon may have taken its slot since (a Polywoggle that died in its
+        trade with a Last Breath's Sheep in its slot). Whatever stands in the slot now is not what was meant.
+        A card that picks at random what to turn into asks can_transform first, so a pick isn't wasted.
+        """
+        if isinstance(old, int):  # (a slot, as it used to be given: whoever is in it)
+            old = self.__characters.get(old)
+            if old is None:
+                return
+        if not self.can_transform(old):
+            return
+        character.has_attacked = old.has_attacked
+        self.despawn(old, kill=False)
+        self.spawn(character, old.position)
+        if self.observer is not None:
+            self.observer('transform', old=old, new=character)
 
     def valid_characters(self, _lambda: typing.Callable[[Character], bool] = None) -> typing.List['Character']:
         """

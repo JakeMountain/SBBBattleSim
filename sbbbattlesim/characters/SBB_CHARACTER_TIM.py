@@ -23,4 +23,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(SpellWeaverOnSpell, source=self)
+        self.player.register(SpellWeaverOnSpell, source=self, board_only=True)

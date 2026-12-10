@@ -65,65 +65,11 @@ def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
     first_attacker = attacker.id
 
     class FightEventManager(EventManager):
-        def get(self, event):
-            evts = p1._events.get(event, set()) | p2._events.get(event, set())
-            evts_set = set(evts)
-            processed_events = set()
+        def registered(self, event):
+            return p1._events.get(event, set()) | p2._events.get(event, set())
 
-            if not evts:
-                return
-
-            sorting_lambda = dispatch_key
-            evts = sorted(evts, key=sorting_lambda, reverse=True)
-
-            priority = None
-
-            while True:
-                if not evts:
-                    break
-
-                evt = evts[0]
-                evts = evts[1:]
-
-                processed_events.add(evt)
-
-                if priority is None:
-                    priority = evt.priority
-                elif evt.priority < priority:
-                    priority = evt.priority
-                elif evt.priority > priority:
-                    continue
-
-                yield evt
-
-                new_evts_set = p1._events.get(event, set()) | p2._events.get(event, set())
-
-                if evts_set != new_evts_set:
-                    evts_set = set(new_evts_set) - processed_events
-                    evts = sorted(evts_set, key=sorting_lambda, reverse=True)
-
-                if not evts:
-                    break
-
-        def __call__(self, event, stack=None, *args, **kwargs):
-            if logger.isEnabledFor(logging.DEBUG):
-                logger.debug(f'{self.pretty_print()} triggered event {event}')
-
-            # If an event stack already exists use it otherwise make a new stack
-            stack = stack or EventStack()
-
-            if not p1._events.get(event, set()) | p2._events.get(event, set()):
-                return stack
-
-            with stack.open(*args, **kwargs) as executor:
-                for evt in self.get(event):
-                    if not evt.active():
-                        continue
-                    if logger.isEnabledFor(logging.DEBUG):
-                        logger.debug(f'Firing {evt} with {args} {kwargs}')
-                    executor.execute(evt, *args, **kwargs)
-
-            return stack
+        def record(self, evt):
+            pass  # (the players' own managers record: a fight-wide event has no player to record for)
 
     fight_event_manager = FightEventManager()
 
@@ -237,7 +183,7 @@ def _slay(attack_character, killed_character, early, **kwargs):
     kwargs = dict(reason=ActionReason.SLAY, killed_character=killed_character) | kwargs
     with EventStack().open(**kwargs) as executor:
         for event in sorted(events, key=dispatch_key, reverse=True):
-            if event not in attack_character._events.get('OnAttackAndKill', ()) or not event.active():
+            if event not in attack_character._events.get('OnAttackAndKill', ()):
                 continue
             executor.execute(event, **kwargs)
             if event.recorded:

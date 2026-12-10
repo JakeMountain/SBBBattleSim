@@ -30,4 +30,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(LightningDragonOnStart, source=self)  # after every start-of-brawl effect: OnStartAttack
+        self.player.register(LightningDragonOnStart, source=self, board_only=True)  # after every start-of-brawl effect: OnStartAttack

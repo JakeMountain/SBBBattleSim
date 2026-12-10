@@ -14,9 +14,8 @@ class HungryHungryHippocampusOnSummon(OnSummon):
         num_animals = len(list(filter(_lambda, summoned_characters)))
         modifier = 4 if self.source.golden else 2
 
-        if self.source in self.manager.characters.values():
-            Buff(source=self.source, reason=ActionReason.HUNGRYHUNGRYHIPPOCAMPUS_BUFF, targets=[self.source],
-                 health=num_animals * modifier, temp=False, stack=stack).resolve()
+        Buff(source=self.source, reason=ActionReason.HUNGRYHUNGRYHIPPOCAMPUS_BUFF, targets=[self.source],
+             health=num_animals * modifier, temp=False, stack=stack).resolve()
 
 
 class CharacterType(Character):
@@ -29,4 +28,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(HungryHungryHippocampusOnSummon, source=self)
+        self.player.register(HungryHungryHippocampusOnSummon, source=self, board_only=True)

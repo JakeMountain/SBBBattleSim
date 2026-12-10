@@ -41,5 +41,5 @@ class CharacterType(Character):
         super().__init__(*args, **kwargs)
         modifier = 4 if self.golden else 2
         self.aura = Aura(source=self, attack=modifier, health=modifier, _lambda=lambda char: Tribe.ANIMAL in char.tribes and char is not self, priority=-20)
-        self.buff_event = self.player.register(BearstineOnSummon, source=self, priority=-20)
+        self.buff_event = self.player.register(BearstineOnSummon, source=self, priority=-20, board_only=True)
         self.register(BearstineOnDespawn)

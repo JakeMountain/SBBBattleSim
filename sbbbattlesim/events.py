@@ -28,14 +28,13 @@ class Event:
     # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
     # kinds of event (the ones that set this), so the others don't make one.
     recorded = False
-    # Set on an event a character registers on purpose for after it has gone (Romeo's Last Breath waits for Juliet).
-    outlives_source = False
 
     def __init__(
             self,
             manager: ('EventManager', 'Character', 'Player', 'Board'),
             source: ('Character', 'Hero', 'Spell', 'Treasure'),
             priority: int = 0,
+            board_only: bool = None,
             **kwargs
     ):
         self.manager = manager
@@ -43,14 +42,19 @@ class Event:
         self.priority = priority
         self.kwargs = kwargs
         self.seq = next(creation_order)
-        # An event a character registers on its player (Bearstine doubling summons, Aon buffing mages, ...) only
-        # works while that character is on the board: not once it died or was transformed, not while it waits in
-        # the hand, and not when its summon found no room. They used to keep firing.
-        self.board_only = (not self.outlives_source and manager is not source
-                           and getattr(manager, 'player', None) is manager
-                           and hasattr(source, 'position') and hasattr(source, 'player'))
+        # An ability a character puts on its player (Bearstine doubling summons, Aon buffing mages, ...) works only
+        # while that character is on the board: not once it died or was transformed, not while it waits in the hand,
+        # and not when its summon found no room. `board_only` says so at registration, and has to be given for those
+        # (Romeo's Last Breath registers one for Juliet that must outlive Romeo: board_only=False). Everything else
+        # (a character's own events, treasures, heroes, spells) has no such condition.
+        if board_only is None:
+            if getattr(manager, 'player', None) is manager and hasattr(source, 'position') and hasattr(source, 'player'):
+                raise ValueError(f'{source} registers {self.__class__.__name__} on its player: say board_only=True/False')
+            board_only = False
+        self.board_only = board_only
 
     def active(self):
+        """Whether the ability can fire now: always, unless it is board_only and its source has left the board."""
         return not self.board_only or self.source.player.is_on_board(self.source)
 
     def __ge__(self, other):
@@ -245,8 +249,14 @@ class EventManager:
             logger.debug(f'Unregistering {event} of type {event_base}')
         self._events[event_base] = self._events[event_base] - {event}
 
+    def registered(self, event):
+        """The events of this kind that can fire now (a fight's: both players')."""
+        return self._events.get(event, set())
+
     def get(self, event):
-        evts = self._events.get(event, set())
+        """The registered events of this kind in the order they fire. The one place that leaves out the abilities of
+        characters that are no longer on the board (Event.active)."""
+        evts = self.registered(event)
         evts_set = set(evts)
         processed_events = set()
 
@@ -274,9 +284,10 @@ class EventManager:
             elif evt.priority > priority:
                 continue
 
-            yield evt
+            if evt.active():
+                yield evt
 
-            new_evts_set = self._events.get(event, set())
+            new_evts_set = self.registered(event)
 
             if evts_set != new_evts_set:
                 evts_set = set(new_evts_set) - processed_events
@@ -285,6 +296,10 @@ class EventManager:
             if not evts:
                 break
 
+    def record(self, evt):
+        if evt.recorded:
+            self.player.combat_records.append(Record(event=evt))
+
     def __call__(self, event, stack=None, *args, **kwargs):
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.pretty_print()} triggered event {event}')
@@ -292,18 +307,15 @@ class EventManager:
         # If an event stack already exists use it otherwise make a new stack
         stack = stack or EventStack()
 
-        if not self._events.get(event):  # (indexing the defaultdict added an empty entry for every miss)
+        if not self.registered(event):  # (indexing the defaultdict added an empty entry for every miss)
             return stack
 
         with stack.open(*args, **kwargs) as executor:
             for evt in self.get(event):
-                if not evt.active():
-                    continue
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug(f'Firing {evt} with {args} {kwargs}')
                 executor.execute(evt, *args, **kwargs)
-                if evt.recorded:
-                    self.player.combat_records.append(Record(event=evt))
+                self.record(evt)
 
         return stack
 

@@ -37,4 +37,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(HeartWoodOnStart, priority=StartOfBrawl.HEARTWOOD_ELDER, source=self)
+        self.player.register(HeartWoodOnStart, priority=StartOfBrawl.HEARTWOOD_ELDER, source=self, board_only=True)

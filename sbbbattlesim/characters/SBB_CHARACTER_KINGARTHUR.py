@@ -25,4 +25,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(PrinceArthurOnStart, priority=StartOfBrawl.KING_ARTHUR, source=self)
+        self.player.register(PrinceArthurOnStart, priority=StartOfBrawl.KING_ARTHUR, source=self, board_only=True)

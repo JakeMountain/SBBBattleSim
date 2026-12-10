@@ -9,7 +9,7 @@ class PolyWoggleSlay(OnAttackAndKill):
     slay = True
 
     def handle(self, killed_character, stack, *args, **kwargs):
-        if self.manager.dead:
+        if not self.manager.player.can_transform(self.manager):
             return  # (one that died in the trade doesn't transform, in the log; its slot may hold a summon by now)
         golden_promotion = (2 if self.source.golden else 1)
         level = min(self.manager.player.level + golden_promotion, 6)
@@ -32,7 +32,7 @@ class PolyWoggleSlay(OnAttackAndKill):
                 tribes=char._tribes,
                 cost=char._level,
             )
-            self.manager.player.transform(self.manager.position, new_char)
+            self.manager.player.transform(self.manager, new_char)
 
 
 class CharacterType(Character):

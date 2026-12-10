@@ -61,7 +61,7 @@ class Character(EventManager):
         self._damage = 0
         self.slay_counter = 0
         self.dead = False
-        self._despawned = False
+        self.left_board = False  # taken off the board: dead, or transformed into something else (Player.leave_board)
         self._death_held = False  # killed, waiting for the rest of its attack to die with (Action.hold_deaths)
         self.invincible = False
         self.attack_multiplier = 1
@@ -150,6 +150,12 @@ class Character(EventManager):
             added, removed = action._tribe_changes.get(self, ((), ()))
             tribes = (tribes - set(added)) | set(removed)
         return attack, health, tribes
+
+    @property
+    def death_resolved(self):
+        """Dead and already gone from the board: its death has been processed (a dead character that still holds its
+        slot is waiting for its death to play)."""
+        return self.dead and self.left_board
 
     @property
     def slay(self):

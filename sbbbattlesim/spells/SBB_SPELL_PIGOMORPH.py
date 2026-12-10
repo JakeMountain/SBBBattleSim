@@ -18,4 +18,4 @@ class SpellType(Spell):
                 target.player, target.position, 10, 10, golden=False,
                 keywords=[], tribes=[Tribe.ANIMAL], cost=1
             )
-            target.player.transform(target.position, pig)
+            target.player.transform(target, pig)

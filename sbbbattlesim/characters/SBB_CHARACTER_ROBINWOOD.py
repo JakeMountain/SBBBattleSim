@@ -30,4 +30,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(RobinWoodOnFightStart, priority=StartOfBrawl.ROBIN_WOOD, source=self)
+        self.player.register(RobinWoodOnFightStart, priority=StartOfBrawl.ROBIN_WOOD, source=self, board_only=True)
