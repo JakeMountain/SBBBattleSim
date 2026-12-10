@@ -55,6 +55,12 @@ class CharacterType(Character):
     _level = 6
     _tribes = {Tribe.MAGE}
 
+    def own_aura_stats(self, spells_cast=None):
+        """+2/+2 (golden +4/+4) for each spell its player has cast this game: StormKingOnSummon gives it on arrival."""
+        count = (self.player._spells_cast or 0) if spells_cast is None else spells_cast
+        stats = count * (4 if self.golden else 2)
+        return stats, stats
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 

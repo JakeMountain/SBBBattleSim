@@ -45,6 +45,11 @@ class Setup(IntEnum):
     BOARD_COUNT = 100
 
 
+    # Captain Croc works out the own stats of what it holds: the stats it was swallowed with, less what the side's
+    # auras and its own aura gave it then (the side's auras now stand in for those). After the auras are in place.
+    SWALLOWED = 50
+
+
 class StartOfBrawl(IntEnum):
     """OnStart: the start-of-brawl effects, in the order they play (the first one is the highest)."""
 

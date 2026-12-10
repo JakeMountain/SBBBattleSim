@@ -1,7 +1,8 @@
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
-from sbbbattlesim.events import OnDeath
+from sbbbattlesim.events import OnDeath, OnSetup
 from sbbbattlesim.exceptions import SBBBSCrocException
+from sbbbattlesim.start_of_brawl import Setup
 from sbbbattlesim.utils import Tribe
 
 
@@ -9,29 +10,44 @@ class CaptainCrocLastBreath(OnDeath):
     """
     "Last Breath: Summon the character I swallowed" (golden: "all the characters I've swallowed").
 
-    The swallowed characters arrive as they were swallowed (the stats the log shows them with when they come out,
-    which are their own: the side's auras and supports are lent to them on arrival, as with any summon), through
-    the usual summon: into the Croc's slot, then the spawn order from there (TO-021). A golden Croc's come out in
-    the order they were swallowed (TO-034, hypothesis). Each trigger summons new characters, so a Last Breath that
-    plays twice summons them twice.
+    What a Croc holds comes out with its own stats, as any summon does (TO-035): the side's auras, and the card's own
+    aura (Scion of the Storm's spells, Crafty's treasures), are worked out again as it arrives. It goes through the
+    usual summon: into the Croc's slot, then the spawn order from there (TO-021). A golden Croc's come out in the
+    order they were swallowed (hypothesis). Each trigger summons new characters, so a Last Breath that plays twice
+    summons them twice.
     """
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
         croc = self.manager
         swallowed = croc.swallowed if croc.golden else croc.swallowed[:1]
-        characters = [character_registry[data['id']](player=croc.player, **dict(data, position=croc.position))
-                      for data in swallowed]
+        characters = [croc.make(data) for data in swallowed]
         if characters:
             croc.player.summon(croc.position, characters)
+
+
+class CrocOwnStatsOnSetup(OnSetup):
+    """
+    A swallowed character is given with the stats its board showed when it was swallowed. Those included what that
+    board's auras and the card's own aura gave it, which it doesn't keep: they are lent again when it comes out. So
+    once the side's auras are in place, the Croc takes them away (they stand in for the auras at the time of the
+    swallow: a Croc is usually made on the board it fights with). The card's own aura is taken away as it was then:
+    a Scion of the Storm's at the spell count when it was swallowed (`spells_cast` in its input), so it comes out
+    with the spells cast since added.
+    """
+
+    def handle(self, stack, *args, **kwargs):
+        self.source.work_out_own_stats()
 
 
 class CharacterType(Character):
     """
     Captain Croc, made by the spell Croc Bait out of the character it swallows. What it swallowed is not on the
-    board, so it is given as `swallowed`: a list of characters in the simulator's input format (the tracker follows
-    each of its player's Crocs from the Croc Bait cast, or learns one from a fight where it came out). A golden Croc
-    (three Crocs combined, or one upgraded) holds what all of them swallowed.
+    board, so it is given as `swallowed`: a list of characters in the simulator's input format, with the stats the
+    board showed when it was swallowed, and `spells_cast`, the spell count then, where the tracker knows it. The
+    tracker follows each of its player's Crocs from the Croc Bait cast, or learns one from a fight where it came out:
+    those stats are already its own, and say so (`'own_stats': True` on the character). A golden Croc (three
+    combined, or one upgraded) holds what all of them swallowed.
 
     `swallowed=None` means it isn't known what this Croc holds, and the fight can't be simulated: that raises
     SBBBSCrocException, which the tracker shows rather than odds that would leave out the summon.
@@ -50,6 +66,26 @@ class CharacterType(Character):
         super().__init__(*args, **kwargs)
         self.swallowed = [dict(data) for data in swallowed]
         self.register(CaptainCrocLastBreath)
+        if not all(data.get('own_stats') for data in self.swallowed):
+            self.player.register(CrocOwnStatsOnSetup, source=self, priority=Setup.SWALLOWED, board_only=True)
+
+    def make(self, data: dict) -> Character:
+        """A new character from one of the `swallowed` dicts, in this Croc's slot."""
+        data = {key: value for key, value in data.items() if key not in ('spells_cast', 'own_stats')}
+        return character_registry[data['id']](player=self.player, **dict(data, position=self.position))
+
+    def work_out_own_stats(self):
+        """Take away from each swallowed character what auras gave it on the board it was swallowed from (see
+        CrocOwnStatsOnSetup). Once: a copy of the Croc takes the result along."""
+        for data in self.swallowed:
+            if data.get('own_stats'):
+                continue
+            char = self.make(data)
+            lent_attack, lent_health = self.player.aura_stats(char)
+            own_attack, own_health = char.own_aura_stats(spells_cast=data.get('spells_cast'))
+            data['attack'] = max(data['attack'] - lent_attack - own_attack, 0)
+            data['health'] = max(data['health'] - lent_health - own_health, 1)
+            data['own_stats'] = True
 
     @classmethod
     def new(cls, player, position, golden):
