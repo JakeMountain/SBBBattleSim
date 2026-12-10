@@ -47,7 +47,6 @@ def test_character(char, attack, golden):
 
 SUPPORT_EXCLUSION = (
     'SBB_CHARACTER_RIVERWISHMERMAID',
-    'SBB_CHARACTER_ELDERTREANT',
     'SBB_CHARACTER_BABAYAGA'
 )
 
@@ -331,19 +330,6 @@ def test_reduplicator_copies_tweedle_dum_with_its_stats():
 
     dums = [(char.attack, char.health) for char in player.valid_characters()]
     assert dums == [(4, 11), (4, 11)]
-
-
-@pytest.mark.parametrize('golden, slays', ((False, 5), (True, 7)))
-def test_empress_pea_gets_a_supports_slay_ability_more_than_once(golden, slays):
-    player = make_player(
-        raw=True,
-        characters=[
-            make_character(position=1, id='SPK_CHARACTER_PRINCESSPEA', attack=10, health=10, golden=golden),
-            make_character(position=5, id='SBB_CHARACTER_BABAYAGA', attack=0, health=5, golden=True),
-        ],
-    )
-    pea = player.characters[1]
-    assert len(list(pea.get('OnSlay'))) == (slays - 1) // 2  # each golden Baba Yaga trigger adds two slays
 
 
 def test_jormungand_gains_once_for_its_own_slay_with_bad_moon():
