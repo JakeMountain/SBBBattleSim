@@ -134,6 +134,40 @@ def test_a_cards_own_aura_is_not_part_of_its_own_stats(card_id, stats, treasures
     assert char.own_stats()[:2] == (own, own)
 
 
+def test_a_croc_inside_a_croc_gives_back_what_it_holds_with_auras_counted_once():
+    # Croc Bait cast twice (Wand of Weirding: "When you buy a spell, cast it twice") swallows the character, then the
+    # Croc it made: a Croc holding a Croc (record 2026-12-06 23:22, round 16). The Cat showed 4/4 with Crown of Atlas
+    # when it was swallowed. The inner Croc arrives after setup, so the outer one works out what that one holds too:
+    # the Cat comes out 4/4, not 5/5.
+    cat = swallowed(id=CAT, attack=4, health=4, golden=False, tribes=['animal', 'good'])
+    player = side(croc([croc([cat])]), treasures=[CROWN])
+    fight(player, wall(), limit=2)  # (the Croc dies attacking; the wall hits the inner Croc)
+    assert (board(player)[1].id, board(player)[1].attack, board(player)[1].health) == (CAT, 4, 4)
+
+
+MONSTER_BOOK = 'SBB_CHARACTER_MONSTERBOOK'
+GREAT_PUMPKIN = 'SBB_CHARACTER_PUMPKINKING'
+
+
+@pytest.mark.parametrize('croc_slot, taken, expected', [
+    # Two golden Crocs in a played fight (record 2026-12-06 23:22, round 16), each made of three Crocs: it holds what
+    # they held, in the order the triple named them. One in slot 7 held a Scion of the Storm, a golden Monster Book
+    # and a golden Great Pumpkin; slots 5 and 6 were taken; they came out in 7, 4 and 3 (TO-021, from 7: 7 6 5 4 3).
+    (7, (5, 6), {7: SCION, 4: MONSTER_BOOK, 3: GREAT_PUMPKIN}),
+    # The other, in slot 6 with slot 7 taken, held two (Crocs, each holding one): they came out in 6 and 5. A third
+    # would go to 3 (from 6: 6 7 5 3).
+    (6, (7,), {6: SCION, 5: MONSTER_BOOK, 3: GREAT_PUMPKIN}),
+])
+def test_a_golden_croc_summons_in_the_order_swallowed_from_its_slot(croc_slot, taken, expected):
+    contents = [dict(make_character(id=card, attack=1, health=1, golden=golden), own_stats=True)
+                for card, golden in ((SCION, False), (MONSTER_BOOK, True), (GREAT_PUMPKIN, True))]
+    fillers = [make_character(id=FILLER, attack=0, health=100, position=slot) for slot in taken]  # (they don't attack)
+    player = side(croc(contents, golden=True, position=croc_slot), *fillers)
+    fight(player, wall(), limit=1)
+
+    assert {slot: char.id for slot, char in board(player).items() if char.id != FILLER} == expected
+
+
 def test_a_golden_croc_on_a_full_board_summons_only_what_fits():
     # The Croc's own slot is free once it is gone, so the first one always comes out; the rest need room.
     contents = [swallowed(id=CAT, attack=n, health=n, golden=False, tribes=['animal']) for n in (1, 2, 3)]
