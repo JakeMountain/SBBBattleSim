@@ -132,6 +132,7 @@ def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug('********************STARTING COMBAT')
     fight_event_manager('OnStart')
+    fight_event_manager('OnStartAttack')
 
     turn = 0
 
@@ -335,7 +336,8 @@ def attack(attack_position, attacker, defender, **kwargs):
     defender.attacked_character = previous_attacked
 
     # Bonus attacks (Court Wizard) happen once everything this attack set off has played out
+    # (from the slot the character holds now: it may have been brought back into another one since it was queued)
     while defender.bonus_attacks:
-        bonus_character, bonus_position = defender.bonus_attacks.pop(0)
+        bonus_character = defender.bonus_attacks.pop(0)
         if defender.is_on_board(bonus_character):
-            attack(attack_position=bonus_position, attacker=defender, defender=attacker)
+            attack(attack_position=bonus_character.position, attacker=defender, defender=attacker)

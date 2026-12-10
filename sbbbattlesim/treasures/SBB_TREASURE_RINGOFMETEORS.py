@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Damage, ActionReason
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 
 
@@ -17,4 +18,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(event=RingOfMeteorsActivation, source=self, priority=-10)
+        self.player.register(event=RingOfMeteorsActivation, source=self, priority=StartOfBrawl.RING_OF_METEORS)

@@ -1,4 +1,5 @@
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import random_start_combat_spell
 
@@ -18,4 +19,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(DeckOfManyThingsOnStart, source=self)
+        self.player.register(DeckOfManyThingsOnStart, source=self, priority=StartOfBrawl.ORDINARY)

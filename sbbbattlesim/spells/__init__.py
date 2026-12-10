@@ -3,6 +3,8 @@ import pkgutil
 import typing
 from collections import OrderedDict
 
+from sbbbattlesim.start_of_brawl import StartOfBrawl
+
 logger = logging.getLogger(__name__)
 
 logic_path = __path__
@@ -13,7 +15,7 @@ class Spell:
     id = ''
     _level = 0
     targeted = False
-    priority = 0
+    priority = StartOfBrawl.ORDINARY  # the order of the spells you start the fight with (start_of_brawl.py)
 
     def __init__(self, player: 'Player'):
         self.player = player

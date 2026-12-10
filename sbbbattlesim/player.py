@@ -99,7 +99,7 @@ class Player(EventManager):
         self._last_attacker = None
         self._attack_chain = 0
         self.attacked_character = None  # the character being attacked right now (combat.attack)
-        self.bonus_attacks = []  # (character, slot) bonus attacks (Court Wizard) waiting for the attack to finish
+        self.bonus_attacks = []  # characters whose bonus attack (Court Wizard) waits for the attack to finish
         self.combat_records = []
         self.completed_quests = []
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])
@@ -270,8 +270,8 @@ class Player(EventManager):
         if 'OnSetup' in self._events:
             self._events.pop('OnSetup')
 
-        if 'OnStart' in self._events:
-            self._events.pop('OnStart')
+        for kind in ('OnStart', 'OnStartAttack'):
+            self._events.pop(kind, None)
 
     def get_attack_slot(self) -> (int, None):
         if self._attack_slot is None:

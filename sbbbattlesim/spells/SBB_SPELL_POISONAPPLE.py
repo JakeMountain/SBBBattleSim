@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.spells import Spell
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 
 
 class SpellType(Spell):
@@ -7,7 +8,7 @@ class SpellType(Spell):
     _level = 5
     cost = 2
 
-    priority = 20
+    priority = StartOfBrawl.POISON_APPLE
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
         valid_targets = self.player.opponent.valid_characters()

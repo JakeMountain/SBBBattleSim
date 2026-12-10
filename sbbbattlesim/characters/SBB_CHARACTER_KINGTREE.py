@@ -1,6 +1,7 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import Tribe
 
 
@@ -26,4 +27,4 @@ class CharacterType(Character):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.player.register(AshwoodElmOnStart, priority=70, source=self)
+        self.player.register(AshwoodElmOnStart, priority=StartOfBrawl.ASHWOOD_ELM, source=self)

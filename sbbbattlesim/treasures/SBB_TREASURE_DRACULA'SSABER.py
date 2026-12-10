@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Buff, ActionReason, Aura
 from sbbbattlesim.events import OnDeath, OnSetup
+from sbbbattlesim.start_of_brawl import Setup
 from sbbbattlesim.treasures import Treasure
 
 
@@ -23,4 +24,4 @@ class TreasureType(Treasure):
     #TODO: Rewrite this to have it listen to OnDeath in a generic manner
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(DraculasSaberOnSetup, source=self, priority=1000)
+        self.player.register(DraculasSaberOnSetup, source=self, priority=Setup.SABER)
