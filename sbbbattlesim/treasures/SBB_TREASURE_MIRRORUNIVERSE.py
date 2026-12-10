@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Aura
 from sbbbattlesim.events import OnDeath, OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 
 
@@ -36,4 +37,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(MirrorMirrorOnStart, source=self)
+        self.player.register(MirrorMirrorOnStart, source=self, priority=StartOfBrawl.ORDINARY)

@@ -17,7 +17,7 @@ class CourtWizardOnDeathBuff(OnDeath):
         # attack and everything it set off (slay, other deaths) has played out.
         player = self.manager.player
         if self.manager is player.attacked_character and player.is_on_board(self.source):
-            player.bonus_attacks.append((self.source, self.source.position))
+            player.bonus_attacks.append(self.source)
 
 
 class CharacterType(Character):

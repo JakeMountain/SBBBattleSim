@@ -32,9 +32,10 @@ class TrojanDonkeySummon(OnDamagedAndSurvived):
             )])
 
         # When one effect hurts several characters (Falling Stars, Ring of Meteors) the summon comes after the
-        # deaths ("stars -> units die -> donkey ability"), so that a slot they freed can take it. A fight's damage hurts
-        # one character, so the only death in it is the other fighter's, which the game plays after the summon.
-        if action is None or len(action.targets) <= 1:
+        # deaths ("stars -> units die -> donkey ability"), so that a slot they freed can take it (Action.hits_several).
+        # A fight's damage hurts one character, so the only death in it is the other fighter's, which the game plays
+        # after the summon.
+        if action is None or not action.hits_several:
             summon()
         else:
             action.after_resolve(summon)

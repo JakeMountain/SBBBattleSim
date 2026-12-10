@@ -1,6 +1,7 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnAttackAndKill, OnBuff, OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import Tribe
 
 
@@ -39,7 +40,7 @@ class CharacterType(Character):
         self.lance_on_start_event = None
         self.lance_on_buff_event = None
         if not self.golden:
-            self.lance_on_start_event = self.player.register(LancelotOnStart, source=self)
+            self.lance_on_start_event = self.player.register(LancelotOnStart, source=self, priority=StartOfBrawl.ORDINARY)
             self.lance_on_buff_event = self.register(LancelotOnBuff, source=self)
 
     def progress_quest(self, amount):

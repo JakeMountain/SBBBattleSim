@@ -1,6 +1,7 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnSpellCast, OnStart, OnSummon
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.utils import Tribe
 import logging
 
@@ -59,7 +60,7 @@ class CharacterType(Character):
 
         self.player.register(StormKingOnSpellCast, source=self)
         self.player.register(StormKingOnSummon, source=self, priority=-15)
-        self.player.register(StormKingOnStart, source=self, priority=9000)
+        self.player.register(StormKingOnStart, source=self, priority=StartOfBrawl.SNAPSHOT)
 
     @classmethod
     def new(cls, *args, **kwargs):

@@ -2,6 +2,7 @@ import logging
 
 from sbbbattlesim.action import Buff, Aura, ActionReason
 from sbbbattlesim.events import OnSetup
+from sbbbattlesim.start_of_brawl import Setup
 from sbbbattlesim.heroes import Hero
 from sbbbattlesim.utils import Tribe
 
@@ -23,5 +24,5 @@ class HeroType(Hero):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(FallenAngelOnSetup, source=self, priority=100)
+        self.player.register(FallenAngelOnSetup, source=self, priority=Setup.BOARD_COUNT)
         self.aura = Aura(reason=ActionReason.FALLEN_ANGEL_BUFF, source=self, priority=1e99)

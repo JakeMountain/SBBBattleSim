@@ -1,5 +1,6 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.events import OnStart
+from sbbbattlesim.start_of_brawl import StartOfBrawl
 from sbbbattlesim.treasures import Treasure
 
 
@@ -21,4 +22,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(JacksJumpingBeansOnStartBuff, source=self)
+        self.player.register(JacksJumpingBeansOnStartBuff, source=self, priority=StartOfBrawl.ORDINARY)

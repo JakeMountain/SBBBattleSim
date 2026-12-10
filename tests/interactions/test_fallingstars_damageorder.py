@@ -67,7 +67,13 @@ def test_donkey_fallingstars():
 
 
 @pytest.mark.parametrize('board_full', (True, False))
-def test_donkey_fallingstars_fullboard(board_full):
+@pytest.mark.parametrize('hits_everyone', (dict(spells=['SBB_SPELL_FALLINGSTARS']),
+                                           dict(treasures=['SBB_TREASURE_RINGOFMETEORS'])),
+                         ids=('falling_stars', 'ring_of_meteors'))
+def test_donkey_summons_after_the_deaths_of_an_effect_that_hurts_several(board_full, hits_everyone):
+    """Rule (combat-trigger-order.md, TO-031): when one effect hurts several characters, the Donkey it hurts summons
+    after the deaths that effect causes ("stars -> units die -> donkey ability"), so the slot next to it, freed by
+    them, takes the summon, whether or not the board was full."""
     characters = [
         make_character(position=2, attack=1, health=1),
         make_character(position=3, attack=1, health=1),
@@ -83,17 +89,14 @@ def test_donkey_fallingstars_fullboard(board_full):
         level=3,
         characters=characters
     )
-    enemy = make_player(
-        spells=["SBB_SPELL_FALLINGSTARS"]
-    )
+    enemy = make_player(**hits_everyone)
     donkey = player.characters[4]
 
     fight(player, enemy, limit=0)
 
-    # the stars kill everything else, then the Donkey summons (the real order: stars -> units die -> donkey ability),
-    # whether or not the board was full
     assert player.characters[4] is donkey
-    assert len(player.valid_characters()) == 2
+    assert player.characters[3] is not None and player.characters[3] is not donkey
+    assert [pos for pos, char in player.characters.items() if char is not None] == [3, 4]
 
 
 def test_donkey_fallingstars_summondragon():
