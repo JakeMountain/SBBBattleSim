@@ -143,3 +143,34 @@ def test_observer_sees_the_fight():
             assert details['attacker'].player is not details['defender'].player
         elif kind == 'damage':
             assert details['amount'] > 0
+
+
+def test_observer_sees_each_ability_fire_and_finish():
+    """'trigger' and 'trigger_end' come in nested pairs, and what a Last Breath does happens between its own pair."""
+    from sbbbattlesim import events
+    seen = []
+    a, b = boards()
+    fight(a, b, rng=random.Random(5), observer=lambda kind, **details: seen.append((kind, details)))
+    assert events.watched == 0  # (the fight is no longer watched once it ends)
+    open_ = []
+    for kind, details in seen:
+        if kind == 'trigger':
+            open_.append(details['source'])
+        elif kind == 'trigger_end':
+            assert open_.pop() is details['source']
+    assert not open_
+    last_breaths = [i for i, (kind, d) in enumerate(seen) if kind == 'trigger' and d['event'] == 'OnLastBreath']
+    assert last_breaths
+    # a summon by a Last Breath (Monster Book, Friendly Ghost, Pumpkin King...) comes inside some ability's pair
+    depth, summons_inside = 0, 0
+    for kind, _ in seen:
+        depth += {'trigger': 1, 'trigger_end': -1}.get(kind, 0)
+        summons_inside += kind == 'summon' and depth > 0
+    assert summons_inside > 0
+
+
+def test_an_unwatched_fight_tells_nobody_of_abilities():
+    from sbbbattlesim import events
+    a, b = boards()
+    fight(a, b, rng=random.Random(5))
+    assert events.watched == 0
