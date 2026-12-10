@@ -15,9 +15,11 @@ class MirrorMirrorOnDeath(OnDeath):
                 attack=1,
                 health=1,
                 golden=False,
+                # A new 1/1 of the same card: the card's own tribes (class), not what this character had or was
+                # lent (the board lends the copy its auras again). Test: test_mirror_mirror_evil_goddboy. Whether the
+                # game copies a tribe the character got by itself (Beauty's Influence) is unknown (hypothesis).
                 tribes=self.manager._tribes,
                 cost=self.manager.cost,
-                # TODO does this copy the tribes of the card or of the class
             ) for _ in range(self.source.times())
         ]
 

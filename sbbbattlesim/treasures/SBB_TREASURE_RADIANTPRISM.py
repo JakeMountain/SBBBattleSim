@@ -4,9 +4,8 @@ from sbbbattlesim.treasures import Treasure
 from sbbbattlesim.utils import Tribe
 
 
-def _changeling(char: Character):
-    for tribe in Tribe:
-        char.tribes.add(tribe)
+def _changeling(tribes: set):
+    tribes.update(Tribe)
 
 
 class TreasureType(Treasure):
@@ -17,4 +16,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.aura = Aura(reason=ActionReason.RADIANT_PRISM, source=self, _action=_changeling, priority=9999)
+        self.aura = Aura(reason=ActionReason.RADIANT_PRISM, source=self, tribe_shift=_changeling, priority=9999)

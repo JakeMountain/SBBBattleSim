@@ -196,6 +196,7 @@ class Action:
             heal: int = 0,
             event: (Event, None) = None,
             _action=None,
+            tribe_shift=None,
             temp: bool = False,
             *args,
             **kwargs
@@ -210,6 +211,11 @@ class Action:
         # and not one whose condition isn't about the character (Monkey's Paw: `reevaluate=False`).
         self.conditional = _lambda is not None and reevaluate
         self._action = _action
+        # `tribe_shift(tribes)` changes the set of tribes it is given, in place: an aura that turns characters Good,
+        # Evil, Monster... It is run on a character's own tribes and what it changed is recorded in `_tribe_changes`,
+        # so Character.own_stats can tell what the board lent a character from what it is.
+        self.tribe_shift = tribe_shift
+        self._tribe_changes = {}  # char -> (tribes this added, tribes this took away)
         self.priority = priority
         self.multiplier = multiplier
         self.temp = temp
@@ -335,6 +341,19 @@ class Action:
             char.unregister(e)
         self._abilities_changed(char)
 
+    def _shift_tribes(self, char, setup):
+        before = set(char.tribes)
+        self.tribe_shift(char.tribes)
+        added, removed = char.tribes - before, before - char.tribes
+        if setup and not (added or removed):
+            # The board of a fight comes from a log, whose tribes may already have this applied. Then what it does
+            # is what it does to the card's own tribes.
+            own = set(char._tribes)
+            shifted = set(own)
+            self.tribe_shift(shifted)
+            added, removed = shifted - own, own - shifted
+        self._tribe_changes[char] = (added, removed)
+
     def execute(self, *characters, **kwargs):
         setup = kwargs.get('setup', False)
         for char in characters or self.targets:
@@ -369,9 +388,12 @@ class Action:
             if not setup and (self.attack or self.health or self.damage or self.heal):
                 self._apply(char, *args, **kwargs)
 
+            if self.tribe_shift is not None:
+                self._shift_tribes(char, setup)
+                self._abilities_changed(char)
             if callable(self._action):
                 self._action(char)
-                self._abilities_changed(char)  # (they change a tribe)
+                self._abilities_changed(char)  # (Trophy Hunter makes Last Breaths into Slays)
 
         self.state = ActionState.EXECUTED
         return self
