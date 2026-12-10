@@ -280,3 +280,16 @@ def test_good_boy_buffs_the_time_flies_its_death_brought_out():
     time_flies = player.characters[1]
     assert time_flies.id == 'SBB_CHARACTER_LEAPFROG'
     assert (time_flies.attack, time_flies.health) > (2, 2)
+
+
+def test_southern_siren_copy_leaves_the_enemys_crown_behind():
+    player = make_player(characters=[make_character(id='SBB_CHARACTER_LOBO', attack=50, health=50)])
+    enemy = make_player(
+        characters=[make_character(id='SBB_CHARACTER_BLACKCAT', attack=2, health=2, tribes=['evil', 'animal'])],
+        treasures=['SBB_TREASURE_CROWNOFATLAS'],
+    )
+    fight(player, enemy, limit=1)
+
+    copy = next(char for char in player.valid_characters() if char.id == 'SBB_CHARACTER_BLACKCAT')
+    assert (copy.attack, copy.health) == (1, 1)
+    assert Tribe.GOOD not in copy.tribes
