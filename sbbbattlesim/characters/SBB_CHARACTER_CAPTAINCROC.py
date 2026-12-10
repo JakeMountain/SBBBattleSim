@@ -13,8 +13,9 @@ class CaptainCrocLastBreath(OnDeath):
     What a Croc holds comes out with its own stats, as any summon does (TO-035): the side's auras, and the card's own
     aura (Scion of the Storm's spells, Crafty's treasures), are worked out again as it arrives. It goes through the
     usual summon: into the Croc's slot, then the spawn order from there (TO-021). A golden Croc's come out in the
-    order they were swallowed (hypothesis). Each trigger summons new characters, so a Last Breath that plays twice
-    summons them twice.
+    order they were swallowed (three played golden Crocs). A Croc it holds (Croc Bait cast twice) comes out as a Croc,
+    and gives back what it holds when it dies in turn. Each trigger summons new characters, so a Last Breath that
+    plays twice summons them twice.
     """
     last_breath = True
 
@@ -76,16 +77,22 @@ class CharacterType(Character):
 
     def work_out_own_stats(self):
         """Take away from each swallowed character what auras gave it on the board it was swallowed from (see
-        CrocOwnStatsOnSetup). Once: a copy of the Croc takes the result along."""
+        CrocOwnStatsOnSetup). Once: a copy of the Croc takes the result along. A Croc inside (Croc Bait cast twice,
+        by Wand of Weirding) only arrives after setup, so what it holds is worked out here too."""
         for data in self.swallowed:
-            if data.get('own_stats'):
-                continue
-            char = self.make(data)
-            lent_attack, lent_health = self.player.aura_stats(char)
-            own_attack, own_health = char.own_aura_stats(spells_cast=data.get('spells_cast'))
-            data['attack'] = max(data['attack'] - lent_attack - own_attack, 0)
-            data['health'] = max(data['health'] - lent_health - own_health, 1)
-            data['own_stats'] = True
+            self._own_stats(data)
+
+    def _own_stats(self, data: dict):
+        for inside in data.get('swallowed') or ():
+            self._own_stats(inside)
+        if data.get('own_stats'):
+            return
+        char = self.make(data)
+        lent_attack, lent_health = self.player.aura_stats(char)
+        own_attack, own_health = char.own_aura_stats(spells_cast=data.get('spells_cast'))
+        data['attack'] = max(data['attack'] - lent_attack - own_attack, 0)
+        data['health'] = max(data['health'] - lent_health - own_health, 1)
+        data['own_stats'] = True
 
     @classmethod
     def new(cls, player, position, golden):
