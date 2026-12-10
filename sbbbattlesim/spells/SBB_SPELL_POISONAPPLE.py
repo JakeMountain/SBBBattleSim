@@ -14,5 +14,8 @@ class SpellType(Spell):
         valid_targets = self.player.opponent.valid_characters()
         if valid_targets:
             target = self.player.rng.choice(valid_targets)
+            # "Reduce Health to 1": the target's *current* Health becomes 1, damage it has taken included (as
+            # Rotten Appletree's does). Its max Health less 1 would kill a hurt character: a Monster Book casts this
+            # mid-fight.
             Buff(reason=ActionReason.POISON_APPLE, source=self, targets=[target],
-                 health=-(target._base_health - 1), temp=False, *args, **kwargs).resolve()
+                 health=1 - target.health, temp=False, *args, **kwargs).resolve()
