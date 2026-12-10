@@ -24,6 +24,20 @@ def dispatch_key(event):
     return event.priority, getattr(event.manager, 'position', 0), -event.seq
 
 
+# How many fights are being watched right now (combat.fight with an observer). Only then does firing an event look
+# for an observer to tell (EventExecutor.execute), so the fights nobody watches (every odds calculation) pay nothing.
+watched = 0
+
+
+def observer_of(event):
+    """The observer of the fight an event belongs to, or None: its manager is a player, or a character of one."""
+    manager = event.manager
+    observer = getattr(manager, 'observer', None)
+    if observer is None:
+        observer = getattr(getattr(manager, 'player', None), 'observer', None)
+    return observer
+
+
 class OncePerBrawl:
     """
     For a hero or treasure whose effect happens once a brawl ("the first time one of your characters dies each
@@ -377,7 +391,13 @@ class EventExecutor:
             source.manager(react, *rargs, **(rkwargs | {'source': source, 'stack': self.stack} | self.kwargs))
 
     def execute(self, event, *args, **kwargs):
+        observer = observer_of(event) if watched else None
+        if observer is not None:
+            kind = 'OnLastBreath' if getattr(event, 'last_breath', False) else _event_base(event.__class__)
+            observer('trigger', source=event.source, event=kind)
         response = event(stack=self.stack, *args, **kwargs)
+        if observer is not None:
+            observer('trigger_end', source=event.source)
         self.stack.stack.append(event)
 
         if response:

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from sbbbattlesim.action import Action, ActionReason
+from sbbbattlesim import events as event_module
 from sbbbattlesim.events import EventManager, EventStack, dispatch_key
 from sbbbattlesim.player import Player
 from sbbbattlesim.record import Record
@@ -53,7 +54,20 @@ def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
         'summon'    character (already in its slot)
         'transform' old, new (characters)
         'spell'     player, spell (an id), target (a character or None): a spell cast during the fight
+        'trigger'   source (the character, hero, treasure or spell whose ability it is), event (the kind: OnDeath,
+                    OnLastBreath for a Last Breath, OnSlay, ...): an ability fires. Everything until its 'trigger_end' (source) is its
+                    doing, abilities it sets off included (each with its own 'trigger'). Many do nothing at all.
     """
+    if observer is None:
+        return _fight(p1, p2, limit, rng, observer)
+    event_module.watched += 1
+    try:
+        return _fight(p1, p2, limit, rng, observer)
+    finally:
+        event_module.watched -= 1
+
+
+def _fight(p1, p2, limit, rng, observer):
     p1.rng = p2.rng = rng if rng is not None else DEFAULT_RNG
     p1.observer = p2.observer = observer
     p1.seat, p2.seat = 0, 1
