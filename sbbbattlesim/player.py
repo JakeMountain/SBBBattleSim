@@ -62,8 +62,10 @@ class Player(EventManager):
 
         # Hidden Counters
         # spells its player has cast this game (Scion of the Storm), when the input says; else worked out from the
-        # board's Scions at the start of the fight
+        # board's Scions at the start of the fight, which only bounds it (StormKingOnStart). A count given is the
+        # count: the tracker knows yours from the log, exactly (it isn't checked against the board's Scions).
         self._spells_cast = spells_cast
+        self.spells_cast_given = spells_cast is not None
         self._puff_puff_counter = kwargs.get('puff_puff_counter', None)
 
         # Base Setup

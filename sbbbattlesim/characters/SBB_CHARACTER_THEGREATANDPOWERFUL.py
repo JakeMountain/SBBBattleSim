@@ -9,19 +9,29 @@ logger = logging.getLogger(__name__)
 
 
 class StormKingOnStart(OnStart):
+    """
+    Works out the spells its player has cast this game when the input doesn't give the count (an opponent's: their
+    casts aren't logged). It is needed only by a Scion that arrives mid-fight (a Croc's, a summon, Mirror Mirror's
+    copy): one on the board already shows its aura.
+
+    A Scion on the board shows its card's stats, the stats it gained itself and +2/+2 (golden +4/+4) per spell, so
+    each one gives an upper bound, and the lowest over the board's Scions is used. What a Scion gained itself (Aon's
+    Attack, any +Health) makes the bound too high by its share: a golden Scion with +5 Health of its own reads one
+    spell too many (2026-12-10 Sphinx game: 4 Scions that came out of Crocs counted 56, 59, 75 and 94 spells, exactly
+    the log's `CastSpell` lines; the board's Scion read 57, 60, 76 and 95). So a count given is used as it is.
+    """
+
     def handle(self, stack, *args, **kwargs):
-        current_buff = self.source.player._spells_cast
+        player = self.source.player
+        if player.spells_cast_given:
+            return
 
-        current_attack = int(
-            (self.source.attack - (self.source._attack * (2 if self.source.golden else 1))) / (
-                4 if self.source.golden else 2))
-        current_health = int(
-            (self.source.health - (self.source._health * (2 if self.source.golden else 1))) / (
-                4 if self.source.golden else 2))
-
-        new_buff = min(current_attack, current_health)
-
-        self.source.player._spells_cast = min(current_buff, new_buff) if current_buff is not None else new_buff
+        golden = self.source.golden
+        per_spell = 4 if golden else 2
+        bound = min(int((self.source.attack - self.source._attack * (2 if golden else 1)) / per_spell),
+                    int((self.source.health - self.source._health * (2 if golden else 1)) / per_spell))
+        bound = max(bound, 0)
+        player._spells_cast = bound if player._spells_cast is None else min(player._spells_cast, bound)
 
 
 class StormKingOnSummon(OnSummon):
