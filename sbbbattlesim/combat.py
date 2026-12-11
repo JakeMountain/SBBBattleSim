@@ -46,8 +46,9 @@ def fight(p1: Player, p2: Player, limit=-1, rng=None, observer=None):
     choice and sample); by default the random module's shared generator, so random.seed() still steers it.
     `observer`, if given, is called as observer(kind, **details) as the fight happens, for tools that follow a fight
     step by step (the tracker's fight replay). It only watches: it must not change the fight.
-        'attack'    attacker, defender (characters), after both sides' before-attack triggers (so a Medusa's
-                    defender is the Statue), as the hits are about to land
+        'attack'    attacker, defender (characters), after everything that plays before the blows (TO-039: the
+                    attacker's side's triggers, the defender's, then Medusa's transform, so a Medusa's defender is the
+                    Statue), as the hits are about to land
         'damage'    source, target, amount (a character losing health; source may be a character, hero, spell or
                     treasure)
         'death'     character
@@ -238,10 +239,23 @@ def attack(attack_position, attacker, defender, **kwargs):
     if logger.isEnabledFor(logging.INFO):
         logger.info(f'{attack_character.pretty_print()} -> {defend_character.pretty_print()}')
 
-    # Pre Damage Event
-    # These functions can change the characters in given positions like Medusa
-    attacker.characters.get(attack_position)('OnPreAttack', attack_position=attack_position, defend_position=defend_position, defend_player=defender, reason=ActionReason.PRE_ATTACK, **kwargs)
-    defender.characters.get(defend_position)('OnPreDefend', attack_position=attack_position, defend_position=defend_position, attack_player=attacker, reason=ActionReason.PRE_DEFEND, **kwargs)
+    # Before the blows (TO-039), in this order: the attacker's side's "when it attacks" triggers (Oni Tyrant, Spear of
+    # Achilles: their bonus is on the attacker before anything else), the defender's "when I'm attacked" (Rotten
+    # Appletree lowers the attacker to 1 Health), then what the attacker does to its target (Medusa's Statue). Each
+    # step may change who stands in either slot, so both are read again before each one, and the attack is off if
+    # either slot is empty.
+    pre_strike = (
+        (attacker, attack_position, 'OnPreAttack', dict(defend_player=defender, reason=ActionReason.PRE_ATTACK)),
+        (defender, defend_position, 'OnPreDefend', dict(attack_player=attacker, reason=ActionReason.PRE_DEFEND)),
+        (attacker, attack_position, 'OnPreStrike', dict(defend_player=defender, reason=ActionReason.PRE_ATTACK)),
+    )
+    for player, position, event, event_kwargs in pre_strike:
+        attack_character = attacker.characters.get(attack_position)
+        defend_character = defender.characters.get(defend_position)
+        if attack_character is None or defend_character is None:
+            return
+        player.characters.get(position)(event, attack_position=attack_position, defend_position=defend_position,
+                                        **event_kwargs, **kwargs)
 
     # We are pulling the latest attack_character and defend character incase they changed
     attack_character = attacker.characters.get(attack_position)
