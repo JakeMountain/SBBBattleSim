@@ -1,5 +1,5 @@
 """A player knocked out of the game fights on as a ghost: its last board and its treasures, without its hero's
-ability (TO-036 in the tracker's docs/combat-trigger-order.md).
+ability (TO-037 in the tracker's docs/combat-trigger-order.md).
 
 Seen in a real fight (the tracker's replay corpus, 2026-12-10 fight 14): a ghost Celestial Tiger's Monster Manual gave
 a dying Monster +2 Attack, not +4, and its Eye of Ares gave +5 Attack to both boards, not +10. The same player's

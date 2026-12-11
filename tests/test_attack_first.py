@@ -12,7 +12,7 @@ COLLECTOR_SANDALS = dict(hero='SBB_HERO_THECOLLECTOR', treasures=["SBB_TREASURE_
 BOTH_SANDALS = dict(hero='SBB_HERO_THECOLLECTOR',
                     treasures=["SBB_TREASURE_HERMES'BOOTS", 'SBB_TREASURE_TREASURECHEST'])  # tripled
 NOTHING = {}
-# A knocked-out player's ghost has no hero ability (TO-036): no Dracula, no Celestial Tiger doubling.
+# A knocked-out player's ghost has no hero ability (TO-037): no Dracula, no Celestial Tiger doubling.
 GHOST_DRACULA = dict(DRACULA, knocked_out=True)
 GHOST_COLLECTOR_SANDALS = dict(COLLECTOR_SANDALS, knocked_out=True)  # 1, like plain Sandals
 

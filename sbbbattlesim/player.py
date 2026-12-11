@@ -71,7 +71,7 @@ class Player(EventManager):
 
         # Base Setup
         # A player knocked out of the game still fights, as a ghost: its last board and treasures, but not its hero's
-        # ability (TO-036). `knocked_out` says so; the tracker knows it from the hero's health at the fight's start.
+        # ability (TO-037). `knocked_out` says so; the tracker knows it from the hero's health at the fight's start.
         self.knocked_out = bool(knocked_out)
         self.hero_id = hero
         if self.knocked_out:

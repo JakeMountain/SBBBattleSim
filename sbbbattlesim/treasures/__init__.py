@@ -30,7 +30,7 @@ class Treasure(EventManager, OncePerBrawl):
 
         The one place the Mimic/Collector model lives. `multiplier` is how many extra copies of itself the treasure
         has: 1 for the Mimic ("doubles your other treasures"), 1 for the Celestial Tiger hero on a treasure of level 2
-        or 3 (not when its player is knocked out and fights as a ghost: TO-036), set by Player.add_treasure. They add up, so with both a treasure does everything 3 times (not 2).
+        or 3 (not when its player is knocked out and fights as a ghost: TO-037), set by Player.add_treasure. They add up, so with both a treasure does everything 3 times (not 2).
         The additive stacking is a HYPOTHESIS (the sim's own model; no log has had Mimic and Collector together).
         Use it for stats (`self.times(5)`), repeated effects (`range(self.times())`) and extra triggers.
         """
