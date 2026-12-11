@@ -1,6 +1,6 @@
 """
-What a Support gives (stats, abilities, and what Evil Eye / Empress Pea make of them), and what depends on a character
-having Slay when it can gain or lose it in place.
+What a Support gives (stats, abilities, and how many times Evil Eye / Empress Pea / Mimic make it apply), and what
+depends on a character having Slay when it can gain or lose it in place.
 """
 import pytest
 
@@ -16,9 +16,34 @@ MIMIC = 'SBB_TREASURE_TREASURECHEST'
 CLOAK = 'SBB_TREASURE_CLOAKOFTHEASSASSIN'
 
 
-def support_itr(evil_eye, mimic):
-    """Evil Eye doubles a Support's bonuses; Mimic adds one more copy of that (hypothesis for the stacking)."""
-    return (3 if mimic else 2) if evil_eye else 1
+HOLDERS = (None, False, True)  # who is supported: a plain character, Empress Pea, golden Empress Pea
+HOLDER_IDS = ('plain', 'pea', 'golden_pea')
+
+# How many times a Support applies to the character it supports: once, plus one for Evil Eye (two with a Mimic), plus
+# one for Empress Pea (two golden). The extras add up; they don't multiply.
+#   (holder, evil_eye, mimic): applications
+APPLICATIONS = {
+    (None, False, False): 1, (None, True, False): 2, (None, False, True): 1,
+    (None, True, True): 3,  # (Hatball Fork: "With Mimic, your Supports apply two extra times"; no log)
+    (False, False, False): 2,  # (Player.log 2026-12-08 fight 15)
+    (False, True, False): 3,  # (Player.log 2026-12-11 fight 16, and a shared log's fight 12)
+    (False, False, True): 2,
+    (False, True, True): 4,  # (hypothesis: each source adds its own extras; no log)
+    (True, False, False): 3,
+    (True, True, False): 4,  # (a shared log's fights 13 and 14)
+    (True, False, True): 3,
+    (True, True, True): 5,  # (hypothesis)
+}
+
+
+def applications(holder, evil_eye, mimic):
+    return APPLICATIONS[holder, evil_eye, mimic]
+
+
+def holder_character(holder, **kwargs):
+    if holder is None:
+        return make_character(id='SBB_CHARACTER_BLACKCAT', **kwargs)
+    return make_character(id='SPK_CHARACTER_PRINCESSPEA', golden=holder, **kwargs)
 
 
 def arrive_at_start(player, *arrivals, priority=-999):
@@ -57,44 +82,62 @@ STAT_SUPPORTS = (
 
 @pytest.mark.parametrize('mimic', (False, True))
 @pytest.mark.parametrize('evil_eye', (False, True))
-@pytest.mark.parametrize('pea_golden', (False, True))
+@pytest.mark.parametrize('holder', HOLDERS, ids=HOLDER_IDS)
 @pytest.mark.parametrize('support_golden', (False, True))
 @pytest.mark.parametrize('support_id, attack, health', STAT_SUPPORTS)
-def test_empress_pea_gets_a_supports_stats_twice_golden_three_times(
-        support_id, attack, health, support_golden, pea_golden, evil_eye, mimic):
+def test_a_supports_stats_are_given_once_per_application(
+        support_id, attack, health, support_golden, holder, evil_eye, mimic):
     player = make_player(
-        characters=[make_character(id='SPK_CHARACTER_PRINCESSPEA', position=2, attack=10, health=10,
-                                   golden=pea_golden)],
+        characters=[holder_character(holder, position=2, attack=10, health=10)],
         treasures=[EVIL_EYE if evil_eye else '', MIMIC if mimic else ''],
     )
     arrive_at_start(player, (support_id, 6, support_golden))
     fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=0)
 
-    given = (2 if support_golden else 1) * support_itr(evil_eye, mimic) * (3 if pea_golden else 2)
+    given = (2 if support_golden else 1) * applications(holder, evil_eye, mimic)
     assert stats(player.characters[2]) == (10 + attack * given, 10 + health * given)
 
 
-def slay_triggers(riverwish_golden, baba, evil_eye, mimic, pea_golden):
+@pytest.mark.parametrize('mimic', (False, True))
+@pytest.mark.parametrize('evil_eye', (False, True))
+@pytest.mark.parametrize('holder', HOLDERS, ids=HOLDER_IDS)
+def test_a_character_loses_every_application_when_its_supporter_leaves(holder, evil_eye, mimic):
+    """A board as the log shows it (raw: the support's stats are in the stats listed). When the supporter dies, each
+    character it supported loses what it was given: a golden Baba Yaga's +6 Attack once per application (Player.log
+    2026-12-11 fight 16: Lancelot lost 12, the regular Pea beside it 18, with Evil Eye)."""
+    player = make_player(
+        raw=True,
+        characters=[holder_character(holder, position=3, attack=80, health=50),
+                    make_character(position=2, attack=80, health=50),
+                    make_character(id='SBB_CHARACTER_BABAYAGA', position=6, attack=6, health=12, golden=True)],
+        treasures=[EVIL_EYE if evil_eye else '', MIMIC if mimic else ''],
+    )
+    leave_at_start(player, 6)
+    fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=0)
+
+    assert stats(player.characters[3]) == (80 - 6 * applications(holder, evil_eye, mimic), 50)
+    assert stats(player.characters[2]) == (80 - 6 * applications(None, evil_eye, mimic), 50)
+
+
+def slay_triggers(riverwish_golden, baba, holder, evil_eye, mimic):
     """
-    Riverwish's Slay reaches the supported character `copies` times (Evil Eye, Pea). Each time it slays, every
-    Baba Yaga copy it was given triggers its Slay again (once more for Baba, twice for golden Baba).
+    How many times a slay by the supported character plays Riverwish's Slay. Riverwish's Slay is a granted ability:
+    the character gets one copy of it per application. Each copy plays once, plus the extra triggers Baba Yaga gives
+    (one per application of hers, two for golden Baba).
     """
-    copies = support_itr(evil_eye, mimic) * ((3 if pea_golden else 2) if pea_golden is not None else 1)
-    baba_copies = copies
-    extra = 0 if baba is None else (2 if baba else 1) * baba_copies
-    return copies * (1 + extra)
+    copies = applications(holder, evil_eye, mimic)
+    baba_extra = 0 if baba is None else (2 if baba else 1) * applications(holder, evil_eye, mimic)
+    return copies * (1 + baba_extra)
 
 
 @pytest.mark.parametrize('mimic', (False, True))
 @pytest.mark.parametrize('evil_eye', (False, True))
 @pytest.mark.parametrize('baba', (None, False, True), ids=('no_baba', 'baba', 'golden_baba'))
-@pytest.mark.parametrize('holder', (None, False, True), ids=('plain', 'pea', 'golden_pea'))
+@pytest.mark.parametrize('holder', HOLDERS, ids=HOLDER_IDS)
 @pytest.mark.parametrize('riverwish_golden', (False, True))
-def test_a_slay_given_by_a_support_is_given_as_many_times_as_the_holder_gets_support_bonuses(
-        riverwish_golden, holder, baba, evil_eye, mimic):
-    holder_id = 'SBB_CHARACTER_BLACKCAT' if holder is None else 'SPK_CHARACTER_PRINCESSPEA'
+def test_a_slay_given_by_a_support_is_given_once_per_application(riverwish_golden, holder, baba, evil_eye, mimic):
     player = make_player(
-        characters=[make_character(id=holder_id, position=2, attack=10, health=10, golden=bool(holder))],
+        characters=[holder_character(holder, position=2, attack=10, health=10)],
         treasures=[BEANS, EVIL_EYE if evil_eye else '', MIMIC if mimic else ''],
     )
     arrivals = [('SBB_CHARACTER_RIVERWISHMERMAID', 5, riverwish_golden)]
@@ -104,9 +147,23 @@ def test_a_slay_given_by_a_support_is_given_as_many_times_as_the_holder_gets_sup
     enemy = make_player(characters=[make_character(attack=0, health=1)])
     fight(player, enemy, limit=1)
 
-    triggers = slay_triggers(riverwish_golden, baba, evil_eye, mimic, holder)
+    triggers = slay_triggers(riverwish_golden, baba, holder, evil_eye, mimic)
     # (the health: Baba Yaga's own support bonus is Attack; Pea's Last Breath doesn't come into it)
     assert player.characters[2].health == 10 + triggers * (2 if riverwish_golden else 1)
+
+
+def test_golden_pea_with_evil_eye_golden_riverwish_and_golden_baba_gains_72_on_a_slay():
+    """Hatball Fork's worked example: each Support applies four times (1 + Evil Eye's 1 + golden Pea's 2), so four
+    copies of "Slay: +2/+2", each triggering nine times (1 + 2 for each of Baba Yaga's four applications): +72/+72.
+    Golden Baba's +6 Attack applies four times too."""
+    player = make_player(
+        characters=[make_character(id='SPK_CHARACTER_PRINCESSPEA', position=2, attack=10, health=10, golden=True)],
+        treasures=[BEANS, EVIL_EYE],
+    )
+    arrive_at_start(player, ('SBB_CHARACTER_RIVERWISHMERMAID', 5, True), ('SBB_CHARACTER_BABAYAGA', 6, True))
+    fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=1)
+
+    assert stats(player.characters[2]) == (10 + 4 * 6 + 72, 10 + 72)
 
 
 def test_empress_pea_with_riverwish_and_golden_baba_slays_ten_times():
@@ -163,7 +220,7 @@ def test_heartwood_elder_supports_the_treants_in_front_of_it_permanently(golden,
     )
     fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=0)
 
-    gain = (4 if golden else 2) * (2 if evil_eye else 1) * ((2 if pea else 1))
+    gain = (4 if golden else 2) * applications(False if pea else None, evil_eye, False)
     assert stats(player.characters[1]) == (1 + gain, 1 + gain)
     assert stats(player.characters[2]) == (1, 1)
 
@@ -209,6 +266,25 @@ def test_a_siren_copy_keeps_what_heartwood_gave_for_good():
 
     copy = next(char for char in player.valid_characters() if char.id == 'SBB_CHARACTER_BLACKCAT')
     assert stats(copy) == (3, 3)
+
+
+@pytest.mark.parametrize('evil_eye', (False, True))
+@pytest.mark.parametrize('holder', HOLDERS, ids=HOLDER_IDS)
+def test_a_siren_copy_leaves_every_application_of_a_support_behind(holder, evil_eye):
+    """What a Support lent is not the character's own, however many times it applied (Character.own_stats)."""
+    player = make_player(characters=[make_character(id='SBB_CHARACTER_LOBO', attack=50, health=50)],
+                         spells=['SBB_SPELL_HERMESMAGICBEANS'])
+    given = 6 * applications(holder, evil_eye, False)  # (a golden Mad Mim's +6 Attack)
+    enemy = make_player(
+        raw=True,
+        characters=[holder_character(holder, position=1, attack=10 + given, health=10),
+                    make_character(id='SBB_CHARACTER_MADMADAMMIM', position=5, attack=6, health=6, golden=True)],
+        treasures=[EVIL_EYE if evil_eye else ''],
+    )
+    fight(player, enemy, limit=1)
+
+    copy = next(char for char in player.valid_characters() if char.id != 'SBB_CHARACTER_LOBO')
+    assert stats(copy) == (10, 10)
 
 
 SLAY_CHARACTERS = character_registry.filter(_lambda=lambda char: char.slay is True)

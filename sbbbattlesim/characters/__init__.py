@@ -127,10 +127,9 @@ class Character(EventManager):
         """
         return 0, 0
 
-    # How many times over this character gets what a Support gives it (Empress Pea: 2, golden 3). A Support's stats
-    # are multiplied by this (Pea's own OnBuff reaction) and so are the copies of the ability it grants (Riverwish's
-    # Slay, Baba Yaga's extra triggers). What the granted ability does later is not a support bonus.
-    support_multiplier = 1
+    # How many extra times a Support applies to this character, on top of its player's (Empress Pea: 1, golden 2).
+    # They add up: see `Support.applications`.
+    extra_support_applications = 0
 
     def own_stats(self):
         """
@@ -162,8 +161,8 @@ class Character(EventManager):
                 if isinstance(action, (Aura, Support)) and not getattr(action, 'permanent', False)
                 and self in action._char_buffer]
         own_attack, own_health = self.own_aura_stats()
-        attack = self._base_attack - sum(action.attack for action in lent) - own_attack
-        health = self._base_health - sum(action.health for action in lent) - own_health
+        attack = self._base_attack - sum(action.stats_on(self)[0] for action in lent) - own_attack
+        health = self._base_health - sum(action.stats_on(self)[1] for action in lent) - own_health
         tribes = set(self.tribes)
         for action in reversed(lent):
             added, removed = action._tribe_changes.get(self, ((), ()))

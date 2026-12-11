@@ -290,22 +290,10 @@ class Player(EventManager):
         return 'SBB_TREASURE_BANNEROFCOMMAND' in [treasure.id for treasure in self.treasures]
 
     @property
-    def has_mimic(self) -> bool:
-        return any(treasure.is_mimic for treasure in self.treasures)
-
-    @property
-    def support_itr(self):
-        treasure_ids = [treasure.id for treasure in self.treasures]
-        evileye = 'SBB_TREASURE_HELMOFCOMMAND' in treasure_ids
-        mimic = self.has_mimic
-
-        support_itr = 1
-        if evileye:
-            support_itr = 2
-            if mimic:
-                support_itr = 3
-
-        return support_itr
+    def extra_support_applications(self) -> int:
+        """How many extra times each of this player's Supports applies, from its treasures (Evil Eye: 1, 2 with a
+        Mimic). A character can add its own (Empress Pea): `Support.applications`."""
+        return sum(treasure.extra_support_applications() for treasure in self.treasures)
 
     def add_aura(self, *auras: Aura, **kwargs):
         auras = sorted(set(auras), key=lambda aura: (aura.priority, -aura.seq), reverse=True)
