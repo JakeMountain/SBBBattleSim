@@ -9,10 +9,10 @@ logger = logging.getLogger(__name__)
 
 
 class EchoWoodBuff(OnBuff):
-    def handle(self, stack, attack, health, reason=None, on_init=False, *args, **kwargs):
+    def handle(self, stack, attack, health, reason=None, on_init=False, takes_back=False, *args, **kwargs):
         if not on_init and not self.manager.dead and reason != ActionReason.ECHOWOOD_BUFF:
             gold_multiplier = 2 if self.source.golden else 1
-            attack_gained, health_gained = self.gains(attack, health)
+            attack_gained, health_gained = self.gains(attack, health, takes_back)
             attack_change = gold_multiplier * attack_gained
             health_change = gold_multiplier * health_gained
 

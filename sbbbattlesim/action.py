@@ -219,6 +219,14 @@ class Action:
         self._tribe_changes = {}  # char -> (tribes this added, tribes this took away)
         self.priority = priority
         self.multiplier = multiplier
+        # Lent by the board: taken off when the character comes onto a board again (`Player.spawn`: a Phoenix
+        # Feather return, a Reduplicator copy), which lends it again what it lends. Auras and Supports are; a
+        # permanent Support isn't. This is not the game's "this brawl": within a brawl a "this brawl" bonus is kept
+        # like a permanent one, through a return too (a Nian with Good Boy's this-brawl bonus died 36/25 and Phoenix
+        # Feather brought it back 36/25; a Hercules kept Jack's Jumping Beans' and Good Boy's the same way: a shared
+        # game's log, rounds 12 and 13), and copies keep it (Hatball: Southern Siren's copy keeps this-brawl bonuses).
+        # The two differ only once the brawl is over (Kidnap's copy, the shop), which the simulator doesn't play, so
+        # "this brawl" effects use temp=False.
         self.temp = temp
         # This action takes back a bonus given earlier (see `_lose_max_health`), as opposed to being a debuff.
         self.takes_back = takes_back

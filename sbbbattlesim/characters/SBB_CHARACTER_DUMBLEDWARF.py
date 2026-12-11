@@ -9,12 +9,16 @@ logger = logging.getLogger(__name__)
 
 
 class DoublyOnBuff(OnBuff):
-    # Doubles the whole change, losses too (not OnBuff.gains), and that is what takes the doubled stats back when an aura
-    # or support it was doubling ends (`takes_back`: current health is kept like for any ended bonus, Player.log
-    # 2026-12-09 fight 23). Hypothesis: the game doubles a debuff as well ("Double bonuses" is the same wording as Burn
-    # Beard's, which ignores debuffs); no log has Dubly under a debuff.
+    """
+    "Double bonuses to my Attack and Health" (golden Triply: triple). What a bonus is: `OnBuff.bonuses`. Every bonus
+    is multiplied, whatever its duration, and when it ends the multiplied share goes with it (`takes_back`: current
+    health is kept like for any ended bonus, Player.log 2026-12-09 fight 23). A debuff is not multiplied.
+    """
     def handle(self, reason, stack, attack, health, takes_back=False, *args, **kwargs):
         if reason in [ActionReason.DOUBLEY_BUFF, ActionReason.SINGINGSWORD_BUFF]:
+            return
+        attack, health = self.bonuses(attack, health, takes_back)
+        if not (attack or health):
             return
         golden_multiplier = 2 if self.source.golden else 1
         Buff(reason=ActionReason.DOUBLEY_BUFF, source=self.source, targets=[self.source],
