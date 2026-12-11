@@ -34,6 +34,7 @@ def from_state(state: dict):
         level = 0
         hand = []
         mirhi_counter = 0
+        knocked_out = False
 
         for data in player_data:
             if data.zone == 'Char':
@@ -55,6 +56,9 @@ def from_state(state: dict):
                 hero = data.content_id
                 mirhi_counter = data.counter
                 level = int(data.level) if hasattr(data, "level") else 0
+                # the hero's health is the player's: 0 or less, and this board is a knocked-out player's ghost
+                health = str(getattr(data, 'cardhealth', '')).strip()
+                knocked_out = health.lstrip('-').isdigit() and int(health) <= 0
             elif data.zone == 'Spell':
                 spells.append(data.content_id)
             elif data.zone == 'Hand':
@@ -82,6 +86,8 @@ def from_state(state: dict):
         }
         if hero == "SBB_HERO_KINGLION":
             sim_data[player]['mihri_buff'] = int(mirhi_counter)
+        if knocked_out:
+            sim_data[player]['knocked_out'] = True
 
     assert isinstance(sim_data, dict)
 

@@ -23,8 +23,13 @@ does the same but starts a new pool on every call.
                                "tribes": ["evil", "monster"], "quest_counter": 0}],
                "treasures": ["SBB_TREASURE_..."], "spells": ["SBB_SPELL_..."],  # spells: cast this turn
                "hand": [<characters, as above>],
-               "mihri_buff": 0}}                                      # Mihri, King Lion only
+               "mihri_buff": 0,                                       # Mihri, King Lion only
+               "knocked_out": False}}                                 # optional: a knocked-out player's ghost
 ```
+
+`knocked_out: True` says the player is already out of the game and this board is its ghost: it fights with its
+board and treasures but without its hero's ability (Celestial Tiger's doubling, Mihri's aura, Sad Dracula's
+"attack first"). The tracker sets it when the hero's health is 0 or less at the start of the fight.
 
 Ids are always `SBB_` card ids. Stats are the ones shown when the fight starts, so everything done in the shop is
 already in them. The tracker builds this in `sbbtracker/sim_input.py`. `sbbbattlesim.from_state`, which builds it

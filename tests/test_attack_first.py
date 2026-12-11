@@ -12,6 +12,9 @@ COLLECTOR_SANDALS = dict(hero='SBB_HERO_THECOLLECTOR', treasures=["SBB_TREASURE_
 BOTH_SANDALS = dict(hero='SBB_HERO_THECOLLECTOR',
                     treasures=["SBB_TREASURE_HERMES'BOOTS", 'SBB_TREASURE_TREASURECHEST'])  # tripled
 NOTHING = {}
+# A knocked-out player's ghost has no hero ability (TO-036): no Dracula, no Celestial Tiger doubling.
+GHOST_DRACULA = dict(DRACULA, knocked_out=True)
+GHOST_COLLECTOR_SANDALS = dict(COLLECTOR_SANDALS, knocked_out=True)  # 1, like plain Sandals
 
 
 def first_attacker(player_kwargs, enemy_kwargs):
@@ -28,6 +31,8 @@ def first_attacker(player_kwargs, enemy_kwargs):
     (COLLECTOR_SANDALS, DRACULA),
     (BOTH_SANDALS, MIMIC_SANDALS),  # 3 against 2
     (BOTH_SANDALS, dict(BEANS, **DRACULA)),  # 3 against 2
+    (BEANS, GHOST_DRACULA),
+    (MIMIC_SANDALS, GHOST_COLLECTOR_SANDALS),  # 2 against 1
 ))
 @pytest.mark.parametrize('seat', ('player', 'enemy'))
 def test_the_player_with_more_attack_first_effects_attacks_first(stronger, weaker, seat):
@@ -44,6 +49,8 @@ def test_the_player_with_more_attack_first_effects_attacks_first(stronger, weake
     (DRACULA, BEANS),
     (MIMIC_SANDALS, dict(BEANS, **DRACULA)),
     (NOTHING, NOTHING),
+    (SANDALS, GHOST_COLLECTOR_SANDALS),
+    (NOTHING, GHOST_DRACULA),
 ))
 def test_equal_attack_first_effects_are_decided_randomly(one, other):
     assert {first_attacker(one, other) for _ in range(40)} == {'player', 'enemy'}
