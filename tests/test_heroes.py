@@ -150,7 +150,7 @@ def test_fate(on):
     assert generic.health == (5 if on else 1)
 
 
-def test_gepetto():
+def test_geppetto():
     player = make_player(
         raw=True,
         characters=[
