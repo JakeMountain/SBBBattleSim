@@ -9,7 +9,7 @@ from sbbbattlesim.utils import Tribe
 class HeartWoodOnStart(OnStart):
     """
     "Treant Support: At the start of each brawl, +2/+2 permanently." A Support like any other (Evil Eye, Empress Pea
-    and Gandalf act on it, Horn of Olympus makes the back row support the front row, and it does nothing from the front
+    and Pup the Magic Dragon act on it, Horn of Olympus makes the back row support the front row, and it does nothing from the front
     row), except that it gives its stats once, as the brawl starts, and they stay when it leaves.
     """
     def handle(self, stack, *args, **kwargs):
