@@ -444,6 +444,12 @@ class Player(EventManager):
 
         self.reevaluate_auras()
         character.left_board = False  # (a Phoenix Feather brings back the same character)
+        # Arriving isn't dying. Taking a returning character's temporary effects off on its way in can take its Health
+        # to 0 for a moment, and that marked it dead (Action._clear) even though its side's auras, applied just above,
+        # give the Health back: a Phoenix-returned Echowood whose only Health was Moonsong Horn's +1 stood on the board
+        # "dead" and was swept off at the next resolve (shared log 0e4ee183 sd88f fight 14: the game kept it at 141/1).
+        if character.health > 0:
+            character.dead = False
         character('OnSpawn')
 
         return character
