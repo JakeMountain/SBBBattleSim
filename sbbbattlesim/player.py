@@ -422,7 +422,11 @@ class Player(EventManager):
             support_positions = utils.get_behind_targets(position)
         support_units = self.valid_characters(_lambda=lambda char: (char.position in support_positions and char.support))
         support_buffs = set([char.support for char in support_units])
-        for buff in sorted(self.auras | support_buffs, key=lambda b: (b.priority, -b.seq), reverse=True):
+        # (What the character is comes first: the auras that change tribes (Beauty, Crown of Atlas, The World Tree),
+        # so that a support or aura for a tribe sees what it now is, as at the setup, where every aura comes before
+        # the supports. A Neutral character arriving under Beauty is Good and Evil for the Good Witch's support.)
+        for buff in sorted(self.auras | support_buffs, key=lambda b: (b.tribe_shift is not None, b.priority, -b.seq),
+                           reverse=True):
             buff.execute(character)
 
         # Apply new support buffs
