@@ -14,9 +14,9 @@ class SpellType(Spell):
         Buff(reason=ActionReason.BEAUTYS_INFLUENCE, source=self, targets=[target],
              health=4, attack=0, temp=False, *args, **kwargs).resolve()
 
-        target.tribes.remove(Tribe.EVIL)
-        target.tribes.add(Tribe.GOOD)
+        # (what the character is by itself: its side's tribe auras stay on top, so under Beauty it is still Evil)
+        target.change_own_tribes(add=[Tribe.GOOD], remove=[Tribe.EVIL])
 
     @classmethod
     def filter(cls, char):
-        return Tribe.EVIL in char.tribes
+        return Tribe.EVIL in char.tribes  # (under Beauty every character is Evil, so any of them)
