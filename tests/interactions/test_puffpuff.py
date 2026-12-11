@@ -5,6 +5,10 @@ from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.events import OnDamagedAndSurvived
 from tests import make_character, make_player
 
+# What a fight's input says of a Puff Puff (the log's tribes). The Puff Puffs' "everywhere" bonus isn't on the board:
+# it is the player's, an input (Player.everywhere_stats), here what the Puff Puffs' stats above their card's show.
+PUFF = ['good', 'puff']
+
 
 @pytest.mark.parametrize('r', range(5))
 @pytest.mark.parametrize('raw', (True, False))
@@ -12,7 +16,7 @@ def test_puffpuff_spawn(r, raw):
     player = make_player(
         raw=raw,
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=7, health=7),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=7, health=7),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE'
@@ -36,7 +40,7 @@ def test_puffpuff_spawn_high_health(r, raw):
     player = make_player(
         raw=raw,
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=7, health=70000),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=7, health=70000),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE'
@@ -60,7 +64,7 @@ def test_puffpuff_spawn_high_attack(r, raw):
     player = make_player(
         raw=raw,
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=70000, health=7),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=70000, health=7),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE'
@@ -83,10 +87,11 @@ def test_puffpuff_spawn_high_attack(r, raw):
 def test_puffpuff_spawn_with_large(r, raw):
     player = make_player(
         raw=raw,
+        everywhere={'puff': [43, 43]},
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=50, health=50),
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=5, attack=50, health=50),
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=6, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=5, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=6, attack=50, health=50),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE'
@@ -110,9 +115,10 @@ def test_puffpuff_spawn_with_large(r, raw):
 def test_puffpuff_spawn_with_large_golden(r, raw):
     player = make_player(
         raw=raw,
+        everywhere={'puff': [18, 18]},
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=1000, health=1000),
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=5, attack=50, health=50, golden=True),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=1000, health=1000),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=5, attack=50, health=50, golden=True),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE'
@@ -135,10 +141,11 @@ def test_puffpuff_spawn_with_large_golden(r, raw):
 def test_puffpuff_spawn_with_large_and_echowood(r, raw):
     player = make_player(
         raw=raw,
+        everywhere={'puff': [43, 43]},
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=1, attack=50, health=50),
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=5, attack=50, health=50),
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=6, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=1, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=5, attack=50, health=50),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=6, attack=50, health=50),
             make_character(id="SBB_CHARACTER_ECHOWOODSHAMBLER", position=7, attack=1, health=1),
         ],
         treasures=[
@@ -156,7 +163,10 @@ def test_puffpuff_spawn_with_large_and_echowood(r, raw):
 
     assert (player.characters[1].attack, player.characters[1].health) == (45, 45)
     assert (player.characters[5].attack, player.characters[5].health) == (51, 51)
-    assert (player.characters[7].attack, player.characters[7].health) == (47, 47)
+    # Echowood shares the +1/+1 the Last Breath gives each Puff Puff (slots 5 and 6, and the copy in slot 1), and
+    # nothing of the copy's bonus: it is the copy's own stats, not a gain (an Echowood gained only Boom Hilda's support on a Mirror Mirror
+    # copy of a Monster, not its everywhere bonus: Player.log 2026-12-10 round 16)
+    assert (player.characters[7].attack, player.characters[7].health) == (4, 4)
 
 
 @pytest.mark.parametrize('r', range(5))
@@ -165,8 +175,9 @@ def test_puffpuff_spawn_with_large_and_echowood(r, raw):
 def test_puff_spawn(golden, r, raw):
     player = make_player(
         raw=raw,
+        everywhere={'puff': [10, 10]},
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", position=7, attack=17, health=17),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", tribes=PUFF, position=7, attack=17, health=17),
             make_character(id="SBB_CHARACTER_ECHOWOODSHAMBLER", position=1, attack=1, health=1),
         ]
     )
@@ -189,5 +200,8 @@ def test_puff_spawn(golden, r, raw):
     fight(player, enemy, limit=2)
 
 
-    assert (player.characters[6].attack, player.characters[6].health) == (34, 34) if golden else (17, 17), (player.characters[6].attack, player.characters[6].health)
-    assert (player.characters[1].attack, player.characters[1].health) == (21, 21) if golden else (11, 11), (player.characters[1].attack, player.characters[1].health)
+    # the card's stats (golden doubled) and the bonus, which a golden card gets once, as the Last Breath gives it
+    # (hypothesis); not a gain, so Echowood doesn't share it
+    expected = (24, 24) if golden else (17, 17)
+    assert (player.characters[6].attack, player.characters[6].health) == expected
+    assert (player.characters[1].attack, player.characters[1].health) == (1, 1)

@@ -53,7 +53,7 @@ class Setup(IntEnum):
 class StartOfBrawl(IntEnum):
     """OnStart: the start-of-brawl effects, in the order they play (the first one is the highest)."""
 
-    # Puff Puff and the Storm King write down the stats they had when the fight began, before anything buffs them: no
+    # The Storm King writes down the stats he had when the fight began, before anything buffs him: no
     # visible effect, so no log can show where it falls. It has to come first.
     SNAPSHOT = 9000
 
@@ -99,7 +99,7 @@ class StartOfBrawl(IntEnum):
 DOCUMENTED = {
     Setup.SABER: ('hypothesis', "Dracula's Saber"),
     Setup.BOARD_COUNT: ('hypothesis', "Eye of Ares, Monkey's Paw, Fallen Angel"),
-    StartOfBrawl.SNAPSHOT: ('hypothesis', 'Puff Puff, Baby Puff Puff, The Great and Powerful (Storm King)'),
+    StartOfBrawl.SNAPSHOT: ('hypothesis', 'The Great and Powerful (Storm King)'),
     StartOfBrawl.IVORY_OWL: ('likely', 'Ivory Owl'),
     StartOfBrawl.HEARTWOOD_ELDER: ('hypothesis', 'Heartwood Elder'),
     StartOfBrawl.LORDY: ('likely', 'Lordy'),
