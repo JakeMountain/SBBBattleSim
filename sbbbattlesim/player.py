@@ -36,6 +36,7 @@ class Player(EventManager):
             raw=False,
             forked_spells: (typing.List[str], None) = None,
             spells_cast: (int, None) = None,
+            knocked_out: bool = False,
             *args,
             **kwargs
     ):
@@ -69,7 +70,14 @@ class Player(EventManager):
         self._puff_puff_counter = kwargs.get('puff_puff_counter', None)
 
         # Base Setup
-        self.hero = hero_registry[hero](player=self, *args, **kwargs)
+        # A player knocked out of the game still fights, as a ghost: its last board and treasures, but not its hero's
+        # ability (TO-037). `knocked_out` says so; the tracker knows it from the hero's health at the fight's start.
+        self.knocked_out = bool(knocked_out)
+        self.hero_id = hero
+        if self.knocked_out:
+            self.hero = hero_registry[None](player=self)  # (the plain Hero: no ability, aura or treasure doubling)
+        else:
+            self.hero = hero_registry[hero](player=self, *args, **kwargs)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
 
@@ -184,6 +192,7 @@ class Player(EventManager):
         return f'{self.id} {", ".join([char.pretty_print() if char else "_" for char in self.characters.values()])}'
 
     def replace_hero(self, hero_id: str, *args, **kwargs):
+        self.hero_id = hero_id
         self.hero = hero_registry[hero_id](player=self, *args, **kwargs)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'{self.id} registering hero {self.hero.pretty_print()} {self.hero.id}')
@@ -253,7 +262,8 @@ class Player(EventManager):
                 return
 
             treasure = treasure_registry[treasure_id]
-            # Mimic: +1 for every treasure of the player. Collector: +1 for its low-level treasures. They add up.
+            # Mimic: +1 for every treasure of the player. Celestial Tiger: +1 for its level 2 and 3 treasures (a ghost's
+            # hero has no ability, so none there). They add up.
             mimic = any(treasure_registry[other_id].is_mimic for other_id in treasure_ids)
             collector = 0 < treasure._level <= self.hero.doubles_treasures_up_to_level
             multiplier = int(mimic) + int(collector)
@@ -606,7 +616,7 @@ class Player(EventManager):
             for slot, character in self.__characters.items()
             if character is not None
         ]
-        hero = self.hero.id
+        hero = self.hero_id
         spells = list(self.spells)
         hand = [
             {
@@ -628,4 +638,5 @@ class Player(EventManager):
             'spells': spells,
             'hand': hand,
             'level': self.level,
+            **({'knocked_out': True} if self.knocked_out else {}),
         }
