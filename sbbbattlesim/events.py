@@ -261,20 +261,42 @@ class OnSpellCast(Event):
 class OnBuff(Event):
     '''
     Triggered when something has a stat change: a buff, a debuff, or an aura or support taking its stats back.
-    `attack` and `health` are the change, and negative for a loss.
+    `attack` and `health` are the change, and negative for a loss. `takes_back` (passed when true) marks a change that
+    undoes an earlier one: a bonus ending, which `bonuses` tells apart from a debuff.
     '''
     def handle(self, stack, attack, health, reason=None, *args, **kwargs):
         raise NotImplementedError
 
     @staticmethod
-    def gains(attack, health):
+    def bonuses(attack, health, takes_back=False):
         '''
-        The part of a change that is a gain: (attack, health), each 0 if it was a loss. "Bonuses to my Attack" (Burn
-        Beard) and "copy my bonuses" (Echowood) are about gains only: a debuff is a plain loss, which the game does not
-        mirror (Burn Beard hit by Shrivel's -12/-12 went from 27/63 to 15/51). Dubly's "double bonuses" is not read
-        this way yet: it doubles losses too (see its file).
+        The part of a change that is a bonus, or a bonus ending: (attack, health), each 0 where it is neither.
+
+        What the game calls a bonus, for the cards that react to one ("Double bonuses to my Attack and Health": Dubly;
+        "Bonuses to my Attack also add to my Health": Burn Beard; Echowood's copies):
+        - a gain is a bonus, whatever gives it and however long it lasts: a Support, an aura, "this brawl" (Angry's
+          +2/+2 made a Triply +6/+6) or "permanently";
+        - a bonus ending (a loss that `takes_back` one given earlier: a supporter leaves, an aura's giver dies) takes
+          back what the bonus gave, the doubled share too: a Triply lost 48 = 3 x 16 when Pigomorph took away the Fanny
+          supporting it (Player.log 2026-12-09 fight 32), and a Burn Beard went from 32/50 to 28/46 when the Sporko
+          supporting it died (+4 Attack Support; a shared game's log, round 13);
+        - a debuff is not a bonus (a loss from an effect: Robin Wood's -7, Shrivel's -12/-12, Fog, Poison Apple,
+          Rotten Appletree's "reduce the attacker's Health to 1"), and neither is a debuff ending. Burn Beard hit by
+          Shrivel went from 27/63 to 15/51; a Dubly 62/62 attacking a Rotten Appletree was 62/1, not dead (Player.log
+          2026-12-09 fight 28; the game deals that as damage). Hatball's ruling: "Dubly doesn't double debuffs, such as
+          the -7 Attack from an enemy Robin Wood"; no log has a stat debuff on Dubly or Triply yet.
         '''
-        return max(attack, 0), max(health, 0)
+        def bonus(change):
+            return change if (change > 0) != takes_back else 0
+        return bonus(attack), bonus(health)
+
+    @classmethod
+    def gains(cls, attack, health, takes_back=False):
+        '''
+        The part of a change that is a bonus gained (`bonuses`, without the bonuses ending): what a card that copies
+        bonuses and never gives them back takes (Echowood).
+        '''
+        return tuple(max(change, 0) for change in cls.bonuses(attack, health, takes_back))
 
 
 class OnSupport(Event):
