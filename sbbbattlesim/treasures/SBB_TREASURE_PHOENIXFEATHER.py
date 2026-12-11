@@ -14,24 +14,30 @@ class PhoenixFeatherOnDeath(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):
-        if not self.source.triggered and self.manager in self.manager.player.graveyard:
+        if self.source.triggered:
+            return
 
-            all_characters = self.manager.player.valid_characters() + [self.manager]
-            max_attack = max(all_characters, key=lambda x: x.attack).attack
-            if self.manager.attack >= max_attack:
-                self.source.claim_once()
-                
-                self.manager._damage = 0
-                self.manager.dead = False
-                self.manager.has_attacked = False
-                self.manager.player.graveyard.remove(self.manager)
-                self.manager.player.summon(self.manager.position, [self.manager], returned=True)
+        # "The first time your highest Attack character dies": what counts is the Attack at the moment it dies, and
+        # that death uses the Feather up whether or not the character can come back. Humpty Dumpty ("can't be put
+        # back together") takes itself out of the graveyard first, so nothing is summoned, and a later death of the
+        # new highest-Attack character isn't returned either (Hatball Fork's ruling; no log shows it yet).
+        all_characters = self.manager.player.valid_characters() + [self.manager]
+        max_attack = max(all_characters, key=lambda x: x.attack).attack
+        if self.manager.attack < max_attack:
+            return
+        self.source.claim_once()
+        if self.manager not in self.manager.player.graveyard:
+            return
 
-                for _ in range(self.source.times() - 1):  # the extra copies Mimic/Collector give
-                    new_char = self.manager.copy()
-                    self.manager.player.summon(self.manager.position, [new_char], returned=True)
+        self.manager._damage = 0
+        self.manager.dead = False
+        self.manager.has_attacked = False
+        self.manager.player.graveyard.remove(self.manager)
+        self.manager.player.summon(self.manager.position, [self.manager], returned=True)
 
-
+        for _ in range(self.source.times() - 1):  # the extra copies Mimic/Collector give
+            new_char = self.manager.copy()
+            self.manager.player.summon(self.manager.position, [new_char], returned=True)
 
 
 class TreasureType(Treasure):

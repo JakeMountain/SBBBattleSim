@@ -44,7 +44,8 @@ class OncePerBrawl:
     brawl": Mordred, Charon, Coin of Charon; Muerte's first Last Breath; the Reduplicator's first summon; the Phoenix
     Feather). `claim_once()` is True the first time it's called and False after, so call it when the effect really
     happens: a trigger that found nothing to do (a character too low a level for Charon, a full board for the
-    Reduplicator) leaves it for the next one, while Mordred's first death uses it up even with an empty hand.
+    Reduplicator) leaves it for the next one, while Mordred's first death uses it up even with an empty hand, and so
+    does the Feather's first highest-Attack death when that character can't come back (Humpty Dumpty).
     """
     triggered = False
 

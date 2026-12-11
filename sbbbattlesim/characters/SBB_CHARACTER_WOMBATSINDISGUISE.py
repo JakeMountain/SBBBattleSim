@@ -9,9 +9,13 @@ class WombatsInDisguiseOnDeath(OnDeath):
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
+        # "Summon a random character": never a Quest character or another Wombats (Hatball Fork's ruling; 0 Quest
+        # characters in 36 logged Wombats summons, where ~2.3 were expected otherwise). Not every random summon
+        # leaves Quest characters out: The Great Pumpkin has summoned Princess Wight, so this is Wombats' own pool.
         level = self.manager.player.level
         valid_summons = character_registry.pool(
-            ('WOMBATSINDISGUISE', level), lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE")
+            ('WOMBATSINDISGUISE', level),
+            lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE" and not char.quest)
 
         def buff(summon):  # (only once there is room for it)
             attack_buff = self.source.attack * (2 if self.source.golden else 1)

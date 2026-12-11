@@ -111,3 +111,36 @@ def test_bearstain_wombat_phoenix(repeat):
     assert char5 is not None
 
 
+
+
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('level', (2, 3, 4, 5, 6, 7))
+def test_wombats_never_summons_a_quest_character_or_another_wombats(golden, level, monkeypatch):
+    """
+    "Summon a random character" (golden: "a random Upgraded character"): any character of your level or lower except
+    Quest characters and Wombats itself (Hatball Fork; no Quest character in 36 logged Wombats summons). Checks what
+    the summon can pick from, so that no draw is left to chance.
+    """
+    from sbbbattlesim.characters import registry as character_registry
+    from sbbbattlesim.player import Player
+
+    pools = []
+    summon_random = Player.summon_random
+
+    def recording(self, pos, pool, *args, **kwargs):
+        pools.append(pool)
+        return summon_random(self, pos, pool, *args, **kwargs)
+
+    monkeypatch.setattr(Player, 'summon_random', recording)
+    player = make_player(level=level, raw=True, characters=[
+        make_character(id='SBB_CHARACTER_WOMBATSINDISGUISE', attack=2, health=3, position=1, golden=golden),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=5)])
+    fight(player, enemy, limit=1)
+
+    assert len(pools) == 1
+    pool = {char.id for char in pools[0]}
+    every_character_up_to_level = {char.id for char in character_registry.filter(lambda char: char._level <= level)}
+    quest = {char.id for char in character_registry.filter(lambda char: char.quest)}
+    assert pool == every_character_up_to_level - quest - {'SBB_CHARACTER_WOMBATSINDISGUISE'}
+    assert len(quest) == 6
