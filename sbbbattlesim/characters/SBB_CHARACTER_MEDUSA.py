@@ -2,7 +2,7 @@ import logging
 
 from sbbbattlesim.characters import Character
 from sbbbattlesim.characters import registry as character_registry
-from sbbbattlesim.events import OnPreAttack
+from sbbbattlesim.events import OnPreStrike
 from sbbbattlesim.utils import Tribe
 
 logger = logging.getLogger(__name__)
@@ -11,7 +11,7 @@ STATUE_ID = 'SBB_CHARACTER_STATUE'
 GOLDEN_STATUE_ID = 'SBB_CHARACTER_GOLDENSTATUE'
 
 
-class MedusaOnPreAttack(OnPreAttack):
+class MedusaOnPreStrike(OnPreStrike):
     def handle(self, defend_position, defend_player, *args, **kwargs):
         defend_character = defend_player.characters[defend_position]
 
@@ -40,4 +40,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.register(MedusaOnPreAttack)
+        self.register(MedusaOnPreStrike)

@@ -36,6 +36,11 @@ class Treasure(EventManager, OncePerBrawl):
         """
         return n * (self.multiplier + 1)
 
+    def extra_support_applications(self) -> int:
+        """How many extra times this treasure makes each of its player's Supports apply (Evil Eye). The player sums
+        these over its treasures; see `Support.applications`."""
+        return 0
+
     def extra_casts(self, spell_id: str) -> int:
         """How many extra times this treasure makes the player cast a spell they start the fight with (Wand of
         Weirding, Forking Rod). The player sums these over its treasures."""

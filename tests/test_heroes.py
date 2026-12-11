@@ -494,49 +494,7 @@ def test_trophy_hunter_attack_aura():
 
 
 
-@pytest.mark.parametrize('on', (True, False))
-def test_beauty(on):
-    player = make_player(
-        raw=True,
-        characters=[
-            make_character(position=1, tribes=['good'] if on else []),
-            make_character(position=2, tribes=['evil'] if on else [])
-        ],
-        hero='SBB_HERO_PRINCESSBELLE',
-        hand=[make_character(id=f'TEST{i}', attack=i) for i in range(4)]
-    )
-
-    enemy = make_player(raw=True,)
-
-    fight(player, enemy)
-
-    t1 = player.characters[1].tribes
-    t2 = player.characters[2].tribes
-    tribe_set = {Tribe.EVIL, Tribe.GOOD}
-    assert t1 == tribe_set if on else t1 == set()
-    assert t2 == tribe_set if on else t2 == set()
-
-
-@pytest.mark.skip #TODO: This interaction is not well understood atm and needs further research
-@pytest.mark.parametrize('treasure', ("SBB_TREASURE_CORRUPTEDHEARTWOOD", "SBB_TREASURE_CROWNOFATLAS"))
-def test_beauty_withtreasure(treasure):
-    player = make_player(
-        raw=True,
-        characters=[
-            make_character(position=1, tribes=[Tribe.ANIMAL]),
-        ],
-        treasures=[
-            treasure
-        ],
-        hero='SBB_HERO_PRINCESSBELLE',
-    )
-
-    enemy = make_player(raw=True)
-
-    fight(player, enemy)
-
-    assert player.characters[1], player.characters
-    assert player.characters[1].tribes == {Tribe.GOOD, Tribe.EVIL, Tribe.ANIMAL}
+# (Beauty's Good and Evil, Neutral characters and Crown of Atlas or Corrupted Heartwood included: test_good_and_evil.py)
 
 
 def test_beauty_spawnedanimal():

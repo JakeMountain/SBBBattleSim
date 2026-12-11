@@ -80,7 +80,6 @@ class ActionReason(enum.Enum):
     CHUPACABRA_SLAY = 153
     JORMUNGANDR_SLAY = 154
     GRIMSOUL_SLAY_TRIGGER = 155
-    PRINCESS_PEA_SELFBUFF = 156
     PRINCESS_PEA_BUFF = 157
 
     ANCIENT_SARCOPHAGUS = 201
@@ -219,6 +218,14 @@ class Action:
         self._tribe_changes = {}  # char -> (tribes this added, tribes this took away)
         self.priority = priority
         self.multiplier = multiplier
+        # Lent by the board: taken off when the character comes onto a board again (`Player.spawn`: a Phoenix
+        # Feather return, a Reduplicator copy), which lends it again what it lends. Auras and Supports are; a
+        # permanent Support isn't. This is not the game's "this brawl": within a brawl a "this brawl" bonus is kept
+        # like a permanent one, through a return too (a Nian with Good Boy's this-brawl bonus died 36/25 and Phoenix
+        # Feather brought it back 36/25; a Hercules kept Jack's Jumping Beans' and Good Boy's the same way: a shared
+        # game's log, rounds 12 and 13), and copies keep it (Hatball: Southern Siren's copy keeps this-brawl bonuses).
+        # The two differ only once the brawl is over (Kidnap's copy, the shop), which the simulator doesn't play, so
+        # "this brawl" effects use temp=False.
         self.temp = temp
         # This action takes back a bonus given earlier (see `_lose_max_health`), as opposed to being a debuff.
         self.takes_back = takes_back
@@ -248,20 +255,26 @@ class Action:
     def __repr__(self):
         return f'{self.reason} {self.source.pretty_print()}'
 
+    def stats_on(self, char) -> tuple:
+        '''(attack, health) this action gives `char`: the same for every character it reaches, except a Support's
+        (Support.stats_on).'''
+        return self.attack, self.health
+
     def _apply(self, char, *args, **kwargs):
         '''
         This is the core of any Action class and should not be touched unless you are making changes to ALL effects
         This should never be accessed outside an Action class or subclass
         '''
-        if self.attack != 0 or self.health != 0:
-            char._base_attack += self.attack
-            char._base_health += self.health
-            if self.takes_back and self.health < 0:
-                char._damage -= min(char._damage, -self.health)
+        attack, health = self.stats_on(char)
+        if attack != 0 or health != 0:
+            char._base_attack += attack
+            char._base_health += health
+            if self.takes_back and health < 0:
+                char._damage -= min(char._damage, -health)
 
             # TRIGGER ON BUFF
-            char('OnBuff', reason=self.reason, source=self.source, attack=self.attack * char.attack_multiplier,
-                 health=self.health, *args, **kwargs)
+            char('OnBuff', reason=self.reason, source=self.source, attack=attack * char.attack_multiplier,
+                 health=health, *args, **kwargs)
 
         if self.damage > 0:
             if char.invincible and self.reason != ActionReason.DAMAGE_WHILE_DEFENDING:
@@ -303,12 +316,13 @@ class Action:
         '''
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Clearing char {char.pretty_print()}')
-        if self.health != 0:
+        attack, health = self.stats_on(char)
+        if health != 0:
             if logger.isEnabledFor(logging.DEBUG):
-                logger.debug(f'health to clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
-            self._lose_max_health(char, self.health)
+                logger.debug(f'health to clear: {health} ; damage {char._damage} ; health {char._base_health}')
+            self._lose_max_health(char, health)
             if logger.isEnabledFor(logging.DEBUG):
-                logger.debug(f'health after clear: {self.health} ; damage {char._damage} ; health {char._base_health}')
+                logger.debug(f'health after clear: {health} ; damage {char._damage} ; health {char._base_health}')
 
             if char.health <= 0:
                 char.dead = True
@@ -316,11 +330,11 @@ class Action:
                     logger.debug(f'{char.pretty_print()} marked for death B')
                 self._killed_char_buffer.add(char)
 
-        if self.attack != 0:
-            char._base_attack -= self.attack
+        if attack != 0:
+            char._base_attack -= attack
 
-        char('OnBuff', reason=self.reason, source=self.source, attack=-1*self.attack,
-             health=-1*self.health, takes_back=True)
+        char('OnBuff', reason=self.reason, source=self.source, attack=-1*attack,
+             health=-1*health, takes_back=True)
 
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'finished clearing char {char.pretty_print()}')
@@ -420,15 +434,18 @@ class Action:
         args = (*self.args, *args)
         kwargs = self.kwargs | kwargs
 
+        before = {char: self.stats_on(char) for char in self._char_buffer}
         self.attack += attack
         self.health += health
 
         if attack != 0 or health != 0:
             for char in self._char_buffer:
-                char._base_attack += attack
-                char._base_health += health
-                char('OnBuff', reason=self.reason, source=self.source, attack=attack * char.attack_multiplier,
-                     health=health, *args, **kwargs)
+                (attack_before, health_before), (attack_now, health_now) = before[char], self.stats_on(char)
+                attack_change, health_change = attack_now - attack_before, health_now - health_before
+                char._base_attack += attack_change
+                char._base_health += health_change
+                char('OnBuff', reason=self.reason, source=self.source, attack=attack_change * char.attack_multiplier,
+                     health=health_change, *args, **kwargs)
 
         return self
 
@@ -657,28 +674,51 @@ class Buff(Action):
 
 class Support(Buff):
     """
-    What a Support gives the characters it supports. It is the difference the supporter makes, and it is what Evil Eye
-    and Empress Pea multiply: its stats (Evil Eye doubles them: `multiplier`; Pea's OnBuff reaction adds the rest of
-    hers), and the abilities it grants (`event`, registered `multiplier * Pea's support_multiplier` times, which is
-    why Pea gets Riverwish's Slay twice). What a granted ability does later is not a support bonus.
+    What a Support gives the characters it supports: the difference the supporter makes. One *application* of it is
+    its stats (`attack`, `health`: the card's, plus Pup the Magic Dragon's +2/+1) and one copy of each ability it
+    grants (`event`: Riverwish Mermaid's Slay, Baba Yaga's extra Slay triggers). A Support applies to a character
+    `applications(char)` times, and that one count is used for its stats, its granted abilities and the extra
+    triggers they give. What a granted ability does later (Riverwish's +1/+1 on a slay) is not a support bonus, so
+    nothing multiplies it again.
 
-    A Support lasts while its supporter is on the board, and rolls back when it leaves. `permanent=True` is for the
-    ones that give stats for good ("Treant Support: At the start of each brawl, +2/+2 permanently"): they keep
-    their stats when the supporter leaves, and a copy or transform of the supported character keeps them too.
+    applications = 1 + the player's extras (Evil Eye: 1, 2 with a Mimic) + the character's (Empress Pea: 1, golden 2).
+    The extras add, they don't multiply. Evidence:
+    - Pea alone, 2 applications: Player.log 2026-12-08 fight 15 (2 Riverwish copies x (1 + 2 x 2 golden Baba
+      triggers) = 10 slay triggers).
+    - Regular Pea with Evil Eye, 3: Player.log 2026-12-11 fight 16 (a golden Baba Yaga died: Pea lost 18 Attack, 3 x
+      6, beside a Lancelot that lost 12); shared log s49742a6...-1 fight 12 (3 golden Riverwish copies x (1 + 3 x 2 +
+      3 x 1) triggers = +60/+60 on one kill).
+    - Golden Pea with Evil Eye, 4: the same shared log, fight 14 (a golden Baba died under Pup the Magic Dragon: Pea
+      lost 32/4, 4 x (6+2)/(0+1)) and fight 13 (4 copies x (1 + 4 x 2 + 4 x 2) triggers = +136/+136).
+    - Evil Eye with a Mimic, 3; and Pea, Evil Eye and a Mimic, 1 + Pea's + 2: Hatball Fork ("With Mimic, your
+      Supports apply two extra times"; Pea's ability "works like an Evil Eye that only affects her"). Hypothesis: no
+      log has had a Mimic with Evil Eye.
+
+    A Support lasts while its supporter is on the board, and rolls back when it leaves (taking back what it gave each
+    character). `permanent=True` is for the ones that give stats for good ("Treant Support: At the start of each
+    brawl, +2/+2 permanently"): they keep their stats when the supporter leaves, and a copy or transform of the
+    supported character keeps them too.
     """
     def __init__(self, source=None, attack: int = 0, health: int = 0, permanent: bool = False, *args, **kwargs):
         kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent) | kwargs
-        multiplier = source.player.support_itr
         self.permanent = permanent
 
         if source.player.hero.id == 'SBB_HERO_GANDALF':
             attack += 2
             health += 1
 
-        super().__init__(multiplier=multiplier, source=source, attack=attack, health=health, *args, **kwargs)
+        super().__init__(source=source, attack=attack, health=health, *args, **kwargs)
+
+    def applications(self, char) -> int:
+        """How many times this Support applies to `char` (see the class)."""
+        return 1 + self.source.player.extra_support_applications + char.extra_support_applications
+
+    def stats_on(self, char) -> tuple:
+        applications = self.applications(char)
+        return self.attack * applications, self.health * applications
 
     def _event_count(self, char):
-        return self.multiplier * char.support_multiplier  # (Empress Pea gets a support's ability more than once)
+        return self.applications(char)
 
     def _clear(self, char, *args, **kwargs):
         if not self.permanent:

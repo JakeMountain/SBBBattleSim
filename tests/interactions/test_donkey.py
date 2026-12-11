@@ -74,3 +74,40 @@ def test_donkey_summon_waits_for_deaths():
     fight(player, enemy, limit=0)
 
     assert len(player.valid_characters()) == 6  # 7 - 2 dead + 1 summoned
+
+
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('level', (3, 4, 5, 6))
+def test_donkey_never_summons_a_quest_character(golden, level, monkeypatch):
+    """
+    Trojan Donkey's random summon leaves Quest characters out: none in 63 logged summons, where about 4.4 were expected
+    if they could be drawn. Regular: any character of your level or lower; golden: of your level, not the Donkey.
+    Checks the pool the summon picks from, so no draw is left to chance.
+    """
+    from sbbbattlesim.characters import registry as character_registry
+    from sbbbattlesim.player import Player
+
+    pools = []
+    summon_random = Player.summon_random
+
+    def recording(self, pos, pool, *args, **kwargs):
+        pools.append(pool)
+        return summon_random(self, pos, pool, *args, **kwargs)
+
+    monkeypatch.setattr(Player, 'summon_random', recording)
+    player = make_player(level=level, raw=True, characters=[
+        make_character(id='SBB_CHARACTER_TROJANDONKEY', attack=1, health=3, position=1, golden=golden),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(attack=1, health=1)])
+    fight(player, enemy, limit=1)
+
+    assert len(pools) == 1
+    pool = {char.id for char in pools[0]}
+    if golden:
+        expected = {char.id for char in character_registry.filter(lambda char: char._level == level)}
+        expected -= {'SBB_CHARACTER_TROJANDONKEY'}
+    else:
+        expected = {char.id for char in character_registry.filter(lambda char: char._level <= level)}
+    quest = {char.id for char in character_registry.filter(lambda char: char.quest)}
+    assert pool == expected - quest
+    assert pool & quest == set()

@@ -127,10 +127,9 @@ class Character(EventManager):
         """
         return 0, 0
 
-    # How many times over this character gets what a Support gives it (Empress Pea: 2, golden 3). A Support's stats
-    # are multiplied by this (Pea's own OnBuff reaction) and so are the copies of the ability it grants (Riverwish's
-    # Slay, Baba Yaga's extra triggers). What the granted ability does later is not a support bonus.
-    support_multiplier = 1
+    # How many extra times a Support applies to this character, on top of its player's (Empress Pea: 1, golden 2).
+    # They add up: see `Support.applications`.
+    extra_support_applications = 0
 
     def own_stats(self):
         """
@@ -157,18 +156,45 @@ class Character(EventManager):
         aura that changes no tribe (Military Leader) takes none away. A tribe change that was rolled back is not
         reversed (none of the tribe auras ends mid-fight).
         """
+        lent = self._lent()
+        own_attack, own_health = self.own_aura_stats()
+        attack = self._base_attack - sum(action.stats_on(self)[0] for action in lent) - own_attack
+        health = self._base_health - sum(action.stats_on(self)[1] for action in lent) - own_health
+        return attack, health, self._own_tribes(lent)
+
+    def _lent(self):
+        """The auras and supports on this character now, in the order they were applied."""
         from sbbbattlesim.action import Aura, Support  # (action imports this module's users)
-        lent = [action for action in self._action_history
+        return [action for action in self._action_history
                 if isinstance(action, (Aura, Support)) and not getattr(action, 'permanent', False)
                 and self in action._char_buffer]
-        own_attack, own_health = self.own_aura_stats()
-        attack = self._base_attack - sum(action.attack for action in lent) - own_attack
-        health = self._base_health - sum(action.health for action in lent) - own_health
+
+    def _own_tribes(self, lent):
         tribes = set(self.tribes)
         for action in reversed(lent):
             added, removed = action._tribe_changes.get(self, ((), ()))
             tribes = (tribes - set(added)) | set(removed)
-        return attack, health, tribes
+        return tribes
+
+    def change_own_tribes(self, add=(), remove=()):
+        """
+        A lasting change to what the character is by itself (Beauty's Influence: "Turn an Evil character Good"). It
+        is made under what its side's auras do to tribes, and they still apply on top: under Beauty the character
+        stays Good and Evil, under Corrupted Heartwood an Animal or Treant stays Evil. The auras that depend on a
+        tribe (Dancing Sword's Evil, Fountain of Youth's Good) are then checked again (supports aren't yet: see
+        Player.reevaluate_auras).
+        """
+        lent = self._lent()
+        tribes = (self._own_tribes(lent) - set(remove)) | set(add)
+        for action in lent:
+            if action.tribe_shift is not None:
+                before = set(tribes)
+                action.tribe_shift(tribes)
+                action._tribe_changes[self] = (tribes - before, before - tribes)
+        self.tribes.clear()
+        self.tribes.update(tribes)
+        self.player.note_abilities_changed(self)
+        self.player.reevaluate_auras()
 
     @property
     def death_resolved(self):

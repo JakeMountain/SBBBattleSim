@@ -290,22 +290,10 @@ class Player(EventManager):
         return 'SBB_TREASURE_BANNEROFCOMMAND' in [treasure.id for treasure in self.treasures]
 
     @property
-    def has_mimic(self) -> bool:
-        return any(treasure.is_mimic for treasure in self.treasures)
-
-    @property
-    def support_itr(self):
-        treasure_ids = [treasure.id for treasure in self.treasures]
-        evileye = 'SBB_TREASURE_HELMOFCOMMAND' in treasure_ids
-        mimic = self.has_mimic
-
-        support_itr = 1
-        if evileye:
-            support_itr = 2
-            if mimic:
-                support_itr = 3
-
-        return support_itr
+    def extra_support_applications(self) -> int:
+        """How many extra times each of this player's Supports applies, from its treasures (Evil Eye: 1, 2 with a
+        Mimic). A character can add its own (Empress Pea): `Support.applications`."""
+        return sum(treasure.extra_support_applications() for treasure in self.treasures)
 
     def add_aura(self, *auras: Aura, **kwargs):
         auras = sorted(set(auras), key=lambda aura: (aura.priority, -aura.seq), reverse=True)
@@ -434,7 +422,11 @@ class Player(EventManager):
             support_positions = utils.get_behind_targets(position)
         support_units = self.valid_characters(_lambda=lambda char: (char.position in support_positions and char.support))
         support_buffs = set([char.support for char in support_units])
-        for buff in sorted(self.auras | support_buffs, key=lambda b: (b.priority, -b.seq), reverse=True):
+        # (What the character is comes first: the auras that change tribes (Beauty, Crown of Atlas, The World Tree),
+        # so that a support or aura for a tribe sees what it now is, as at the setup, where every aura comes before
+        # the supports. A Neutral character arriving under Beauty is Good and Evil for the Good Witch's support.)
+        for buff in sorted(self.auras | support_buffs, key=lambda b: (b.tribe_shift is not None, b.priority, -b.seq),
+                           reverse=True):
             buff.execute(character)
 
         # Apply new support buffs
@@ -452,6 +444,12 @@ class Player(EventManager):
 
         self.reevaluate_auras()
         character.left_board = False  # (a Phoenix Feather brings back the same character)
+        # Arriving isn't dying. Taking a returning character's temporary effects off on its way in can take its Health
+        # to 0 for a moment, and that marked it dead (Action._clear) even though its side's auras, applied just above,
+        # give the Health back: a Phoenix-returned Echowood whose only Health was Moonsong Horn's +1 stood on the board
+        # "dead" and was swept off at the next resolve (shared log 0e4ee183 sd88f fight 14: the game kept it at 141/1).
+        if character.health > 0:
+            character.dead = False
         character('OnSpawn')
 
         return character
