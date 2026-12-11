@@ -188,7 +188,7 @@ class OnLastBreath(Event):
 
 
 class OnPreAttack(Event):
-    '''An attacking character attacks'''
+    '''An attacking character attacks: its side's "when it attacks" triggers, first before the blows (TO-039)'''
     def handle(self, attack_position, defend_position, defend_player, stack, reason, *args, **kwargs):
         raise NotImplementedError
 
@@ -200,8 +200,19 @@ class OnPostAttack(Event):
 
 
 class OnPreDefend(Event):
-    '''A defending character is attacked'''
+    '''A defending character is attacked: after the attacker's OnPreAttack, before its OnPreStrike (TO-039)'''
     def handle(self, attack_position, defend_position, defender, stack, reason, *args, **kwargs):
+        raise NotImplementedError
+
+
+class OnPreStrike(Event):
+    '''
+    An attacker is about to strike its target: after the attacker's side's "when it attacks" triggers (OnPreAttack:
+    Oni Tyrant, Spear of Achilles, The White Stag) and the defender's "when I'm attacked" (OnPreDefend: Rotten
+    Appletree), just before the blows. Medusa turns her target into a Statue here, so an Appletree she attacks still
+    lowers her to 1 Health first (combat-trigger-order.md TO-039).
+    '''
+    def handle(self, attack_position, defend_position, defend_player, stack, reason, *args, **kwargs):
         raise NotImplementedError
 
 
