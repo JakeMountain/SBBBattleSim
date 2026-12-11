@@ -74,16 +74,26 @@ class Character(EventManager):
         self.has_attacked = False
 
     @classmethod
-    def new(cls, player: 'Player', position: int, golden: bool) -> 'Character':
+    def new(cls, player: 'Player', position: int, golden: bool, attack: int = None, health: int = None,
+            **kwargs) -> 'Character':
+        """
+        A new card of this class for `player`: a token, a random summon, Mirror Mirror's plain copy. Its stats are the
+        card's (golden doubled) or the `attack` and `health` given (Mirror Mirror's 1/1), plus what the player's
+        "everywhere" effects give a new card of its tribes (`Player.everywhere_stats`). They are its own stats, not
+        a gain: Echowood doesn't share them. A character that already exists and is copied or moved (`copy()`,
+        Southern Siren, Captain Croc) is not made with this: it has its stats already.
+        """
+        multiplier = 2 if golden else 1
+        bonus_attack, bonus_health = player.everywhere_stats(cls._tribes)
+        arguments = dict(tribes=cls._tribes, cost=cls._level, quest_counter=cls._quest_counter)
+        arguments.update(kwargs)
         return cls(
             player=player,
             position=position,
             golden=golden,
-            attack=cls._attack * (2 if golden else 1),
-            health=cls._health * (2 if golden else 1),
-            tribes=cls._tribes,
-            cost=cls._level,
-            quest_counter=cls._quest_counter
+            attack=(cls._attack * multiplier if attack is None else attack) + bonus_attack,
+            health=(cls._health * multiplier if health is None else health) + bonus_health,
+            **arguments
         )
 
     def copy(self):

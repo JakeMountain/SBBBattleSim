@@ -8,18 +8,20 @@ class MirrorMirrorOnDeath(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason, *args, **kwargs):
+        # A new 1/1 card of the same kind (`Character.new`): the card's own tribes (class `_tribes`), not what this
+        # character had or was lent (the board lends the copy its auras again; test_mirror_mirror_evil_goddboy), and
+        # what the player's "everywhere" effects give a new card of its tribes (a Monster's copy came out 7/1 after
+        # six Chupacabra slays: test_a_new_card_comes_with_its_players_everywhere_bonus). Whether the game copies a
+        # tribe the character got by itself (Beauty's Influence) is unknown (hypothesis).
         copies = [
-            self.manager.__class__(
+            self.manager.__class__.new(
                 player=self.manager.player,
                 position=self.manager.position,
+                golden=False,
                 attack=1,
                 health=1,
-                golden=False,
-                # A new 1/1 of the same card: the card's own tribes (class), not what this character had or was
-                # lent (the board lends the copy its auras again). Test: test_mirror_mirror_evil_goddboy. Whether the
-                # game copies a tribe the character got by itself (Beauty's Influence) is unknown (hypothesis).
-                tribes=self.manager._tribes,
                 cost=self.manager.cost,
+                quest_counter=0,
             ) for _ in range(self.source.times())
         ]
 

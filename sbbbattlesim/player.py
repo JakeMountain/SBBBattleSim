@@ -37,6 +37,7 @@ class Player(EventManager):
             forked_spells: (typing.List[str], None) = None,
             spells_cast: (int, None) = None,
             knocked_out: bool = False,
+            everywhere: (dict, None) = None,
             *args,
             **kwargs
     ):
@@ -67,7 +68,11 @@ class Player(EventManager):
         # count: the tracker knows yours from the log, exactly (it isn't checked against the board's Scions).
         self._spells_cast = spells_cast
         self.spells_cast_given = spells_cast is not None
-        self._puff_puff_counter = kwargs.get('puff_puff_counter', None)
+        # what this player's "everywhere" effects give each new card of a tribe (see everywhere_stats). Hidden: the
+        # log never says it, so the tracker learns it from what a fight shows and passes it in; none when not known.
+        self.everywhere = {}
+        for tribe, (attack, health) in (everywhere or {}).items():
+            self.grow_everywhere(utils.Tribe(tribe), attack, health)
 
         # Base Setup
         # A player knocked out of the game still fights, as a ghost: its last board and treasures, but not its hero's
@@ -108,7 +113,7 @@ class Player(EventManager):
         self.opponent = None
         self.starting_board = copy(self.__characters)
         self.starting_hand = list(self.hand)
-        self.stateful_effects = {}  # Currently only used for old puff puff logic. TODO: redo logic to use new hidden counter
+        self.stateful_effects = {}
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
@@ -319,11 +324,37 @@ class Player(EventManager):
                 attack, health = attack + aura.attack, health + aura.health
         return attack, health
 
+    # The tribes that have an "everywhere" effect, and what one step of it gives a card: (attack, health). The
+    # Chupacabra's Slay gives all your Monsters everywhere +1 Attack (golden +2); Puff Puff's and Baby Puff Puff's Last
+    # Breath give all your Puff Puffs everywhere +1/+1 (golden +2/+2). A bonus of a tribe is always a whole number of
+    # steps (the tracker learns one only in that shape).
+    EVERYWHERE_STEPS = {utils.Tribe.MONSTER: (1, 0), utils.Tribe.PUFF_PUFF: (1, 1)}
+
+    def everywhere_stats(self, tribes) -> tuple:
+        """
+        (attack, health) that a new card with these tribes gets from this player's "everywhere" effects ("Give all
+        your Monsters everywhere +1 Attack permanently"). The game keeps them on the player: they stay when the card
+        that gave them is gone, and every card of the tribe the player gets later comes with them, a Mirror Mirror
+        copy included (a 1/1 plain copy of a Monster came out 7/1, and 17/1 with Boom Hilda's +10, six Chupacabra slays
+        after the Chupacabra had left the board: Player.log 2026-12-10, rounds 16 and 17). Not doubled for a golden
+        card, as the effect itself isn't (hypothesis). `Character.new` adds it.
+        """
+        attack = health = 0
+        for tribe in tribes:
+            bonus_attack, bonus_health = self.everywhere.get(utils.Tribe(tribe), (0, 0))
+            attack, health = attack + bonus_attack, health + bonus_health
+        return attack, health
+
+    def grow_everywhere(self, tribe: 'utils.Tribe', attack: int = 0, health: int = 0):
+        """An "everywhere" effect: the cards of `tribe` this player gets from now on get this much more."""
+        bonus_attack, bonus_health = self.everywhere.get(tribe, (0, 0))
+        self.everywhere[tribe] = (bonus_attack + attack, bonus_health + health)
+
     def prepare_combat(self):
         self.opponent = None
         self.starting_board = copy(self.__characters)
         self.starting_hand = list(self.hand)
-        self.stateful_effects = {}  # Currently only used for old puff puff logic. TODO: redo logic to use new hidden counter
+        self.stateful_effects = {}
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
@@ -339,7 +370,7 @@ class Player(EventManager):
 
     def resolve_combat(self):
         self.opponent = None
-        self.stateful_effects = {}  # Currently only used for old puff puff logic. TODO: redo logic to use new hidden counter
+        self.stateful_effects = {}
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None

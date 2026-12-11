@@ -134,12 +134,13 @@ def test_reduplicator_puffpuff():
 
     player = make_player(
         characters=[
-            make_character(id="SBB_CHARACTER_PUFFPUFF", attack=10, health=10),
+            make_character(id="SBB_CHARACTER_PUFFPUFF", attack=10, health=10, tribes=['good', 'puff']),
         ],
         treasures=[
             'SBB_TREASURE_MIRRORUNIVERSE',
             'SBB_TREASURE_REDUPLICATOR',
-        ]
+        ],
+        everywhere={'puff': [3, 3]},  # (the player's Puff Puff bonus: an input)
     )
 
     enemy = make_player(
