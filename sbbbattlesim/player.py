@@ -104,7 +104,6 @@ class Player(EventManager):
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
-        self._attack_chain = 0
         self.attacked_character = None  # the character being attacked right now (combat.attack)
         self.bonus_attacks = []  # characters whose bonus attack (Court Wizard) waits for the attack to finish
         self.combat_records = []
@@ -318,7 +317,6 @@ class Player(EventManager):
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
-        self._attack_chain = 0
         self.attacked_character = None
         self.bonus_attacks = []
         self.combat_records = []
@@ -335,7 +333,6 @@ class Player(EventManager):
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
-        self._attack_chain = 0
 
         if 'OnSetup' in self._events:
             self._events.pop('OnSetup')
@@ -344,43 +341,36 @@ class Player(EventManager):
             self._events.pop(kind, None)
 
     def get_attack_slot(self) -> (int, None):
+        """
+        The slot this side attacks from on its turn (TO-036), or None if no character can attack.
+
+        The game keeps the slot of the side's last attacker. If that character (or what it was transformed into:
+        `transform` hands on `has_attacked`) still stands there, the turn moves on to the next slot. If it doesn't,
+        because it died, the search starts at that slot, so a character summoned into it since (a Last Breath's
+        token, a Captain Croc's swallowed character, a Phoenix Feather's return) attacks next, however many times
+        that happens in a row. From there the first character with Attack above 0 attacks, wrapping past slot 7.
+        There is no cap on repeats from one slot: the fight's turn limit (`combat._fight`) is what ends a fight that
+        never would.
+        """
         if self._attack_slot is None:
             self._attack_slot = 1
-
-        # Handle case where tokens are spawning in the same position
-        # With the max chain of 5 as implemented to stop trophy hunter + croc + grim soul shenanigans
-        attack_slot_char = self.characters.get(self._attack_slot)
-
-        if (self._attack_chain >= 5) or (self._last_attacker is None) or (attack_slot_char is not None and attack_slot_char.has_attacked):
-            # Prevents the same character from attacking repeatedly
+        else:
+            occupant = self.characters.get(self._attack_slot)
+            if occupant is not None and occupant.has_attacked:
+                occupant.has_attacked = False
+                self._attack_slot = self._attack_slot % 7 + 1
             if self._last_attacker is not None:
                 self._last_attacker.has_attacked = False
-                self._attack_slot += 1
-            self._attack_chain = 0
-        else:
-            self._attack_chain += 1
 
-        # If we are advancing the attack slot do it here
-        found_attacker = False
-        for _ in range(8):
+        for _ in range(7):
             character = self.characters.get(self._attack_slot)
-            if character is not None:
-                if character.attack > 0:
-                    found_attacker = True
-                    break
-            self._attack_slot += 1
+            if character is not None and character.attack > 0:
+                self._last_attacker = character
+                character.has_attacked = True
+                return self._attack_slot
+            self._attack_slot = self._attack_slot % 7 + 1
 
-            if self._attack_slot >= 8:
-                self._attack_slot = 1
-
-        # If we have not found an attacker just return None
-        if found_attacker:
-            self._last_attacker = self.characters.get(self._attack_slot)
-            self._last_attacker.has_attacked = True
-        else:
-            return None
-
-        return self._attack_slot
+        return None
 
     def spawn(self, character: 'Character', position: int):
         if logger.isEnabledFor(logging.INFO):
