@@ -4,10 +4,11 @@ from sbbbattlesim import fight
 from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
 
-# Baby Bear: Last Breath: Summon a 4/4 Papa Bear (that summons a 6/6 Mama Bear). Golden: 8/8 and 12/12.
+# Baby Bear: Last Breath: Summon a 4/4 Papa Bear (that summons a 6/6 Mama Bear). Golden: 8/8 and 12/12, and neither
+# bear is golden itself (test_golden_summons.py).
 CHAIN = (
-    ('SBB_CHARACTER_PAPABEAR', 4),
-    ('SBB_CHARACTER_MAMABEAR', 6),
+    ('Papa Bear', 4),
+    ('Mama Bear', 6),
 )
 
 
@@ -21,8 +22,9 @@ def test_baby_bear_dies_into_papa_bear_who_dies_into_mama_bear(golden, deaths):
     enemy = make_player(raw=True, characters=[make_character(attack=500, health=500)])
     fight(player, enemy, limit=deaths)
 
-    bear_id, stat = CHAIN[deaths - 1]
+    name, stat = CHAIN[deaths - 1]
     bear = player.characters[6]
-    assert bear.id == bear_id
+    assert bear.display_name == name
+    assert not bear.golden
     assert (bear.attack, bear.health) == (stat * (2 if golden else 1),) * 2
     assert bear.tribes == {Tribe.GOOD, Tribe.ANIMAL}
