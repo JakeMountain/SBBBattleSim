@@ -1,13 +1,30 @@
+import random
+
 import pytest
 
 from sbbbattlesim import character_registry, fight, hero_registry, spell_registry, treasure_registry
+from sbbbattlesim.events import Event
 from sbbbattlesim.start_of_brawl import DOCUMENTED, Setup, StartOfBrawl
 from sbbbattlesim.utils import START_OF_FIGHT_SPELLS
 from tests import make_character, make_player
 
 
-def test_robin_wood_acts_before_ugly_gosling_helm():
-    """Fixture fight 9: Robin Wood's +7 goes to the weakest, then the Helm's +10/+10 to the (new) weakest."""
+class _Picks(random.Random):
+    """An rng that records the band choices it is asked to make and makes them with `pick` (the others: seeded)."""
+    def __init__(self, pick):
+        super().__init__(0)
+        self.pick, self.band_choices = pick, []
+
+    def choice(self, seq):
+        if seq and isinstance(seq[0], Event):
+            self.band_choices.append([event.source.id for event in seq])
+            return self.pick(seq)
+        return super().choice(seq)
+
+
+def _robin_and_helm_board(pick):
+    """Two characters (3/3 and 4/4), Robin Wood and the Helm of the Ugly Gosling: Robin's +7 and the Helm's +10/+10
+    both go to the lowest Attack, so which plays first decides who gets what."""
     player = make_player(
         raw=True,
         characters=[
@@ -18,10 +35,46 @@ def test_robin_wood_acts_before_ugly_gosling_helm():
         treasures=['SBB_TREASURE_HELMOFTHEUGLYGOSLING'],
     )
     enemy = make_player(raw=True, characters=[make_character(attack=1, health=100)])
-    fight(player, enemy, limit=0)
+    rng = _Picks(pick)
+    fight(player, enemy, limit=0, rng=rng)
+    return player, rng
 
-    assert (player.characters[1].attack, player.characters[1].health) == (10, 3)
-    assert (player.characters[2].attack, player.characters[2].health) == (14, 14)
+
+@pytest.mark.parametrize('first,expected', (
+    # Robin's +7 to the 3/3, then the Helm's +10/+10 to the 4/4, now the lowest (fixture fight 9)
+    ('SBB_CHARACTER_ROBINWOOD', {1: (10, 3), 2: (14, 14)}),
+    # the Helm's +10/+10 to the 3/3, then Robin's +7 to the 4/4 (a played fight of 2026-12-14, round 13)
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', {1: (13, 13), 2: (11, 4)}),
+))
+def test_robin_wood_and_the_helm_play_in_a_random_order(first, expected):
+    """TO-007: the game plays Robin Wood and the Helm in either order, the same player's same cards differently from
+    fight to fight. The fight's rng picks which goes first, so the odds weigh both and a replay can steer it."""
+    player, rng = _robin_and_helm_board(lambda seq: next(e for e in seq if e.source.id == first))
+    assert set(rng.band_choices[0]) == {'SBB_CHARACTER_ROBINWOOD', 'SBB_TREASURE_HELMOFTHEUGLYGOSLING'}
+    assert {pos: (player.characters[pos].attack, player.characters[pos].health) for pos in (1, 2)} == expected
+
+
+def test_the_random_order_takes_in_both_players_effects():
+    """The two players' Robins and Helms are one band: a played fight went Robin (Me), Robin (the opponent), Helm (Me)."""
+    def board(robin_health):
+        return make_player(raw=True, treasures=['SBB_TREASURE_HELMOFTHEUGLYGOSLING'], characters=[
+            make_character(position=1, attack=3, health=3),
+            make_character(id='SBB_CHARACTER_ROBINWOOD', position=5, attack=7, health=robin_health)])
+    rng = _Picks(lambda seq: seq[0])
+    fight(board(10), board(11), limit=0, rng=rng)
+    assert len(rng.band_choices[0]) == 4
+
+
+def test_other_start_of_brawl_bands_keep_their_order():
+    """Only Robin and the Helm are picked at random: King Arthur, the Round Table and the spells keep their bands
+    (every logged fight has King Arthur before the Helm, and the Helm before the Round Table and spells)."""
+    player = make_player(raw=True, characters=[
+        make_character(id='SBB_CHARACTER_KINGARTHUR', position=1, attack=3, health=3, golden=True),
+        make_character(position=2, attack=1, health=1)],
+        treasures=['SBB_TREASURE_HELMOFTHEUGLYGOSLING', 'SBB_TREASURE_THEROUNDTABLE'], spells=['SBB_SPELL_FALLINGSTARS'])
+    rng = _Picks(lambda seq: seq[0])
+    fight(player, make_player(raw=True, characters=[make_character(attack=1, health=100)]), limit=0, rng=rng)
+    assert rng.band_choices == []
 
 
 def _stats_when_dragon_attacks(treasure, spells=(), dragon_health=1):
@@ -132,8 +185,8 @@ def test_every_band_says_who_is_in_it_and_how_sure_we_are():
     ('SBB_CHARACTER_FORGEMASTERDWARF', StartOfBrawl.LORDY),
     ('SBB_CHARACTER_KINGARTHUR', StartOfBrawl.KING_ARTHUR),
     ('SBB_CHARACTER_KINGTREE', StartOfBrawl.ASHWOOD_ELM),
-    ('SBB_CHARACTER_ROBINWOOD', StartOfBrawl.ROBIN_WOOD),
-    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', StartOfBrawl.UGLY_GOSLING_HELM),
+    ('SBB_CHARACTER_ROBINWOOD', StartOfBrawl.ROBIN_WOOD_AND_HELM),
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', StartOfBrawl.ROBIN_WOOD_AND_HELM),
     ('SBB_TREASURE_THEROUNDTABLE', StartOfBrawl.ROUND_TABLE),
     ("SBB_TREASURE_JACK'SJUMPINGBEANS", StartOfBrawl.ORDINARY),
     ('SBB_TREASURE_DECKOFMANYTHINGS', StartOfBrawl.ORDINARY),
@@ -157,8 +210,12 @@ def test_the_spells_you_start_with_are_ordinary_except_poison_apple():
 
 
 # What the logged fights show (combat-trigger-order.md TO-007, TO-020, TO-030): the first plays before the second.
+# (Robin Wood and the Helm: either, at random; see above.)
 EVIDENCED_ORDER = (
-    ('SBB_CHARACTER_ROBINWOOD', 'SBB_TREASURE_HELMOFTHEUGLYGOSLING'),
+    ('SBB_CHARACTER_KINGARTHUR', 'SBB_CHARACTER_ROBINWOOD'),
+    ('SBB_CHARACTER_ELDERTREANT', 'SBB_CHARACTER_ROBINWOOD'),
+    ('SBB_CHARACTER_ROBINWOOD', 'SBB_TREASURE_THEROUNDTABLE'),
+    ('SBB_TREASURE_HELMOFTHEUGLYGOSLING', 'SBB_TREASURE_THEROUNDTABLE'),
     ('SBB_CHARACTER_ROBINWOOD', "SBB_TREASURE_JACK'SJUMPINGBEANS"),
     ('SBB_CHARACTER_KINGARTHUR', 'SBB_TREASURE_HELMOFTHEUGLYGOSLING'),
     ('SBB_TREASURE_IVORYOWL', 'SBB_SPELL_DISINTEGRATE'),

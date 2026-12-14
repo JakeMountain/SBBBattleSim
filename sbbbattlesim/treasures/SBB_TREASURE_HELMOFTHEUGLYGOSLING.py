@@ -26,4 +26,4 @@ class TreasureType(Treasure):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.player.register(HelmOfTheUglyGoslingOnStartBuff, source=self, priority=StartOfBrawl.UGLY_GOSLING_HELM)
+        self.player.register(HelmOfTheUglyGoslingOnStartBuff, source=self, priority=StartOfBrawl.ROBIN_WOOD_AND_HELM)
