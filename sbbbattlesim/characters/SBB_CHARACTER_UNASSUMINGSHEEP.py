@@ -7,6 +7,7 @@ from sbbbattlesim.utils import Tribe
 
 class SheepWolfLastBreath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         stat = 12 if self.manager.golden else 6

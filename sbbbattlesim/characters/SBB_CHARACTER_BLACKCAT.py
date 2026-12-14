@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 class BlackCatLastBreath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         stat = 2 if self.manager.golden else 1

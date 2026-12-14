@@ -20,6 +20,7 @@ class RomeoOnSummon(OnSummon):
 
 class RomeoLastBreath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         dead_juliets = [j for j in self.manager.player.graveyard if j.id == JULIET_ID]

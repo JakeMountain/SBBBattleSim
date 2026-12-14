@@ -152,14 +152,16 @@ class OnSummon(Event):
 class OnDeath(Event):
     '''A character dies'''
     last_breath: typing.ClassVar[bool] = False
-    # A Last Breath that gives something to a group of the player's characters (Good Boy: "your other Good
-    # characters"). It plays after the hand summon its death set off (TO-022 in combat-trigger-order.md): the card
-    # that came out of the hand is one of "your characters" by then. See action.die_together.
-    group_buff: typing.ClassVar[bool] = False
+    # A Last Breath that puts characters on the board (Black Cat's Cat, Baby Bear's Papa Bear, Wombats in Disguise).
+    # The order of a death step (TO-022 in combat-trigger-order.md, action.die_together): the Last Breaths that summon,
+    # then the hand summons the deaths set off (Time Flies), then every other Last Breath, on both sides. So a
+    # summoning Last Breath takes the dead character's slot first, and the other Last Breaths (Good Boy's buff,
+    # Wretched Mummy's damage) can reach the card that came out of the hand.
+    summons: typing.ClassVar[bool] = False
     # A trigger on a death that brings a card out of the hand (Time Flies, Mordred), and whether it arrives before
-    # the group_buff Last Breaths (Time Flies: seen in a played fight; Mordred: hypothesis, so it doesn't).
+    # the Last Breaths that don't summon (Time Flies: seen in played fights; Mordred: hypothesis, so it doesn't).
     summons_from_hand: typing.ClassVar[bool] = False
-    arrives_before_group_buffs: typing.ClassVar[bool] = False
+    arrives_before_other_last_breaths: typing.ClassVar[bool] = False
 
     def hand_summon_pending(self) -> bool:
         """Whether this death will bring a card out of the hand (for summons_from_hand triggers)."""

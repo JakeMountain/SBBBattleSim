@@ -66,6 +66,50 @@ def test_a_last_breath_summon_takes_the_slot_before_time_flies_comes_out():
     assert {slot: char.id for slot, char in board(player).items()} == {1: CAT, 2: TIME_FLIES}
 
 
+@pytest.mark.parametrize('golden, mummy_attack, expected_time_flies_health', [
+    (False, 1, 1),     # 1 damage: the Time Flies (2/2) is hit and lives
+    (False, 2, None),  # 2 damage: it dies
+    (True, 1, None),   # golden: double the Attack, 2 damage
+])
+def test_the_other_sides_last_breath_can_reach_a_time_flies_that_came_out_with_it(golden, mummy_attack,
+                                                                                    expected_time_flies_health):
+    # TO-022: the hand summon comes before every Last Breath that doesn't summon, on both sides. A character trades
+    # with a Wretched Mummy ("Last Breath: deal damage equal to my Attack to a random enemy"); its death brings out a
+    # Time Flies, which is then the Mummy's only enemy. (Played fight: the Mummy hit the Time Flies, game.log
+    # 2026-12-14 fight 8.)
+    time_flies_player = make_player(
+        characters=[make_character(attack=10, health=1)], hand=[time_flies()], treasures=[BOOTS])
+    mummy_player = make_player(characters=[make_character(
+        id='SBB_CHARACTER_WRETCHEDMUMMY', attack=mummy_attack, health=1, golden=golden, tribes=['evil', 'monster'])])
+    fight(time_flies_player, mummy_player, limit=1)
+
+    arrived = [char for char in board(time_flies_player).values() if char.id == TIME_FLIES]
+    if expected_time_flies_health is None:
+        assert arrived == [] and time_flies_player.hand == []
+        assert any(char.id == TIME_FLIES for char in time_flies_player.graveyard)
+    else:
+        assert [(char.attack, char.health) for char in arrived] == [(2, expected_time_flies_health)]
+
+
+def test_every_last_breath_that_summons_says_so():
+    # die_together orders a death step by it (TO-022): summoning Last Breaths, then hand summons, then the rest.
+    import inspect
+    import re
+    from sbbbattlesim import characters, heroes, spells, treasures  # noqa: F401 (load every card module)
+    from sbbbattlesim.events import OnDeath
+
+    def subclasses(cls):
+        for sub in cls.__subclasses__():
+            yield sub
+            yield from subclasses(sub)
+
+    calls_summon = re.compile(r'\.summon(_random|_from_different_locations)?\(')
+    wrong = sorted(event.__module__ + '.' + event.__name__ for event in set(subclasses(OnDeath))
+                   if event.__module__.startswith('sbbbattlesim.') and event.last_breath
+                   and bool(calls_summon.search(inspect.getsource(event))) != event.summons)
+    assert wrong == []
+
+
 def test_good_boys_buff_does_not_reach_a_time_flies_that_stays_in_the_hand_with_no_death_to_bring_it():
     # No death of Good Boy's own side before the attack: Time Flies has not come out, so nothing for the buff to reach.
     player = make_player(

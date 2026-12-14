@@ -20,6 +20,7 @@ class PumpkinKingOnDeath(OnDeath):
       room, so how it chooses is a reading of that one fight.
     """
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         player = self.manager.player

@@ -6,6 +6,7 @@ from sbbbattlesim.utils import Tribe
 
 class BabyBearOnDeath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         # A Papa Bear with the card's own stats (4/4, golden 8/8), and so its own Last Breath: the Mama Bear.

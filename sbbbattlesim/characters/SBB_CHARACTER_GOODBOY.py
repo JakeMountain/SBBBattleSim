@@ -10,7 +10,6 @@ logger = logging.getLogger(__name__)
 
 class GoodBoyDeath(OnDeath):
     last_breath = True
-    group_buff = True  # plays after a Time Flies that its death brought out of the hand (TO-022)
 
     def handle(self, stack, reason, *args, **kwargs):
         golden_multiplyer = 2 if self.manager.golden else 1
