@@ -243,7 +243,7 @@ class Action:
         self.state = ActionState.CREATED
         self._char_buffer = set()
         self._killed_char_buffer = set()
-        self._after_resolve = []  # effects (Trojan Donkey's summon) that wait for the deaths this action causes
+        self._after_resolve = []  # effects (a Donkey's summon with no room) that wait for the deaths this action causes
         self._event_buffer = collections.defaultdict(list)
 
         if logger.isEnabledFor(logging.DEBUG):
@@ -488,16 +488,6 @@ class Action:
         self.handle_deaths()
         self.state = ActionState.RESOLVED
         self._run_after_resolve()
-
-    @property
-    def hits_several(self) -> bool:
-        """
-        Whether the action hurts more than one character at once (Falling Stars, Ring of Meteors, a Lightning Bolt cast
-        twice is two actions). The game plays what the survivors set off (a Trojan Donkey's summon) after the deaths
-        such an action causes, so a slot they free can take it; the one hit of an attack comes first. Likely: one played
-        fight, "stars -> units die -> donkey ability" (combat-trigger-order.md, TO-031).
-        """
-        return len(self.targets) > 1
 
     def after_resolve(self, effect):
         """Do `effect()` once this action has resolved and the characters it killed are gone (at once if it has.)"""

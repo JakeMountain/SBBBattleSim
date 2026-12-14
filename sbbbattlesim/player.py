@@ -552,6 +552,11 @@ class Player(EventManager):
 
         return summoned_characters
 
+    @property
+    def has_room(self) -> bool:
+        """Whether a slot is free on this board, so that a summon would arrive."""
+        return not all(self.__characters.values())
+
     def summon_random(self, pos: int, pool, golden: bool = False, prepare=None):
         """
         Summons a character picked at random from `pool` (Trojan Donkey, Pumpkin King, Wombats in Disguise), around slot
@@ -560,7 +565,7 @@ class Player(EventManager):
         character before it arrives (Wombats' buff), and only when there is room. Returns the summoned character, or
         None.
         """
-        if not pool or all(self.__characters.values()):
+        if not pool or not self.has_room:
             return None
         character = self.rng.choice(pool).new(player=self, position=pos, golden=golden)
         if prepare is not None:

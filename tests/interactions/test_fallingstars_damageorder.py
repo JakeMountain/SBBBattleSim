@@ -66,37 +66,65 @@ def test_donkey_fallingstars():
             assert char.health == 1
 
 
-@pytest.mark.parametrize('board_full', (True, False))
-@pytest.mark.parametrize('hits_everyone', (dict(spells=['SBB_SPELL_FALLINGSTARS']),
-                                           dict(treasures=['SBB_TREASURE_RINGOFMETEORS'])),
-                         ids=('falling_stars', 'ring_of_meteors'))
-def test_donkey_summons_after_the_deaths_of_an_effect_that_hurts_several(board_full, hits_everyone):
-    """Rule (combat-trigger-order.md, TO-031): when one effect hurts several characters, the Donkey it hurts summons
-    after the deaths that effect causes ("stars -> units die -> donkey ability"), so the slot next to it, freed by
-    them, takes the summon, whether or not the board was full."""
-    characters = [
-        make_character(position=2, attack=1, health=1),
-        make_character(position=3, attack=1, health=1),
-        make_character(id="SBB_CHARACTER_TROJANDONKEY", position=4, attack=1, health=2),
-        make_character(position=5, attack=1, health=1),
-        make_character(position=6, attack=1, health=1),
-        make_character(position=7, attack=1, health=1),
-    ]
-    if board_full:
-        characters.append(make_character(position=1, attack=1, health=1))
+HITS_EVERYONE = pytest.mark.parametrize(
+    'hits_everyone', (dict(spells=['SBB_SPELL_FALLINGSTARS']), dict(treasures=['SBB_TREASURE_RINGOFMETEORS'])),
+    ids=('falling_stars', 'ring_of_meteors'))
+SHEEP = 'SBB_CHARACTER_SHEEP'
 
-    player = make_player(
-        level=3,
-        characters=characters
-    )
+
+@HITS_EVERYONE
+@pytest.mark.parametrize('golden', (False, True))
+def test_a_donkey_with_room_summons_at_once_before_the_effects_deaths(hits_everyone, golden):
+    """Rule (combat-trigger-order.md, TO-031): a Donkey hurt by an effect that hits several characters summons at once
+    if its side has room, before the rest of the hits and before the deaths: the summon takes the free slot ahead of a
+    Last Breath's summon, and the effect, whose targets were picked when it began, doesn't hurt it. (A played fight:
+    the Baby Dragon a Donkey summoned took the last slot, and Princess Peep's Sheep found room for only one.)"""
+    player = make_player(level=3, characters=[
+        make_character(id='SBB_CHARACTER_TROJANDONKEY', position=1, attack=1, health=2, golden=golden),
+        make_character(id='SBB_CHARACTER_PRINCESSPEEP', position=2, attack=1, health=1),
+        *(make_character(position=pos, attack=1, health=3) for pos in (3, 4, 5, 6)),
+    ])
     enemy = make_player(**hits_everyone)
-    donkey = player.characters[4]
 
     fight(player, enemy, limit=0)
 
-    assert player.characters[4] is donkey
-    assert player.characters[3] is not None and player.characters[3] is not donkey
-    assert [pos for pos, char in player.characters.items() if char is not None] == [3, 4]
+    summoned = player.characters[7]
+    assert summoned is not None and summoned.id != SHEEP
+    assert player.characters[2].id == SHEEP
+    assert [char.id for char in player.valid_characters()].count(SHEEP) == 1
+    assert summoned.health == summoned.max_health
+
+
+@HITS_EVERYONE
+@pytest.mark.parametrize('dying, donkey_summons', (
+    (('SBB_CHARACTER_PRINCESSPEEP',), False),  # her Sheep take the slot she left
+    (('', ''), True),  # two plain deaths leave two slots
+    (('SBB_CHARACTER_PRINCESSPEEP', ''), False),  # her three Sheep fill both slots
+), ids=('peep', 'two_plain', 'peep_and_plain'))
+def test_a_donkey_on_a_full_board_summons_after_the_effects_deaths_and_last_breaths(hits_everyone, dying,
+                                                                                    donkey_summons):
+    """Rule (TO-031): a Donkey hurt by an effect that hits several characters, with no room on its side, summons once
+    the deaths that effect caused and their Last Breaths have played, into a slot still free, if there is one.
+    (Played fights: a full board's Donkeys summoned after Black Cat's Cat, into the slots the stars freed.)"""
+    dying_positions = (2, 3)[:len(dying)]
+    characters = [make_character(id='SBB_CHARACTER_TROJANDONKEY', position=4, attack=1, health=2)]
+    characters += [make_character(id=card, position=pos, attack=1, health=1)
+                   for card, pos in zip(dying, dying_positions)]
+    characters += [make_character(position=pos, attack=1, health=3)
+                   for pos in (1, 2, 3, 5, 6, 7) if pos not in dying_positions]
+    player = make_player(level=3, characters=characters)
+    enemy = make_player(**hits_everyone)
+
+    fight(player, enemy, limit=0)
+
+    on_board = [char.id for char in player.valid_characters()]
+    sheep = on_board.count(SHEEP)
+    if donkey_summons:  # 7 - 2 dead + the Donkey's summon, in a slot the dead left
+        assert len(on_board) == 6 and sheep == 0
+        assert sum(player.characters[pos] is not None for pos in dying_positions) == 1
+    else:
+        assert len(on_board) == 7
+        assert sheep == len(dying)  # the Last Breath's Sheep filled every freed slot
 
 
 def test_donkey_fallingstars_summondragon():
