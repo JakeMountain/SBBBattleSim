@@ -98,7 +98,8 @@ def _every_start_of_brawl_source():
     for card_id in character_registry.characters:
         if card_id in ('SBB_CHARACTER_CAPTAINCROC', 'SPAWN_TEST'):  # (need arguments: what the Croc swallowed)
             continue
-        found[card_id] = _registered_start_events(characters=[make_character(id=card_id)])
+        quest_counter = character_registry[card_id]._quest_counter  # (a quest's events need a quest to progress)
+        found[card_id] = _registered_start_events(characters=[make_character(id=card_id, quest_counter=quest_counter)])
     for card_id in treasure_registry.treasures:
         found[card_id] = _registered_start_events(treasures=[card_id])
     for card_id in hero_registry.heroes:

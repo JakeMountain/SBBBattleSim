@@ -160,6 +160,48 @@ def test_a_completed_quest_stops_counting(card_id, needed, step):
     assert card.quest_counter == 0
 
 
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('card_id, needed, step', QUESTS)
+def test_a_quest_progresses_while_the_card_has_one_golden_or_not(card_id, needed, step, golden):
+    """The quest is the counter the game logs (`Counter:N`), not the card: a golden offered in the shop still has one
+    (`Flags:+G Counter:3`) and progresses it; one made by tripling has none and progresses nothing."""
+    for counter, expected in ((needed, needed - 1), (0, 0)):
+        player = make_player(characters=[make_character(id=card_id, position=1, attack=30, health=30, golden=golden,
+                                                        quest_counter=counter)])
+        player.prepare_combat()
+        card = player.characters[1]
+
+        step(player, card)
+
+        assert card.quest_counter == expected
+        assert player.completed_quests == []
+
+
+SLAY_QUESTERS = ('SBB_CHARACTER_QUESTINGPRINCESS', 'SBB_CHARACTER_LANCELOT')
+
+
+@pytest.mark.parametrize('quest_counter', (0, 2))
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('card_id', SLAY_QUESTERS)
+def test_a_quest_characters_slay_ability_works_with_or_without_a_quest(card_id, golden, quest_counter):
+    """A quest is only progress towards a reward; the card's Slay is its own ability. Brave Princess ("Quest: I Slay
+    3 enemies") is a Slay character golden or not, quest left or not: Bad Moon gives her +1/+2 per Slay trigger (and
+    Cloak of the Assassin counts her: test_cloak_of_the_assassin). The game logged 2 Bad Moon buffs per golden Brave Princess kill
+    under Celestial Tiger (game.log 2026-12-14, fights 23 and 24)."""
+    player = make_player(
+        raw=True,
+        characters=[make_character(id=card_id, position=1, attack=30, health=30, golden=golden,
+                                   quest_counter=quest_counter)],
+        treasures=['SBB_TREASURE_BADMOON'],
+    )
+    enemy = make_player(raw=True, characters=[make_character(id='Enemy', attack=0, health=1)])
+    fight(player, enemy)
+
+    card = player.characters[1]
+    own_slay = {'SBB_CHARACTER_QUESTINGPRINCESS': 0, 'SBB_CHARACTER_LANCELOT': 4 if golden else 2}[card_id]
+    assert (card.attack, card.health) == (30 + 1 + own_slay, 30 + 2 + own_slay)
+
+
 def test_lancelots_quest_progresses_once_per_brawl():
     """"I have at least 25 Attack or Health during a brawl": a quest of several brawls, so one step however often it
     is reached."""

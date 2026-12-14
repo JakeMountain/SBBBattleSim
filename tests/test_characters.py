@@ -109,9 +109,6 @@ def test_slay(char, golden):
     )
     fight(player, enemy, limit=-1)
 
-    if char.id == '''SBB_CHARACTER_QUESTINGPRINCESS''' and golden:
-        return
-
     assert (player.characters[7].attack, player.characters[7].health) == (3, 1)
 
 

@@ -236,8 +236,17 @@ class Character(EventManager):
             damage=self.attack,
         )
 
+    @property
+    def quest_active(self) -> bool:
+        """Whether this character has a quest still to complete. A quest is its counter, not its card: the game logs
+        `Counter:N` on a quest character that has one. A golden made by tripling has none (it carries no counter: 150
+        golden Brave Princess, 97 Cinder-Ella, 215 Lancelot lines in our logs), while a golden offered in the shop
+        still does (`Flags:+G Counter:3`). The quest is only progress towards a reward: the card's own ability (Brave
+        Princess's Slay, Lancelot's Slay) works with or without it."""
+        return self.quest and self.quest_counter > 0
+
     def progress_quest(self, amount):
-        if self not in self.player.completed_quests:
+        if self.quest_active:
             self.quest_counter -= amount
             self.player.combat_records.append(Record(source=self, quest_progress=amount))
             if self.quest_counter <= 0:

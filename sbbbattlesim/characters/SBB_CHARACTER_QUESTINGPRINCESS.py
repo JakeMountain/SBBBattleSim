@@ -4,11 +4,14 @@ from sbbbattlesim.utils import Tribe
 
 
 class BravePrincessSlay(OnAttackAndKill):
+    """"Quest: I Slay 3 enemies." Her kill is a Slay ability whether or not she has a quest left (a golden one made by
+    tripling has none): Bad Moon, Cloak of the Assassin and Baba Yaga see it all the same. Only the progress depends
+    on the quest."""
     recorded = True  # read by a stat
     slay = True
 
     def handle(self, killed_character, *args, **kwargs):
-        self.manager.progress_quest(1)  # (a completed quest stops counting there)
+        self.manager.progress_quest(1)  # (no-op without a quest still to complete)
 
 
 class CharacterType(Character):
@@ -23,5 +26,4 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not self.golden:
-            self.register(BravePrincessSlay)
+        self.register(BravePrincessSlay)
