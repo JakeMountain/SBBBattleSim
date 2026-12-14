@@ -39,7 +39,7 @@ class CharacterType(Character):
 
         self.lance_on_start_event = None
         self.lance_on_buff_event = None
-        if not self.golden:
+        if self.quest_active:
             self.lance_on_start_event = self.player.register(LancelotOnStart, source=self, priority=StartOfBrawl.ORDINARY, board_only=True)
             self.lance_on_buff_event = self.register(LancelotOnBuff, source=self)
 

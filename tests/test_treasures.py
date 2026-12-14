@@ -585,10 +585,7 @@ def test_cloak_of_the_assassin(mimic, tiger, on, unit, golden):
         r for r in char._action_history if r.reason == ActionReason.CLOAK_OF_THE_ASSASSIN
     ]
 
-    if on and unit == 'SBB_CHARACTER_QUESTINGPRINCESS' and golden:
-        assert sum([d.attack for d in buffs]) == 0
-        assert sum([d.health for d in buffs]) == 0
-    elif unit in ['SBB_CHARACTER_QUESTINGPRINCESS', 'SBB_CHARACTER_NIGHTSTALKER']:
+    if unit in ['SBB_CHARACTER_QUESTINGPRINCESS', 'SBB_CHARACTER_NIGHTSTALKER']:
         final_stats = (3 * mimic_multiplyer) if on else 0
         assert sum([d.attack for d in buffs]) == final_stats
         assert sum([d.health for d in buffs]) == final_stats

@@ -23,6 +23,6 @@ class CharacterType(Character):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not self.golden:
+        if self.quest_active:
             self.register(NutCrackerOnDamageAndSurvive)
 
