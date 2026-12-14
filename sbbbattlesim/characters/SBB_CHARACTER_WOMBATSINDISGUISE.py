@@ -7,6 +7,7 @@ from sbbbattlesim.utils import Tribe
 
 class WombatsInDisguiseOnDeath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         # "Summon a random character": never a Quest character or another Wombats (Hatball Fork's ruling; 0 Quest

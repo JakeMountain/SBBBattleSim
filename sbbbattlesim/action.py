@@ -558,18 +558,18 @@ class Action:
                 action._run_after_resolve()
 
 
-def _death_priority(event, char):
+def _death_priority(event, arrivals):
     """
-    The priority a death event plays at. A group_buff Last Breath (Good Boy) plays just after the hand summons that
-    this death sets off and that arrive first (Time Flies), so what it gives reaches the card that came out: a
-    played fight had Time Flies come out of the hand, then Good Boy's buff reach it (TO-022). Summoning Last
-    Breaths (Black Cat's Cat) still take the slot before Time Flies, at their usual priority.
+    The priority a death event plays at, in a step whose deaths will bring cards out of the hand at `arrivals` (the
+    priorities of those hand summons that arrive before the other Last Breaths: Time Flies). A Last Breath that
+    doesn't summon plays just after them, on either side, so what it does can reach the card that came out: played
+    fights had Good Boy's buff reach the Time Flies his death brought out, and the other side's Wretched Mummy hit a
+    Time Flies that came out with it (TO-022). Last Breaths that summon (Black Cat's Cat) keep their usual priority,
+    so they still take the slot before Time Flies.
     """
-    if not event.group_buff:
+    if not event.last_breath or event.summons or not arrivals:
         return event.priority
-    arrivals = [other.priority for other in char._events.get('OnDeath', ())
-                if other.arrives_before_group_buffs and other.hand_summon_pending()]
-    return min([event.priority, *(priority - 5 for priority in arrivals)])
+    return min(event.priority, min(arrivals) - 5)
 
 
 def die_together(characters, first=None, reasons=None, after_leaving=None, **kwargs):
@@ -588,7 +588,8 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
     Sarcophagus, summoning her Sheep (into the slot of the Puff Puff that died with the trade) before Puff Puff's own
     Last Breath. All of them are one order of the characters' death events, by priority, so the effects that come
     before Last Breaths by priority (Phoenix Feather, Charon, Coin of Charon) and after them (Mordred, Time Flies) keep
-    their place; at the same priority the watching effects come before the Last Breaths. The characters are taken
+    their place, except that a Time Flies coming out of the hand goes before the Last Breaths that don't summon, on
+    both sides (`_death_priority`, TO-022); at the same priority the watching effects come before the Last Breaths. The characters are taken
     first player's first (combat.fight's first player: the log's own player, whose Last Breaths came first both
     times the logs had Last Breaths on both sides), and on one side from the highest slot, as the log lists deaths.
 
@@ -627,12 +628,15 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
 
     stack = EventStack()
     executors, queue = [], []
+    # The hand summons these deaths will set off, read before any death event plays (TO-022).
+    arrivals = [event.priority for char in dead for event in char._events.get('OnDeath', ())
+                if event.arrives_before_other_last_breaths and event.hand_summon_pending()]
     for index, char in enumerate(dead):
         char_kwargs = death_kwargs(char)
         executor = stack.open(**char_kwargs)
         executors.append(executor)
         for event in char._events.get('OnDeath', ()):
-            queue.append(((-_death_priority(event, char), bool(event.last_breath), index, event.seq), event, char,
+            queue.append(((-_death_priority(event, arrivals), bool(event.last_breath), index, event.seq), event, char,
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:

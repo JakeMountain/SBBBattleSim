@@ -12,7 +12,9 @@ class TimeFliesFromHand(OnDeath):
     """
     last_breath = False
     summons_from_hand = True
-    arrives_before_group_buffs = True  # (Good Boy's Last Breath reached the Time Flies its death brought out: TO-022)
+    # Before the Last Breaths that don't summon, on both sides: Good Boy's buff and the other side's Wretched Mummy
+    # reached the Time Flies its death brought out (TO-022).
+    arrives_before_other_last_breaths = True
 
     def _card(self):
         return next((char for char in self.manager.player.hand if char.id == CharacterType.id), None)

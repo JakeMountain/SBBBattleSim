@@ -7,6 +7,7 @@ from sbbbattlesim.utils import Tribe
 
 class ThreeBigPigsDeath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         stat = 6 if self.manager.golden else 3

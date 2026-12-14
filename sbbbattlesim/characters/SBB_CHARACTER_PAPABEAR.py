@@ -6,6 +6,7 @@ from sbbbattlesim.utils import Tribe
 
 class PapaBearOnDeath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         # The Mama Bear's own stats (6/6, golden 12/12) come from her card.
