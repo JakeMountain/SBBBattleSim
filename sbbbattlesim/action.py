@@ -675,8 +675,8 @@ class Buff(Action):
 class Support(Buff):
     """
     What a Support gives the characters it supports: the difference the supporter makes. One *application* of it is
-    its stats (`attack`, `health`: the card's, plus Pup the Magic Dragon's +2/+1) and one copy of each ability it
-    grants (`event`: Riverwish Mermaid's Slay, Baba Yaga's extra Slay triggers). A Support applies to a character
+    its stats (`attack`, `health`: the card's, plus its hero's `support_bonus`, Pup the Magic Dragon's +2/+1) and one
+    copy of each ability it grants (`event`: Riverwish Mermaid's Slay, Baba Yaga's extra Slay triggers). A Support applies to a character
     `applications(char)` times, and that one count is used for its stats, its granted abilities and the extra
     triggers they give. What a granted ability does later (Riverwish's +1/+1 on a slay) is not a support bonus, so
     nothing multiplies it again.
@@ -698,14 +698,20 @@ class Support(Buff):
     character). `permanent=True` is for the ones that give stats for good ("Treant Support: At the start of each
     brawl, +2/+2 permanently"): they keep their stats when the supporter leaves, and a copy or transform of the
     supported character keeps them too.
+
+    The hero's support bonus (Pup: "Your characters with Support give an additional +2/+1") is part of what a Support
+    lends while its supporter stands behind: not of a permanent one's start-of-brawl stats. A Heartwood Guardian under
+    Pup gave its Treants +2/+2, not +4/+3 (a played fight of 2026-12-14, round 13; no other log has a Pup Heartwood).
+    Whether Evil Eye and Empress Pea multiply the Heartwood's buff: hypothesis (card text; no log has had them together).
     """
     def __init__(self, source=None, attack: int = 0, health: int = 0, permanent: bool = False, *args, **kwargs):
         kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent) | kwargs
         self.permanent = permanent
 
-        if source.player.hero.id == 'SBB_HERO_GANDALF':
-            attack += 2
-            health += 1
+        if not permanent:
+            bonus_attack, bonus_health = source.player.hero.support_bonus
+            attack += bonus_attack
+            health += bonus_health
 
         super().__init__(source=source, attack=attack, health=health, *args, **kwargs)
 

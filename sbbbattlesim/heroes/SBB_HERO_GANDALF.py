@@ -1,18 +1,8 @@
-from sbbbattlesim.action import Buff, Aura, ActionReason
-from sbbbattlesim.events import OnSupport
 from sbbbattlesim.heroes import Hero
 
 
-# class PupSupportBuff(OnSupport):
-#     def handle(self, buffed, support, *args, **kwargs):
-#         Buff(reason=ActionReason.PUP_BUFF, source=self.source, attack=2, health=1).execute(buffed)
-
-
 class HeroType(Hero):
-    # LOOK AT action.Support.__init__ for implementation
+    """"Your characters with Support give an additional +2/+1": added to what each Support lends while its supporter is
+    on the board (action.Support), not to a Heartwood Guardian's permanent start-of-brawl stats."""
     display_name = 'Pup the Magic Dragon'
-    # aura = True
-    #
-    # def __init__(self, *args, **kwargs):
-    #     super().__init__(*args, **kwargs)
-    #     self.aura = Aura(reason=ActionReason.PUP_BUFF, source=self, event=PupSupportBuff, priority=56)
+    support_bonus = (2, 1)

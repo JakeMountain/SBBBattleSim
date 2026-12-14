@@ -10,6 +10,7 @@ from typing import List
 import copy
 
 from sbbbattlesim.record import Record
+from sbbbattlesim.start_of_brawl import RANDOM_ORDER
 
 logger = logging.getLogger(__name__)
 
@@ -311,6 +312,21 @@ def _event_base(event_class):
     return inspect.getmro(event_class)[1].__name__
 
 
+def _pick_at_random(evt, evts, processed_events):
+    """In a band the game plays in a random order (start_of_brawl.RANDOM_ORDER): which of its events still to play
+    goes next, picked by the fight's rng (so a replay can steer it). Returns it and the events left."""
+    tied = [e for e in (evt, *evts) if e.priority == evt.priority and e.active()]
+    if len(tied) < 2:
+        return evt, evts
+    owner = evt.manager
+    chosen = getattr(owner, 'player', owner).rng.choice(tied)
+    if chosen is evt:
+        return evt, evts
+    processed_events.discard(evt)
+    processed_events.add(chosen)
+    return chosen, [evt] + [e for e in evts if e is not chosen]
+
+
 class EventManager:
     def __init__(self):
         self._events = collections.defaultdict(set)
@@ -351,6 +367,7 @@ class EventManager:
 
         sorting_lambda = dispatch_key
         evts = sorted(evts, key=sorting_lambda, reverse=True)
+        random_bands = RANDOM_ORDER.get(event)
 
         priority = None
 
@@ -369,6 +386,9 @@ class EventManager:
                 priority = evt.priority
             elif evt.priority > priority:
                 continue
+
+            if random_bands is not None and evt.priority in random_bands:
+                evt, evts = _pick_at_random(evt, evts, processed_events)
 
             if evt.active():
                 yield evt
