@@ -8,10 +8,12 @@ class BabyBearOnDeath(OnDeath):
     last_breath = True
 
     def handle(self, stack, reason, *args, **kwargs):
-        # A Papa Bear with the card's own stats (4/4, golden 8/8), and so its own Last Breath: the Mama Bear.
-        papa_bear = character_registry['SBB_CHARACTER_PAPABEAR'].new(
-            self.manager.player, self.manager.position, golden=self.manager.golden)
-        self.manager.player.summon(self.manager.position, [papa_bear])
+        # "Summon a 4/4 Papa Bear" (golden: "a 8/8 Papa Bear"). Golden, it is the card data's Papa Bear with golden
+        # stats, SBB_CHARACTER_PAPABEAR_GOLDEN: an 8/8 that is not Upgraded (no Flags:+G on any of 11 logged
+        # creations), and whose own Last Breath summons the 12/12 Mama. See SBB_CHARACTER_PAPABEAR.summoned_card.
+        papa_id = 'SBB_CHARACTER_PAPABEAR_GOLDEN' if self.manager.golden else 'SBB_CHARACTER_PAPABEAR'
+        papa = character_registry[papa_id].new(self.manager.player, self.manager.position, golden=False)
+        self.manager.player.summon(self.manager.position, [papa])
 
 
 class CharacterType(Character):

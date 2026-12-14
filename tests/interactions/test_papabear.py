@@ -16,5 +16,6 @@ def test_papabear_summons_mama_bear_with_card_stats(golden, stat):
     fight(player, enemy, limit=1)
 
     mama = player.characters[6]
-    assert mama.id == 'SBB_CHARACTER_MAMABEAR'
+    assert mama.display_name == 'Mama Bear'
+    assert not mama.golden  # (golden: the card data's Regular 12/12 Mama Bear)
     assert (mama.attack, mama.health) == (stat, stat)
