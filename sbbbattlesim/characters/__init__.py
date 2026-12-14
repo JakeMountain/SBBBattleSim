@@ -140,7 +140,8 @@ class Character(EventManager):
         What a copy, a transform or a summon of an existing character takes along. The cards differ, and each one
         follows the game:
         - Southern Siren's copy of the character it slew: this. The copy is a character of the Siren's side, so that
-          side lends it its own auras and supports.
+          side lends it its own auras and supports. A hero's aura is lent too (Big Bad Wolf's +5/+5), damage is not
+          copied (nor Shrivel's Health, which is taken off current Health), and the result can be below zero.
         - Polywoggle's transform: this for the stats it had gained itself. The new character is another card, so it
           has that card's own tribes.
         - Mirror Mirror's copy: a new 1/1 of the same card, with that card's own tribes (class `_tribes`).

@@ -5,6 +5,9 @@ The rules:
 - Southern Siren's copy of a character is the character without what its own side lent it: the stats of auras and
   supports, and the tribes auras changed (Crown of Atlas' Good). A tribe the character has by itself stays, and an aura
   that changes no tribe (Trophy Hunter) takes none away.
+- What a hero's aura gives is lent too (Big Bad Wolf's +5/+5), and the copy's own stats can be below zero: the
+  game shows 0 Attack and 1 Health, and its new side's bonuses add to what it really has (game.log 2026-12-14 fight
+  11, a Shrivelled golden Cupid under Big Bad Wolf; a shared game's golden Medusa, round 16).
 - Tweedle Dee's Dum is made from Dee as it was, lent stats included (real fights, 2026-12-07 fight 22).
 """
 import pytest
@@ -18,9 +21,10 @@ BEANS = 'SBB_SPELL_HERMESMAGICBEANS'  # (so the Siren attacks first)
 NO_HERO = 'MISSING HERO'
 
 
-def siren_copies(victim, others=(), treasures=(), hero=NO_HERO, golden=False):
+def siren_copies(victim, others=(), treasures=(), hero=NO_HERO, golden=False, ally_hero=NO_HERO):
     """The copies a Siren makes of the character in the enemy's slot 1, which it slays."""
-    player = make_player(characters=[make_character(id=SIREN, attack=50, health=50, golden=golden)], spells=[BEANS])
+    player = make_player(characters=[make_character(id=SIREN, attack=50, health=50, golden=golden)], spells=[BEANS],
+                         hero=ally_hero)
     enemy = make_player(characters=[victim, *others], treasures=list(treasures), hero=hero)
     fight(player, enemy, limit=1)
     return [char for char in player.valid_characters() if char.id != SIREN]
@@ -106,3 +110,53 @@ def test_tweedle_dum_is_made_from_dee_with_what_lent_stats_it_had(golden):
     assert dum.id == 'SBB_CHARACTER_TWEEDLEDUM'
     swapped = (6, 10) if not golden else (12, 20)  # (Dee's Health as Attack, her Attack as Health; golden doubles)
     assert (dum.attack, dum.health) == (swapped[0], swapped[1] + 3)
+
+
+SHRIVEL = 'SBB_SPELL_ENFEEBLEMENT'
+
+# A hero's aura: the hero, what it gives, and tribes it's given for. The enemy's character is logged with it.
+HERO_AURAS = {
+    'big_bad_wolf': ('SBB_HERO_BIGBADWOLF', (5, 5), ['dwarf']),
+    'mrs_claus': ('SBB_HERO_MRSCLAUS', (1, 1), ['good']),
+    'krampus': ('SBB_HERO_KRAMPUS', (1, 1), ['evil']),
+    'trophy_hunter': ('SBB_HERO_MILITARYLEADER', (2, 0), ['dwarf']),  # (Last Breath characters: a Black Cat)
+}
+
+
+@pytest.mark.parametrize('golden', (False, True), ids=('siren', 'golden_siren'))
+@pytest.mark.parametrize('aura', HERO_AURAS)
+def test_a_copy_leaves_its_sides_hero_aura_behind(aura, golden):
+    hero, (attack, health), tribes = HERO_AURAS[aura]
+    card = 'SBB_CHARACTER_BLACKCAT' if aura == 'trophy_hunter' else ''
+    copies = siren_copies(make_character(id=card, position=1, attack=4 + attack, health=4 + health, tribes=tribes),
+                          hero=hero, golden=golden)
+
+    assert len(copies) == (2 if golden else 1)
+    for copy in copies:
+        assert (copy.attack, copy.health) == (4, 4)
+
+
+@pytest.mark.parametrize('golden', (False, True), ids=('siren', 'golden_siren'))
+def test_a_copy_keeps_its_own_stats_below_zero_and_its_new_sides_bonuses_add_to_them(golden):
+    # Our Shrivel takes the enemy's 5/20 to -7 Attack (shown 0): the copy keeps -7, and our Big Bad Wolf's +5 leaves
+    # it at -2, still 0 Attack. (Shrivel's -12 Health is current Health, which a copy doesn't take: 20 + 5.)
+    player = make_player(characters=[make_character(id=SIREN, attack=50, health=50, golden=golden)],
+                         spells=[BEANS, SHRIVEL], hero='SBB_HERO_BIGBADWOLF')
+    enemy = make_player(characters=[make_character(position=1, attack=5, health=20)])
+    fight(player, enemy, limit=1)
+    copies = [char for char in player.valid_characters() if char.id != SIREN]
+
+    assert len(copies) == (2 if golden else 1)
+    for copy in copies:
+        assert (copy.attack, copy.health) == (0, 25)
+        assert not copy.dead
+
+
+def test_a_copy_with_its_own_health_below_one_gets_its_new_sides_health_on_top():
+    # A 6/1 under its side's +1/+1 (brought down to 1 by a max Health cut, as Rotten Appletree's) is 5/0 by itself,
+    # and our Big Bad Wolf's +5/+5 makes it 10/5, not 10/6 (a shared game's golden Medusa, own Health 1 - 3 = -2:
+    # 19/1, then 19/4 under +6 Health).
+    copy, = siren_copies(make_character(position=1, attack=6, health=1, tribes=['good']), hero='SBB_HERO_MRSCLAUS',
+                         ally_hero='SBB_HERO_BIGBADWOLF')
+
+    assert (copy.attack, copy.health) == (10, 5)
