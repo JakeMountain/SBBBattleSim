@@ -144,9 +144,10 @@ def test_a_slay_plays_after_its_dead_attacker_left_the_board():
     assert player.characters[3] is not None and player.characters[3].id == 'SBB_CHARACTER_NIAN,THESEATERROR'
 
 
-def test_trophy_hunters_slay_last_breath_comes_before_the_dead_leave():
-    """A slay with the Trophy Hunter's timing plays before the dead leave: the slay's Sheep go around the dead
-    attacker's slot, then its Last Breath's Sheep into it. (Fight 56: a Princess Peep that died slaying.)"""
+def test_a_dead_attacker_with_a_last_breath_holds_its_slot_while_its_slays_play():
+    """An attacker that dies slaying leaves at once, unless it has a Last Breath: that one holds its slot until its
+    slays have played (the Siren above, with none, had left: its copy took the slot). Here the Trophy Hunter's Last
+    Breath slay: the slay's Sheep go around the dead attacker's slot, then its Last Breath's Sheep into it. (Fight 56: a Princess Peep that died slaying.)"""
     player = make_player(
         hero='SBB_HERO_MILITARYLEADER',
         characters=[make_character(id='SBB_CHARACTER_PRINCESSPEEP', position=1, attack=5, health=1)],

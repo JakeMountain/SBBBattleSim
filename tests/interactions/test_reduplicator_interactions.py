@@ -1,3 +1,5 @@
+import random
+
 import pytest
 
 from sbbbattlesim import fight
@@ -222,3 +224,28 @@ def test_reduplicator_does_it_waste(expend):
         assert triggered
     else:
         assert not triggered
+
+
+@pytest.mark.parametrize('golden', (False, True), ids=('regular', 'golden'))
+def test_the_reduplicators_copy_is_of_the_first_character_summoned_and_arrives_where_it_would(golden):
+    # "Summon an additional exact copy of the first character you summon each brawl." A Princess Peep in slot 6 (5 and 7
+    # held) summons three Sheep, into 6, 3 and 2; the copy of the first, the one in 6, goes where a summon in 6 goes next:
+    # 1 (Player.log 2026-12-16 round 12, fight 25: four Sheep, slots 6, 3, 2 and 1). A copy of the last Sheep would have
+    # gone around slot 2, into 4.
+    stat = 2 if golden else 1
+    player = make_player(
+        characters=[make_character(id='SBB_CHARACTER_PRINCESSPEEP', position=6, attack=1, health=1, golden=golden),
+                    make_character(position=5, attack=1, health=1000), make_character(position=7, attack=1, health=1000)],
+        treasures=['SBB_TREASURE_REDUPLICATOR'])
+    enemy = make_player(characters=[make_character(attack=50, health=1000)])
+
+    class AttacksThePeep(random.Random):  # (the enemy picks one of the three characters in the back row)
+        def choice(self, seq):
+            return next((char for char in seq if getattr(char, 'id', '') == 'SBB_CHARACTER_PRINCESSPEEP'), None) \
+                or super().choice(seq)
+
+    fight(player, enemy, limit=1, rng=AttacksThePeep(0))
+
+    sheep = {slot: char for slot, char in player.characters.items() if char and char.id == 'SBB_CHARACTER_SHEEP'}
+    assert sorted(sheep) == [1, 2, 3, 6]
+    assert {(char.attack, char.health) for char in sheep.values()} == {(stat, stat)}

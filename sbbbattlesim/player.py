@@ -97,6 +97,7 @@ class Player(EventManager):
                     logger.debug(f'{self.id} registering character {char.pretty_print()}')
                 self.__characters[char.position] = char
 
+        shown_with_lent = []  # the hand cards whose stats are as the game showed them, with what the board lends
         if hand:
             for char_data in hand:
                 try:
@@ -107,7 +108,9 @@ class Player(EventManager):
                 if not char_id.startswith('SBB_CHARACTER'):
                     continue
 
-                self.add_character_to_hand(char_data, register=False)  # (their auras are added with the rest, below)
+                card = self.add_character_to_hand(char_data, register=False)  # (their auras are added with the rest, below)
+                if isinstance(char_data, dict) and not char_data.get('own_stats'):
+                    shown_with_lent.append(card)
 
         # Combat values
         self.opponent = None
@@ -117,7 +120,7 @@ class Player(EventManager):
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
-        self.attacked_character = None  # the character being attacked right now (combat.attack)
+        self.attacked_characters = set()  # the characters being attacked right now: all the attack damages (combat.attack)
         self.bonus_attacks = []  # characters whose bonus attack (Court Wizard) waits for the attack to finish
         self.combat_records = []
         self.completed_quests = []
@@ -154,6 +157,8 @@ class Player(EventManager):
                 logger.debug(f'{self.id} found aura {aura}')
 
         self.add_aura(*auras, setup=raw)
+        for card in shown_with_lent:
+            self.work_out_own_stats(card)
 
         # Apply support buffs from creatures assumed to be on the player
         banner = self.banner_of_command
@@ -304,13 +309,44 @@ class Player(EventManager):
         self.auras.update(auras)
 
     def aura_stats(self, char: 'Character') -> tuple:
-        """(attack, health) that this side's auras give `char`, or would give it if it stood where its position says
-        (a character not on the board: one a Captain Croc holds)."""
-        attack = health = 0
-        for aura in self.auras:
-            if (aura.attack or aura.health) and aura._lambda(char):
-                attack, health = attack + aura.attack, health + aura.health
+        """
+        (attack, health) that this side's auras give `char`, or would give it if it stood where its position says (a
+        character that is not on the board: one a Captain Croc holds, or one waiting in the hand). It is judged as
+        it would be on arrival (`spawn`): by what it is under this side's tribe auras (The World Tree makes it Good,
+        so Fairy Godmother's +2/+2 is for it too).
+        """
+        tribes = set(char.tribes)
+        try:
+            for aura in sorted((aura for aura in self.auras if aura.tribe_shift is not None),
+                               key=lambda aura: (aura.priority, -aura.seq), reverse=True):
+                if aura._lambda(char):
+                    aura.tribe_shift(char.tribes)
+            attack = health = 0
+            for aura in self.auras:
+                if (aura.attack or aura.health) and aura._lambda(char):
+                    attack, health = attack + aura.attack, health + aura.health
+        finally:
+            char.tribes.clear()
+            char.tribes.update(tribes)
         return attack, health
+
+    def work_out_own_stats(self, char: 'Character'):
+        """
+        Takes from a character that is not on the board the stats this side's auras (and its own aura) lend it where
+        it is shown: what the game shows of a card in the hand, and of one a Captain Croc swallowed, is what the card
+        has on that board. The card does not keep them: it is lent whatever the board lends then when it arrives
+        (`spawn`). For a Time Flies in the hand the log showed 5/5, the card came out 2/2 and became 5/5 as it
+        arrived, under Moonsong Horn and Fairy Godmother (Player.log 2026-12-16, rounds 14 and 15; Player-prev.log
+        2026-12-09: 3/3 in the hand under a +1/+1 treasure, 2/2 on arrival, 3/3 after).
+        """
+        slot, char.position = char.position, 0  # (it stands nowhere: Sting's "first character" is not for it)
+        try:
+            lent_attack, lent_health = self.aura_stats(char)
+        finally:
+            char.position = slot
+        own_attack, own_health = char.own_aura_stats()
+        char._base_attack = max(char._base_attack - lent_attack - own_attack, 0)
+        char._base_health = max(char._base_health - lent_health - own_health, 1)
 
     # The tribes that have an "everywhere" effect, and what one step of it gives a card: (attack, health). The
     # Chupacabra's Slay gives all your Monsters everywhere +1 Attack (golden +2); Puff Puff's and Baby Puff Puff's Last
@@ -346,7 +382,7 @@ class Player(EventManager):
         self._attack_slot = None
         self.graveyard = []
         self._last_attacker = None
-        self.attacked_character = None
+        self.attacked_characters = set()
         self.bonus_attacks = []
         self.combat_records = []
         self.completed_quests = []
@@ -467,14 +503,14 @@ class Player(EventManager):
         for char in characters:
             self.drop_effects(char)
 
-    def leave_board(self, char: 'Character', **kwargs):
-        """Takes a character off the board (to the graveyard unless kill=False). Its abilities stay until drop_effects."""
+    def leave_board(self, char: 'Character', hold_slot=False, **kwargs):
+        """Takes a character off the board (to the graveyard unless kill=False). Its abilities stay until drop_effects.
+        hold_slot: it still stands in its slot (nothing can be summoned there) until release_slot."""
         kill = kwargs.get('kill', True)
         if logger.isEnabledFor(logging.INFO):
             logger.info(f'Despawning {char.pretty_print()}')
-        position = char.position
-        if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
-            self.__characters[position] = None
+        if not hold_slot:
+            self.release_slot(char)
 
         char.left_board = True
         if kill:
@@ -485,6 +521,11 @@ class Player(EventManager):
                 logger.info(f'{char.pretty_print()} died')
 
         char('Despawn', **kwargs)
+
+    def release_slot(self, char: 'Character'):
+        position = char.position
+        if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
+            self.__characters[position] = None
 
     def drop_effects(self, char: 'Character'):
         """Ends the support and aura of a character that has left the board."""
@@ -661,6 +702,7 @@ class Player(EventManager):
                 'golden': character.golden,
                 'cost': character.cost,
                 'tribes': [tribe.name.lower() for tribe in character.tribes],
+                'own_stats': True,  # (a card in the hand has what it has by itself: work_out_own_stats)
             }
             for character in self.hand
         ]

@@ -629,15 +629,26 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
     def death_kwargs(char):
         return kwargs | {'reason': reasons[char]} if reasons and char in reasons else kwargs
 
-    for char in dead:
-        char.player.leave_board(char, **death_kwargs(char))
-    # Their auras and supports end as they leave, before anything else happens (a Sarcophagus that fired for one of
-    # them hit a character that a Soltak Ancient dying alongside had kept from harm). What they gave each other stays
-    # on them (roll_back leaves the dead as they died).
-    for char in dead:
-        char.player.drop_effects(char)
+    # A dead character with a Last Breath keeps its slot until the slays have played, the others leave at once (the
+    # attacker's slays see to what they leave behind): a Southern Siren that died slaying summoned its copy into its
+    # own slot, while a Princess Peep that died slaying under Trophy Hunter put her slay Sheep around hers, then her
+    # Last Breath's Sheep into it (2026-12-16: a Siren with no free slot but its own, a golden Peep, a Pea).
+    holding = [char for char in dead if char.last_breath and char in getattr(after_leaving, 'slayers', ())]
+
+    def leave(chars):
+        for char in chars:
+            char.player.leave_board(char, hold_slot=char in holding, **death_kwargs(char))
+        # Their auras and supports end as they leave, before anything else happens (a Sarcophagus that fired for one
+        # of them hit a character that a Soltak Ancient dying alongside had kept from harm). What they gave each
+        # other stays on them (roll_back leaves the dead as they died).
+        for char in chars:
+            char.player.drop_effects(char)
+
+    leave(dead)
     if after_leaving is not None:
         after_leaving()
+    for char in holding:
+        char.player.release_slot(char)
 
     stack = EventStack()
     executors, queue = [], []
@@ -655,8 +666,12 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:
-        if event not in char._events.get('OnDeath', ()):
+        if event not in char._events.get('OnDeath', ()) and not char.player.is_on_board(char):
             continue  # (gone since: one Last Breath can take another's place)
+        # A character that is back on the board (Phoenix Feather's return plays before the rest) has had what its side
+        # lent it taken off and lent again as it arrived, so the events it died with are no longer the ones it holds.
+        # It died, though: its death still sets off what it set off (a Court Wizard's bonus attack for the Royal that
+        # was attacked and killed, whether or not a Phoenix Feather brought it back).
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Firing {event} for {char.pretty_print()}')
         executor.execute(event, **char_kwargs)

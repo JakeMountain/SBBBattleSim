@@ -127,7 +127,7 @@ ARRIVAL_CASES = {
 def test_under_beauty_an_aura_or_support_for_good_or_evil_characters_reaches_a_neutral_one(case, beauty):
     back, treasures, with_beauty, without = ARRIVAL_CASES[case]
     player = make_player(characters=[make_character(position=1), *back], treasures=treasures,
-                         hand=[make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'])],
+                         hand=[make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], own_stats=True)],
                          hero=BEAUTY if beauty else NO_HERO)
     fight(player, hits_hard_and_first(), limit=1)
 

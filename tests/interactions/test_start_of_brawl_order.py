@@ -257,10 +257,47 @@ def test_only_the_spells_that_act_in_the_shop_skip_the_start_of_the_brawl(spell_
     events = [event for event in player._events.get('OnStart', ()) if event.kwargs.get('spell') == spell_id]
     acts_in_the_shop = spell_registry[spell_id].acts_in_the_shop
     assert bool(events) != acts_in_the_shop
-    assert acts_in_the_shop == (spell_id == "SBB_SPELL_ANGEL'SBLESSING")
+    assert acts_in_the_shop == (spell_id in ("SBB_SPELL_ANGEL'SBLESSING", 'SBB_SPELL_RIDEOFTHEVALKYRIES'))
 
 
 def test_a_random_start_of_brawl_spell_can_still_be_a_blessing():
     """The Deck of Many Things casts a random spell at the start of the brawl: a Blessing cast then does act."""
     from sbbbattlesim.utils import _spell_pool
     assert "SBB_SPELL_ANGEL'SBLESSING" in {cls.id for cls in _spell_pool('start', 6, START_OF_FIGHT_SPELLS)}
+
+
+# --- buffs to your own characters are already on the board a fight starts from ------------------------------------------
+
+VALKYRIES = 'SBB_SPELL_RIDEOFTHEVALKYRIES'
+BLESSING = "SBB_SPELL_ANGEL'SBLESSING"
+
+
+def _board_after_the_start(spells):
+    player = make_player(raw=True, characters=[make_character(position=1, attack=7, health=9),
+                                               make_character(position=2, attack=3, health=3)], spells=spells)
+    enemy = make_player(raw=True, characters=[make_character(attack=0, health=100)])
+    fight(player, enemy, limit=0)
+    return [(player.characters[slot].attack, player.characters[slot].health) for slot in (1, 2)]
+
+
+@pytest.mark.parametrize('spell_id', [VALKYRIES, BLESSING])
+def test_a_buff_to_your_characters_held_as_a_spell_is_not_cast_again_at_the_start(spell_id):
+    """The board a fight starts from has the effect already, yours or an opponent's: Ride of the Valkyries cast in the
+    shop (Player.log 2026-12-16 #6, #26), an opponent's held one (#15, shared-beauty #11: no FX, no +4 at the start),
+    Blessing of Athena (two corpus fights)."""
+    assert _board_after_the_start([spell_id]) == [(7, 9), (3, 3)]
+
+
+def test_a_random_cast_of_ride_of_the_valkyries_does_act():
+    """The Deck of Many Things casts a random spell at the start of the brawl, Valkyries included (2026-12-11-b)."""
+    from sbbbattlesim.utils import _spell_pool
+    assert VALKYRIES in {cls.id for cls in _spell_pool('start', 6, START_OF_FIGHT_SPELLS)}
+
+
+@pytest.mark.parametrize('spell_id', ['SBB_SPELL_FALLINGSTARS', 'SBB_SPELL_EARTHQUAKE'])
+def test_a_spell_that_needs_the_enemy_still_acts_at_the_start(spell_id):
+    # (Player-prev.log: Earthquake and Pigomorph acted at the start of their fights.)
+    player = make_player(raw=True, characters=[make_character(position=1, attack=7, health=9)], spells=[spell_id])
+    enemy = make_player(raw=True, characters=[make_character(position=1, attack=0, health=100)])
+    fight(player, enemy, limit=0)
+    assert enemy.characters[1].health < 100

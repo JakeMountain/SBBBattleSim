@@ -188,21 +188,23 @@ def _who_goes_first(player):
     return count
 
 
-def _slay(attack_character, killed_character, early, **kwargs):
-    """attack_character's slay events (OnAttackAndKill) for killing killed_character: the ones that come before the
-    dead leave the board (`before_deaths`: Trophy Hunter's), or the others."""
-    events = [event for event in attack_character._events.get('OnAttackAndKill', ())
-              if getattr(event, 'before_deaths', False) == early]
+def _slay(attack_character, killed_character, **kwargs):
+    """attack_character's slay events (OnAttackAndKill) for killing killed_character, in the order of their priority."""
+    events = list(attack_character._events.get('OnAttackAndKill', ()))
     if not events:
         return
     kwargs = dict(reason=ActionReason.SLAY, killed_character=killed_character) | kwargs
-    with EventStack().open(**kwargs) as executor:
-        for event in sorted(events, key=dispatch_key, reverse=True):
-            if event not in attack_character._events.get('OnAttackAndKill', ()):
-                continue
+    stack = EventStack()
+    for event in sorted(events, key=dispatch_key, reverse=True):
+        if event not in attack_character._events.get('OnAttackAndKill', ()):
+            continue
+        # Each slay ability plays with what it sets off: the watchers of the slay and the extra triggers Baba Yaga
+        # gives it (OnSlay) come right after it, before the next ability (Empress Pea: five triggers of each of her
+        # Riverwish Mermaids, then those of her Last Breath slay; Player.log 2026-12-16 fights 14 and 15).
+        with stack.open(**kwargs) as executor:
             executor.execute(event, **kwargs)
-            if event.recorded:
-                attack_character.player.combat_records.append(Record(event=event))
+        if event.recorded:
+            attack_character.player.combat_records.append(Record(event=event))
 
 
 def attack(attack_position, attacker, defender, **kwargs):
@@ -270,40 +272,43 @@ def attack(attack_position, attacker, defender, **kwargs):
     attacker_damage = defend_character.generate_attack(target=attack_character, source=defend_character, reason=ActionReason.DAMAGE_WHILE_DEFENDING, attacking=False)
     defender_damage = attack_character.generate_attack(target=defend_character, source=attack_character, reason=ActionReason.DAMAGE_WHILE_ATTACKING, attacking=True)
 
+    # The bonus attacks this attack sets off (Court Wizard) are its own: they play once it has played out, each with
+    # what it sets off in turn, before the bonus attacks that an attack higher up is still waiting to make.
+    outer_bonus_attacks, defender.bonus_attacks = defender.bonus_attacks, []
+
     hits = [defender_damage] if attack_character.ranged else [attacker_damage, defender_damage]
     for hit in hits:
         hit.execute()
     Action.hold_deaths(*hits)
-    previous_attacked, defender.attacked_character = defender.attacked_character, defend_character
+    # Everything the attack damages was attacked: Doombreath's also hits the characters behind its target.
+    previous_attacked, defender.attacked_characters = defender.attacked_characters, set(defender_damage.targets)
 
-    # SLAY: a slay plays once the dead have left the board, before the effects of their deaths: the log shows the
-    # slay first, and a Southern Siren that died slaying summoned its copy into its own slot. A Trophy Hunter's Last
-    # Breath slays come before that, while the dead still hold their slots: a Princess Peep that died slaying put her
-    # slay Sheep around her own slot, and then her Last Breath's Sheep into it.
+    # SLAY: a slay plays once the dead have left the board, before the effects of their deaths (action.die_together
+    # says who leaves when): the log shows the slay first, and a Southern Siren that died slaying summoned its copy
+    # into its own slot.
     killed = [char for char in defender_damage.targets if char.dead]
-    for char in killed:
-        _slay(attack_character, char, early=True, **kwargs)
 
     def slay_and_post_attack():
         for char in killed:
-            _slay(attack_character, char, early=False, **kwargs)
+            _slay(attack_character, char, **kwargs)
         # for copycat to work properly
         attack_character('OnPostAttack', attack_position=attack_position, defend_position=defend_position,
                          reason=ActionReason.POST_ATTACK, **kwargs)
 
+    slay_and_post_attack.slayers = (attack_character,)
     # Both fighters die together (action.die_together)
     Action.resolve_together(*hits, after_leaving=slay_and_post_attack, attacker=attack_character.player)
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)
 
-    defender.attacked_character = previous_attacked
+    defender.attacked_characters = previous_attacked
 
     # Bonus attacks (Court Wizard) happen once everything this attack set off has played out
     # (from the slot the character holds now: it may have been brought back into another one since it was queued).
     # A bonus attack, like any attack, goes at the bonus attacker's enemy: not back at whoever made this attack, which
     # is the Wizard's own side when Cupid turns a character on its own side (TO-004).
-    while defender.bonus_attacks:
-        bonus_character = defender.bonus_attacks.pop(0)
+    bonus_attacks, defender.bonus_attacks = defender.bonus_attacks, outer_bonus_attacks
+    for bonus_character in bonus_attacks:
         if defender.is_on_board(bonus_character):
             attack(attack_position=bonus_character.position, attacker=defender, defender=defender.opponent)

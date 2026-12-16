@@ -265,3 +265,49 @@ def test_the_world_tree_makes_every_character_a_royal_for_the_court_wizard(tribe
     log = _fight(player, enemy, limit=1)
 
     assert [attacker.id for attacker, _, _ in log] == ['', 'SBB_CHARACTER_COURTWIZARD']
+
+
+def test_a_royal_killed_by_the_splash_of_the_attack_counts_as_attacked_and_killed():
+    """"Attacked" is every character the attack damages, not only its target: Doombreath's splash killed a Wizard and
+    a Royal behind the target, and each brought a bonus attack (Player.log 2026-12-16, round 16)."""
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1000),
+        make_character(position=5, attack=1, health=1, tribes=['royal']),   # behind slot 1: caught by the splash
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=1000),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(id='SBB_CHARACTER_DOOMBREATH', attack=10, health=1000)],
+                        treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    assert player.characters[5] is None
+    assert [attacker.id for attacker, _, _ in log] == ['SBB_CHARACTER_DOOMBREATH', 'SBB_CHARACTER_COURTWIZARD']
+
+
+def test_a_royal_that_comes_back_still_set_off_the_wizard():
+    """A Phoenix Feather return puts the same Royal back on the board: that doesn't undo the Wizard's reaction to the
+    death (Player.log 2026-12-16, round 16, the dueling Wizards)."""
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=9, health=1, tribes=['royal']),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=1000),
+    ], treasures=['SBB_TREASURE_PHOENIXFEATHER'])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=1000)],
+                        treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    assert player.characters[1] is not None        # it came back
+    assert [attacker.id for attacker, _, _ in log] == ['', 'SBB_CHARACTER_COURTWIZARD']
+
+
+def test_a_bonus_attack_is_played_with_the_attack_that_set_it_off_before_the_attacks_queued_beside_it():
+    """Each attack has its own bonus queue, and what an attack sets off plays before its queued siblings. My Royal
+    dies, queueing my Wizards A and B; A's bonus attack kills their Royal, their Wizard attacks and kills my second
+    Royal, which queues A and B again: those two play inside that attack, before the B still waiting from the first."""
+    royal = lambda position: make_character(position=position, attack=1, health=1, tribes=['royal'])
+    wizard = lambda position: make_character(id='SBB_CHARACTER_COURTWIZARD', position=position, attack=4, health=1000)
+    player = make_player(raw=True, characters=[royal(1), royal(5), wizard(6), wizard(7)])
+    enemy = make_player(raw=True, characters=[royal(1), royal(5), wizard(6)],
+                        treasures=["SBB_TREASURE_HERMES'BOOTS"])
+    log = _fight(player, enemy, limit=1)
+
+    order = [('mine' if attacker.player is player else 'theirs', attacker.position) for attacker, _, _ in log]
+    assert order == [('theirs', 1), ('mine', 6), ('theirs', 6), ('mine', 6), ('mine', 7), ('mine', 7)]
