@@ -18,6 +18,7 @@ class CaptainCrocLastBreath(OnDeath):
     plays twice summons them twice.
     """
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         croc = self.manager

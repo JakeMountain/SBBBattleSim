@@ -5,7 +5,8 @@ A fight begins with three phases (combat.fight):
 
 1. OnSetup: the board is counted and the auras that need the whole board are put in place (`Setup`).
 2. OnStart: the start-of-brawl effects (`StartOfBrawl`). Higher plays first. Effects in the same band play in the order
-   they were created (see events.dispatch_key).
+   they were created (see events.dispatch_key), except in a band of `RANDOM_ORDER`, where the game plays them in an
+   order it picks at random each fight (the fight's rng picks the next one, so a replay can steer it).
 3. OnStartAttack: bonus attacks at the start of brawl (Lightning Dragon). Not a band: it is a phase of its own, after
    every OnStart effect, because the logged fights show it last whatever came before it.
 
@@ -18,8 +19,9 @@ this order, with no counterexample, and none of the bands below contradicts them
 
     Ivory Owl before a spell (Smite)                          1 fight
     Lordy before a spell (Lightning Bolt)                     1 fight
-    King Arthur before the Helm of the Ugly Gosling           1 fight
-    Robin Wood before the Helm                                2 fights (TO-007)
+    King Arthur, Heartwood, Ivory Owl, Lordy before Robin Wood and the Helm of the Ugly Gosling, and those two before
+    the Round Table                                           every logged fight (TO-007)
+    Robin Wood and the Helm: either may play first            the same player's: Robin first 8 times, Helm 4 (TO-007)
     Robin Wood before Jack's Jumping Beans                    1 fight
     Helm before a spell (Lightning Bolt)                      1 fight
     Jack's Jumping Beans before a spell (Lightning Bolt)      1 fight (the same band: their order is the order they
@@ -60,7 +62,7 @@ class StartOfBrawl(IntEnum):
     # Ivory Owl: +2/+2 to your characters. Likely: before a spell, in one logged fight (the Owl's buff, then Smite).
     IVORY_OWL = 120
 
-    # Heartwood Elder: its supported Treants. Hypothesis (original authors).
+    # Heartwood Elder: its supported Treants. Likely: before Robin Wood and the Helm in every logged fight (TO-007).
     HEARTWOOD_ELDER = 100
 
     # Lordy: +2/+2 per Dwarf. Likely before spells: Lordy, then Lightning Bolt, in one logged fight.
@@ -72,14 +74,15 @@ class StartOfBrawl(IntEnum):
     # Ashwood Elm: its Health as Attack for your Treants. Hypothesis (original authors; no log shows its buff).
     ASHWOOD_ELM = 70
 
-    # Robin Wood: -7 to the strongest enemy and +7 to your weakest. Likely before the Helm (TO-007, 2 of 2 fights), and
-    # before Jack's Jumping Beans (1 fight).
-    ROBIN_WOOD = 50
+    # Robin Wood (-7 to the strongest enemy, +7 to your weakest) and the Helm of the Ugly Gosling (+10/+10 to your
+    # weakest): one band, played in a random order (RANDOM_ORDER). The same player's golden Robin and Helm, kept from
+    # fight to fight, played Robin first in 3 fights and the Helm first in 2, whatever their slots or who attacked
+    # first; another player's two Robins played one before their Helm and one after; and the two players' Robins and
+    # Helm interleave (TO-007). Both play after King Arthur, Heartwood, Lordy and Ivory Owl and before the Round Table,
+    # Jack's Jumping Beans and the spells (every logged fight).
+    ROBIN_WOOD_AND_HELM = 50
 
-    # Helm of the Ugly Gosling: +10/+10 to your weakest. Likely after Robin Wood and before spells (see above).
-    UGLY_GOSLING_HELM = 45
-
-    # The Round Table: evens out Attack and Health. Hypothesis (original authors).
+    # The Round Table: evens out Attack and Health. Likely: after Robin Wood and the Helm in every logged fight.
     ROUND_TABLE = 30
 
     # Poison Apple is the one spell that plays before the others. Hypothesis (original authors: "fix poison apple prio").
@@ -101,14 +104,19 @@ DOCUMENTED = {
     Setup.BOARD_COUNT: ('hypothesis', "Eye of Ares, Monkey's Paw, Fallen Angel"),
     StartOfBrawl.SNAPSHOT: ('hypothesis', 'The Great and Powerful (Storm King)'),
     StartOfBrawl.IVORY_OWL: ('likely', 'Ivory Owl'),
-    StartOfBrawl.HEARTWOOD_ELDER: ('hypothesis', 'Heartwood Elder'),
+    StartOfBrawl.HEARTWOOD_ELDER: ('likely', 'Heartwood Elder'),
     StartOfBrawl.LORDY: ('likely', 'Lordy'),
     StartOfBrawl.KING_ARTHUR: ('likely', 'King Arthur'),
     StartOfBrawl.ASHWOOD_ELM: ('hypothesis', 'Ashwood Elm'),
-    StartOfBrawl.ROBIN_WOOD: ('likely', 'Robin Wood'),
-    StartOfBrawl.UGLY_GOSLING_HELM: ('likely', 'Helm of the Ugly Gosling'),
-    StartOfBrawl.ROUND_TABLE: ('hypothesis', 'The Round Table'),
+    StartOfBrawl.ROBIN_WOOD_AND_HELM: ('likely', 'Robin Wood and Helm of the Ugly Gosling, in a random order'),
+    StartOfBrawl.ROUND_TABLE: ('likely', 'The Round Table'),
     StartOfBrawl.POISON_APPLE: ('hypothesis', 'Poison Apple'),
     StartOfBrawl.ORDINARY: ('likely', "spells, Deck of Many Things, Jack's Jumping Beans, Mirror Mirror, Lancelot"),
     StartOfBrawl.RING_OF_METEORS: ('hypothesis', 'Ring of Meteors'),
 }
+
+
+# Bands whose effects the game plays in an order of its own choosing, different from fight to fight with the same
+# boards: the fight's rng picks which plays next (events.EventManager.get). Everywhere else a band plays in creation
+# order.
+RANDOM_ORDER = {'OnStart': frozenset({StartOfBrawl.ROBIN_WOOD_AND_HELM})}

@@ -30,15 +30,14 @@ class TrojanDonkeySummon(OnDamagedAndSurvived):
             if not self.manager.dead:
                 player.summon_random(self.manager.position, valid_summons)
 
-        # When one effect hurts several characters (Falling Stars, Ring of Meteors) the summon comes after the
-        # deaths ("stars -> units die -> donkey ability"), so that a slot they freed can take it (Action.hits_several).
-        # A fight's damage hurts one character, so the only death in it is the other fighter's, which the game plays
-        # after the summon.
-        if action is None or not action.hits_several:
+        # The summon comes at once if there is room, in the middle of an effect that hurts several characters (Falling
+        # Stars: a Baby Dragon arrived before the stars hit the next character). With no room it waits for the deaths
+        # the hit caused and their Last Breaths, then takes a slot they left, if any is still free (TO-031). After an
+        # attack's hit nothing on the Donkey's side has died, so waiting changes nothing there.
+        if action is None or self.manager.player.has_room:
             summon()
         else:
             action.after_resolve(summon)
-
 
 class CharacterType(Character):
     display_name = 'Trojan Donkey'

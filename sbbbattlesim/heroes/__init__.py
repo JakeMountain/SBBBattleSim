@@ -17,6 +17,7 @@ class Hero(OncePerBrawl):
 
     attacks_first = False  # "You attack first" (Sad Dracula); the engine counts these, see combat.who_goes_first
     doubles_treasures_up_to_level = 0  # treasures of this level or less count double (Celestial Tiger); see Treasure.times
+    support_bonus = (0, 0)  # what each of your Supports lends on top of its own stats (Pup); see action.Support
 
     def __init__(self, player: 'Player'):
         self.player = player

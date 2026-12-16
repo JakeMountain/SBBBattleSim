@@ -7,6 +7,7 @@ from sbbbattlesim.utils import Tribe
 
 class PrincessPeepDeath(OnDeath):
     last_breath = True
+    summons = True
 
     def handle(self, stack, reason, *args, **kwargs):
         stat = 2 if self.source.golden else 1

@@ -22,7 +22,7 @@ class CharacterType(Character):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.cinderella_on_spell_cast_event = None
-        if not self.golden:
+        if self.quest_active:
             self.cinderella_on_spell_cast_event = self.player.register(CinderellaOnSpellCast, source=self, board_only=True)
 
     def progress_quest(self, amount):

@@ -439,3 +439,19 @@ def test_fog(ranged, one_att):
 
     assert len(fogbuffs) == (1 if ranged and not one_att else 0)
     # TODO: test with singing swords
+
+
+@pytest.mark.parametrize('heal', (False, True), ids=('', 'then_healed'))
+def test_shrivels_health_is_taken_off_current_health_not_max(heal):
+    """-12 Attack, and -12 Health the game shows as damage taken (`0/19(-12)`): max Health stays, so a heal gives it
+    back."""
+    player = make_player(raw=True, spells=['SBB_SPELL_ENFEEBLEMENT'])
+    enemy = make_player(raw=True, characters=[make_character(attack=30, health=30)])
+    fight(player, enemy, limit=0)
+
+    char = enemy.characters[1]
+    assert (char.attack, char.health, char.max_health) == (18, 18, 30)
+    if heal:
+        from sbbbattlesim.action import Heal
+        Heal(source=char, targets=[char], heal=-1, reason=ActionReason.SHRIVEL).resolve()
+        assert (char.attack, char.health) == (18, 30)

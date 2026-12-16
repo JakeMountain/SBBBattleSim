@@ -229,3 +229,39 @@ def test_court_wizard_that_changed_slots_attacks_from_the_slot_it_holds():
     attack(attack_position=1, attacker=enemy, defender=player)
 
     assert wizard in attackers and bystander not in attackers
+
+
+@pytest.mark.parametrize('golden', (False, True))
+def test_a_bonus_attack_goes_at_the_wizards_enemy_even_when_its_own_side_killed_the_royal(golden):
+    """A bonus attack, like any attack, is made at the Wizard's enemy. When Cupid turns one of the Wizard's own
+    characters on its own side and that kills a Royal, the attack that killed it came from the Wizard's side: the
+    bonus attack still goes at the other player (game.log 2026-12-14, round 14), never at the Wizard's own side."""
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=['royal']),
+        make_character(position=5, attack=5, health=50),  # Cupid hits this one, and it turns on the Royal
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=50, golden=golden),
+    ])
+    enemy = make_player(raw=True, characters=[make_character(id='SBB_CHARACTER_CUPID', attack=1, health=30)],
+                        treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    wizard_attacks = [(attacker.player, defender.player) for attacker, defender, _ in log
+                      if attacker.id == 'SBB_CHARACTER_COURTWIZARD']
+    assert wizard_attacks == [(player, enemy)]
+    assert player.characters[5] is not None and player.characters[5].health == 50 - 1 - 1  # (Cupid, the Royal: not the Wizard)
+    assert enemy.characters[1].health == 30 - 4
+
+
+@pytest.mark.parametrize('tribes', (['good'], ['evil', 'monster'], ['animal']))
+def test_the_world_tree_makes_every_character_a_royal_for_the_court_wizard(tribes):
+    """"Your characters count as all types": with The World Tree any character of the Wizard's side that is attacked
+    and killed sets off its bonus attack (game.log 2026-12-14, round 14: a Statue, a Wizard's Familiar and Nian did)."""
+    player = make_player(raw=True, characters=[
+        make_character(position=1, attack=1, health=1, tribes=tribes),
+        make_character(id='SBB_CHARACTER_COURTWIZARD', position=6, attack=4, health=2),
+    ], treasures=['SBB_TREASURE_RADIANTPRISM'])
+    enemy = make_player(raw=True, characters=[make_character(attack=5, health=50)],
+                        treasures=['''SBB_TREASURE_HERMES'BOOTS'''])
+    log = _fight(player, enemy, limit=1)
+
+    assert [attacker.id for attacker, _, _ in log] == ['', 'SBB_CHARACTER_COURTWIZARD']

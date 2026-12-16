@@ -10,6 +10,7 @@ from typing import List
 import copy
 
 from sbbbattlesim.record import Record
+from sbbbattlesim.start_of_brawl import RANDOM_ORDER
 
 logger = logging.getLogger(__name__)
 
@@ -152,14 +153,21 @@ class OnSummon(Event):
 class OnDeath(Event):
     '''A character dies'''
     last_breath: typing.ClassVar[bool] = False
-    # A Last Breath that gives something to a group of the player's characters (Good Boy: "your other Good
-    # characters"). It plays after the hand summon its death set off (TO-022 in combat-trigger-order.md): the card
-    # that came out of the hand is one of "your characters" by then. See action.die_together.
-    group_buff: typing.ClassVar[bool] = False
+    # A Last Breath that puts characters on the board (Black Cat's Cat, Baby Bear's Papa Bear, Wombats in Disguise).
+    # The order of a death step (TO-022 in combat-trigger-order.md, action.die_together): the Last Breaths that summon,
+    # then the hand summons the deaths set off (Time Flies), then every other Last Breath, on both sides. So a
+    # summoning Last Breath takes the dead character's slot first, and the other Last Breaths (Good Boy's buff,
+    # Wretched Mummy's damage) can reach the card that came out of the hand.
+    summons: typing.ClassVar[bool] = False
+    # Where a summoning Last Breath plays among the other summoning ones of its death step: higher plays later, on
+    # either side. Three Big Pigs' plays after every other summoning Last Breath (TO-040): its Pigs came after the
+    # Mama Bear of a Papa Bear and the swallowed character of a Captain Croc that died with it, on its own side and
+    # the other's, though by slot it would have gone first.
+    summon_rank: typing.ClassVar[int] = 0
     # A trigger on a death that brings a card out of the hand (Time Flies, Mordred), and whether it arrives before
-    # the group_buff Last Breaths (Time Flies: seen in a played fight; Mordred: hypothesis, so it doesn't).
+    # the Last Breaths that don't summon (Time Flies: seen in played fights; Mordred: hypothesis, so it doesn't).
     summons_from_hand: typing.ClassVar[bool] = False
-    arrives_before_group_buffs: typing.ClassVar[bool] = False
+    arrives_before_other_last_breaths: typing.ClassVar[bool] = False
 
     def hand_summon_pending(self) -> bool:
         """Whether this death will bring a card out of the hand (for summons_from_hand triggers)."""
@@ -311,6 +319,21 @@ def _event_base(event_class):
     return inspect.getmro(event_class)[1].__name__
 
 
+def _pick_at_random(evt, evts, processed_events):
+    """In a band the game plays in a random order (start_of_brawl.RANDOM_ORDER): which of its events still to play
+    goes next, picked by the fight's rng (so a replay can steer it). Returns it and the events left."""
+    tied = [e for e in (evt, *evts) if e.priority == evt.priority and e.active()]
+    if len(tied) < 2:
+        return evt, evts
+    owner = evt.manager
+    chosen = getattr(owner, 'player', owner).rng.choice(tied)
+    if chosen is evt:
+        return evt, evts
+    processed_events.discard(evt)
+    processed_events.add(chosen)
+    return chosen, [evt] + [e for e in evts if e is not chosen]
+
+
 class EventManager:
     def __init__(self):
         self._events = collections.defaultdict(set)
@@ -351,6 +374,7 @@ class EventManager:
 
         sorting_lambda = dispatch_key
         evts = sorted(evts, key=sorting_lambda, reverse=True)
+        random_bands = RANDOM_ORDER.get(event)
 
         priority = None
 
@@ -369,6 +393,9 @@ class EventManager:
                 priority = evt.priority
             elif evt.priority > priority:
                 continue
+
+            if random_bands is not None and evt.priority in random_bands:
+                evt, evts = _pick_at_random(evt, evts, processed_events)
 
             if evt.active():
                 yield evt

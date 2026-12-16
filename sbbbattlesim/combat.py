@@ -292,7 +292,7 @@ def attack(attack_position, attacker, defender, **kwargs):
                          reason=ActionReason.POST_ATTACK, **kwargs)
 
     # Both fighters die together (action.die_together)
-    Action.resolve_together(*hits, after_leaving=slay_and_post_attack)
+    Action.resolve_together(*hits, after_leaving=slay_and_post_attack, attacker=attack_character.player)
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)
@@ -300,8 +300,10 @@ def attack(attack_position, attacker, defender, **kwargs):
     defender.attacked_character = previous_attacked
 
     # Bonus attacks (Court Wizard) happen once everything this attack set off has played out
-    # (from the slot the character holds now: it may have been brought back into another one since it was queued)
+    # (from the slot the character holds now: it may have been brought back into another one since it was queued).
+    # A bonus attack, like any attack, goes at the bonus attacker's enemy: not back at whoever made this attack, which
+    # is the Wizard's own side when Cupid turns a character on its own side (TO-004).
     while defender.bonus_attacks:
         bonus_character = defender.bonus_attacks.pop(0)
         if defender.is_on_board(bonus_character):
-            attack(attack_position=bonus_character.position, attacker=defender, defender=attacker)
+            attack(attack_position=bonus_character.position, attacker=defender, defender=defender.opponent)

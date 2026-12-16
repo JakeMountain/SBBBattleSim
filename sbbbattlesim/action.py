@@ -145,6 +145,7 @@ class ActionReason(enum.Enum):
     PUP_BUFF = 313
     BEAUTY_TRIBE_SHIFT = 314
     TROPHY_HUNTER_ATTACK_BUFF = 315
+    BIG_BAD_WOLF_BUFF = 316
 
     BLESSING_OF_ATHENA = 401
     LUNAS_GRAVE = 402
@@ -243,7 +244,7 @@ class Action:
         self.state = ActionState.CREATED
         self._char_buffer = set()
         self._killed_char_buffer = set()
-        self._after_resolve = []  # effects (Trojan Donkey's summon) that wait for the deaths this action causes
+        self._after_resolve = []  # effects (a Donkey's summon with no room) that wait for the deaths this action causes
         self._event_buffer = collections.defaultdict(list)
 
         if logger.isEnabledFor(logging.DEBUG):
@@ -489,16 +490,6 @@ class Action:
         self.state = ActionState.RESOLVED
         self._run_after_resolve()
 
-    @property
-    def hits_several(self) -> bool:
-        """
-        Whether the action hurts more than one character at once (Falling Stars, Ring of Meteors, a Lightning Bolt cast
-        twice is two actions). The game plays what the survivors set off (a Trojan Donkey's summon) after the deaths
-        such an action causes, so a slot they free can take it; the one hit of an attack comes first. Likely: one played
-        fight, "stars -> units die -> donkey ability" (combat-trigger-order.md, TO-031).
-        """
-        return len(self.targets) > 1
-
     def after_resolve(self, effect):
         """Do `effect()` once this action has resolved and the characters it killed are gone (at once if it has.)"""
         if self.state == ActionState.RESOLVED:
@@ -537,12 +528,12 @@ class Action:
                     char._death_held = True
 
     @staticmethod
-    def resolve_together(*actions: 'Action', after_leaving=None):
+    def resolve_together(*actions: 'Action', after_leaving=None, attacker=None):
         """
         Resolves actions whose characters die at the same moment, as one death (die_together): the two hits of an
         attack. (Resolving them one by one played the first one's deaths while the second's dead still held their
         slots.) `after_leaving()` runs once the dead have left the board, before their deaths' effects (an attack's
-        slay), or straight away if nobody died.
+        slay), or straight away if nobody died. `attacker`: the attacking player (die_together).
         """
         for action in actions:
             if action.state in (ActionState.CREATED, ActionState.ROLLED_BACK):
@@ -559,7 +550,8 @@ class Action:
                     dead.append(char)
                     reasons[char] = action.reason
         if dead:
-            die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving)
+            die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving,
+                         attacker=attacker)
         elif after_leaving is not None:
             after_leaving()
         for action in actions:
@@ -568,21 +560,21 @@ class Action:
                 action._run_after_resolve()
 
 
-def _death_priority(event, char):
+def _death_priority(event, arrivals):
     """
-    The priority a death event plays at. A group_buff Last Breath (Good Boy) plays just after the hand summons that
-    this death sets off and that arrive first (Time Flies), so what it gives reaches the card that came out: a
-    played fight had Time Flies come out of the hand, then Good Boy's buff reach it (TO-022). Summoning Last
-    Breaths (Black Cat's Cat) still take the slot before Time Flies, at their usual priority.
+    The priority a death event plays at, in a step whose deaths will bring cards out of the hand at `arrivals` (the
+    priorities of those hand summons that arrive before the other Last Breaths: Time Flies). A Last Breath that
+    doesn't summon plays just after them, on either side, so what it does can reach the card that came out: played
+    fights had Good Boy's buff reach the Time Flies his death brought out, and the other side's Wretched Mummy hit a
+    Time Flies that came out with it (TO-022). Last Breaths that summon (Black Cat's Cat) keep their usual priority,
+    so they still take the slot before Time Flies.
     """
-    if not event.group_buff:
+    if not event.last_breath or event.summons or not arrivals:
         return event.priority
-    arrivals = [other.priority for other in char._events.get('OnDeath', ())
-                if other.arrives_before_group_buffs and other.hand_summon_pending()]
-    return min([event.priority, *(priority - 5 for priority in arrivals)])
+    return min(event.priority, min(arrivals) - 5)
 
 
-def die_together(characters, first=None, reasons=None, after_leaving=None, **kwargs):
+def die_together(characters, first=None, reasons=None, after_leaving=None, attacker=None, **kwargs):
     """
     Characters that die at the same moment (the two fighters of an attack, the targets of one spell or effect) die
     together, as the game plays it:
@@ -598,11 +590,21 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
     Sarcophagus, summoning her Sheep (into the slot of the Puff Puff that died with the trade) before Puff Puff's own
     Last Breath. All of them are one order of the characters' death events, by priority, so the effects that come
     before Last Breaths by priority (Phoenix Feather, Charon, Coin of Charon) and after them (Mordred, Time Flies) keep
-    their place; at the same priority the watching effects come before the Last Breaths. The characters are taken
-    first player's first (combat.fight's first player: the log's own player, whose Last Breaths came first both
-    times the logs had Last Breaths on both sides), and on one side from the highest slot, as the log lists deaths.
+    their place, except that a Time Flies coming out of the hand goes before the Last Breaths that don't summon, on
+    both sides (`_death_priority`, TO-022); at the same priority the watching effects come before the Last Breaths.
+
+    Among the Last Breaths of one priority (TO-040, from 83 logged death steps with two or more Last Breaths):
+    a. those that summon come before those that don't, on both sides: a Three Big Pigs, attacked by a Wretched
+       Mummy, filled the board with its Pigs before the Mummy's Last Breath killed a character and freed a slot;
+       Princess Peep's, Papa Bear's or Black Cat's before a Friendly Spirit's, Monster Book's or Puff Puff's on the
+       attacking side. Three Big Pigs' plays after the other summoning ones (`OnDeath.summon_rank`).
+    b. then the attacking side's before the other side's (in an attack: `attacker`). Elsewhere the first player's
+       (combat.fight's seats), or `first` outside a fight.
+    c. then on one side from the highest slot, as the log lists the deaths (two Friendly Spirits, two Black Cats,
+       two Wombats in Disguise: the attacked one at slot 1 played after the one at slot 5).
 
     `first`: the player whose characters come first outside a fight (combat.fight gives the players their seats).
+    `attacker`: in an attack, the attacking player, whose characters come first.
     `reasons`: each character's reason for its death events, if not `kwargs['reason']`.
     `after_leaving()`: runs between 1 and 2 (an attack's slay: see combat.attack).
     """
@@ -618,7 +620,9 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
     for player in ([] if first is None else [first]) + [char.player for char in dead]:
         if player not in players:
             players.append(player)
-    if all(getattr(player, 'seat', None) is not None for player in players):
+    if attacker is not None:
+        players.sort(key=lambda player: player is not attacker)
+    elif all(getattr(player, 'seat', None) is not None for player in players):
         players.sort(key=lambda player: player.seat)
     dead.sort(key=lambda char: (players.index(char.player), -char.position))
 
@@ -637,12 +641,17 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
 
     stack = EventStack()
     executors, queue = [], []
+    # The hand summons these deaths will set off, read before any death event plays (TO-022).
+    arrivals = [event.priority for char in dead for event in char._events.get('OnDeath', ())
+                if event.arrives_before_other_last_breaths and event.hand_summon_pending()]
     for index, char in enumerate(dead):
         char_kwargs = death_kwargs(char)
         executor = stack.open(**char_kwargs)
         executors.append(executor)
         for event in char._events.get('OnDeath', ()):
-            queue.append(((-_death_priority(event, char), bool(event.last_breath), index, event.seq), event, char,
+            summons = not event.last_breath or event.summons
+            queue.append(((-_death_priority(event, arrivals), bool(event.last_breath), not summons,
+                           event.summon_rank if summons else 0, index, event.seq), event, char,
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:
@@ -675,8 +684,8 @@ class Buff(Action):
 class Support(Buff):
     """
     What a Support gives the characters it supports: the difference the supporter makes. One *application* of it is
-    its stats (`attack`, `health`: the card's, plus Pup the Magic Dragon's +2/+1) and one copy of each ability it
-    grants (`event`: Riverwish Mermaid's Slay, Baba Yaga's extra Slay triggers). A Support applies to a character
+    its stats (`attack`, `health`: the card's, plus its hero's `support_bonus`, Pup the Magic Dragon's +2/+1) and one
+    copy of each ability it grants (`event`: Riverwish Mermaid's Slay, Baba Yaga's extra Slay triggers). A Support applies to a character
     `applications(char)` times, and that one count is used for its stats, its granted abilities and the extra
     triggers they give. What a granted ability does later (Riverwish's +1/+1 on a slay) is not a support bonus, so
     nothing multiplies it again.
@@ -698,14 +707,20 @@ class Support(Buff):
     character). `permanent=True` is for the ones that give stats for good ("Treant Support: At the start of each
     brawl, +2/+2 permanently"): they keep their stats when the supporter leaves, and a copy or transform of the
     supported character keeps them too.
+
+    The hero's support bonus (Pup: "Your characters with Support give an additional +2/+1") is part of what a Support
+    lends while its supporter stands behind: not of a permanent one's start-of-brawl stats. A Heartwood Guardian under
+    Pup gave its Treants +2/+2, not +4/+3 (a played fight of 2026-12-14, round 13; no other log has a Pup Heartwood).
+    Whether Evil Eye and Empress Pea multiply the Heartwood's buff: hypothesis (card text; no log has had them together).
     """
     def __init__(self, source=None, attack: int = 0, health: int = 0, permanent: bool = False, *args, **kwargs):
         kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent) | kwargs
         self.permanent = permanent
 
-        if source.player.hero.id == 'SBB_HERO_GANDALF':
-            attack += 2
-            health += 1
+        if not permanent:
+            bonus_attack, bonus_health = source.player.hero.support_bonus
+            attack += bonus_attack
+            health += bonus_health
 
         super().__init__(source=source, attack=attack, health=health, *args, **kwargs)
 

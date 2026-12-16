@@ -8,9 +8,10 @@ from sbbbattlesim.utils import Tribe
 
 class HeartWoodOnStart(OnStart):
     """
-    "Treant Support: At the start of each brawl, +2/+2 permanently." A Support like any other (Evil Eye, Empress Pea
-    and Pup the Magic Dragon act on it, Horn of Olympus makes the back row support the front row, and it does nothing from the front
-    row), except that it gives its stats once, as the brawl starts, and they stay when it leaves.
+    "Treant Support: At the start of each brawl, +2/+2 permanently." A Support like any other (Horn of Olympus makes the
+    back row support the front row, and it does nothing from the front row), except that it gives its stats once, as
+    the brawl starts, and they stay when it leaves. Pup the Magic Dragon's +2/+1 isn't added to them (a played fight:
+    +2/+2 under Pup; see action.Support). Evil Eye and Empress Pea multiply them: hypothesis (card text, no log).
     """
     def handle(self, stack, *args, **kwargs):
         heartwood = self.source

@@ -675,3 +675,16 @@ def test_pup_shouldbuff():
 
     assert player.characters[1].attack == 1
     assert player.characters[1].health == 1
+
+
+def test_big_bad_wolf_gives_a_character_summoned_mid_fight_its_five_five():
+    """"Your characters have +5/+5": the board is logged with it (so a Black Cat 6/6 is 1/1 by itself), and the Cat its
+    Last Breath summons gets it on arrival."""
+    player = make_player(characters=[make_character(id='SBB_CHARACTER_BLACKCAT', position=1, attack=6, health=6)],
+                         hero='SBB_HERO_BIGBADWOLF')
+    enemy = make_player(characters=[make_character(position=1, attack=50, health=50)],
+                        spells=['SBB_SPELL_HERMESMAGICBEANS'])
+    fight(enemy, player, limit=1)
+    cat = player.characters[1]
+    assert cat.id != 'SBB_CHARACTER_BLACKCAT'
+    assert (cat.attack, cat.health) == (6, 6)

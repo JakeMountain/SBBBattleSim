@@ -225,6 +225,41 @@ def test_heartwood_elder_supports_the_treants_in_front_of_it_permanently(golden,
     assert stats(player.characters[2]) == (1, 1)
 
 
+PUP = 'SBB_HERO_GANDALF'
+
+
+@pytest.mark.parametrize('evil_eye', (False, True))
+@pytest.mark.parametrize('support_id, attack, health', STAT_SUPPORTS + (('SBB_CHARACTER_RIVERWISHMERMAID', 0, 0),))
+def test_pup_adds_2_1_to_what_each_support_lends_once_per_application(support_id, attack, health, evil_eye):
+    """Pup the Magic Dragon: "Your characters with Support give an additional +2/+1" (a Support that lends only an
+    ability, Riverwish Mermaid, too). It is part of the Support, so it applies as many times as the Support does."""
+    player = make_player(characters=[make_character(position=2, attack=10, health=10)], hero=PUP,
+                         treasures=[EVIL_EYE if evil_eye else ''])
+    arrive_at_start(player, (support_id, 6, False))
+    fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=0)
+
+    given = applications(None, evil_eye, False)
+    assert stats(player.characters[2]) == (10 + (attack + 2) * given, 10 + (health + 1) * given)
+
+
+@pytest.mark.parametrize('golden', (False, True))
+@pytest.mark.parametrize('pup', (False, True))
+def test_pup_adds_nothing_to_heartwoods_start_of_brawl_stats(golden, pup):
+    """Heartwood Guardian gives its Treants +2/+2 (+4/+4) once, for good, as the brawl starts: that isn't what a Support
+    lends while it stands behind, and Pup's +2/+1 isn't added to it (a played fight of 2026-12-14, round 13: a
+    Heartwood under Pup gave both Soltaks +2/+2)."""
+    player = make_player(
+        characters=[make_character(id='SBB_CHARACTER_ELDERTREANT', position=6, attack=5, health=7, golden=golden,
+                                   tribes=['good', 'treant']),
+                    make_character(position=2, attack=1, health=1, tribes=['treant']),
+                    make_character(position=3, attack=1, health=1, tribes=['treant'])],
+        hero=PUP if pup else None)
+    fight(player, make_player(characters=[make_character(attack=0, health=1)]), limit=0)
+
+    gain = 4 if golden else 2
+    assert stats(player.characters[2]) == stats(player.characters[3]) == (1 + gain, 1 + gain)
+
+
 @pytest.mark.parametrize('position', (1, 2, 3, 4))
 def test_heartwood_elder_in_the_front_row_supports_nobody(position):
     player = make_player(
