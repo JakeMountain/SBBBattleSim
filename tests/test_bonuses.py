@@ -209,8 +209,9 @@ def spear_of_achilles():
 
 
 def ride_of_the_valkyries():
-    """Give your characters +4 Attack this brawl."""
-    return dict(spells=['SBB_SPELL_RIDEOFTHEVALKYRIES']), (4, 0)
+    """Give your characters +4 Attack this brawl (cast at the start of the brawl, e.g. by a Deck of Many Things: one
+    held in the Spell zone is already on the board a fight starts from)."""
+    return dict(cast=['SBB_SPELL_RIDEOFTHEVALKYRIES']), (4, 0)
 
 
 @pytest.mark.parametrize('source', [jacks_jumping_beans, ugly_gosling_helm, spear_of_achilles, ride_of_the_valkyries],
@@ -222,6 +223,8 @@ def test_phoenix_feather_brings_a_character_back_with_its_this_brawl_bonuses(sou
                          spells=extra.get('spells', []))
     enemy = make_player(characters=[make_character(position=1, attack=100, health=1000)])
     char = player.characters[1]
+    for spell_id in extra.get('cast', []):
+        player.cast_spell(spell_id)
 
     fight(player, enemy, limit=1)
 

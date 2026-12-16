@@ -38,7 +38,6 @@ class Player(EventManager):
             spells_cast: (int, None) = None,
             knocked_out: bool = False,
             everywhere: (dict, None) = None,
-            shop_board: bool = False,
             *args,
             **kwargs
     ):
@@ -56,9 +55,6 @@ class Player(EventManager):
         self._hand_auras = {}  # character id -> the aura its cards in the hand give: one for all copies (see _hand_aura)
         self.spells = spells or []
         self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
-        # This is the board its player built in the shop, as that player's own client shows it: it has the "this
-        # brawl" buffs they cast there (`Spell.shown_in_your_shop`). An opponent's board comes without them.
-        self.shop_board = bool(shop_board)
         self.auras = set()
         self._abilities_changed = {}  # characters whose abilities or tribes changed: see reevaluate_auras
         self.level = level
@@ -393,12 +389,8 @@ class Player(EventManager):
         self.available_quests = set([char.id for char in self.valid_characters() if char.quest_counter > 0])
 
         for spl in self.spells:
-            if spl in utils.START_OF_FIGHT_SPELLS and not self._acted_in_the_shop(spell_registry[spl]):
+            if spl in utils.START_OF_FIGHT_SPELLS and not spell_registry[spl].acts_in_the_shop:
                 self.register(CastSpellOnStart, spell=spl, source=self, priority=spell_registry[spl].priority)
-
-    def _acted_in_the_shop(self, spell) -> bool:
-        """Is the spell's effect already on this side's board, so it isn't cast at the start of the brawl?"""
-        return spell.acts_in_the_shop or (self.shop_board and spell.shown_in_your_shop)
 
     def resolve_combat(self):
         self.opponent = None
@@ -718,5 +710,4 @@ class Player(EventManager):
             'hand': hand,
             'level': self.level,
             **({'knocked_out': True} if self.knocked_out else {}),
-            **({'shop_board': True} if self.shop_board else {}),
         }
