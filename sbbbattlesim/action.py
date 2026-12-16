@@ -171,6 +171,7 @@ class ActionReason(enum.Enum):
     LIGHTNING_BOLT = 455
     POISON_APPLE = 456
     FOG = 457
+    GINGERBREAD_KNIGHT_BUFF = 458
 
     COPYCAT_PROC = 501
     MEURTE_PROC = 502
@@ -318,6 +319,7 @@ class Action:
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Clearing char {char.pretty_print()}')
         attack, health = self.stats_on(char)
+        health -= char._health_absorbed.pop(self, 0)  # (a Poison Apple took it in: Character.reduce_health_to_one)
         if health != 0:
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'health to clear: {health} ; damage {char._damage} ; health {char._base_health}')

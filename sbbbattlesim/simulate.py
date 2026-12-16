@@ -35,6 +35,7 @@ def from_state(state: dict):
         hand = []
         mirhi_counter = 0
         knocked_out = False
+        health = ''
 
         for data in player_data:
             if data.zone == 'Char':
@@ -77,6 +78,7 @@ def from_state(state: dict):
                 spells.append(data.content_id)
 
         sim_data[player] = {
+            **({'health': int(health)} if hero is not None and health.lstrip('-').isdigit() else {}),
             'characters': characters,
             'treasures': treasures,
             'hero': hero,
