@@ -171,6 +171,7 @@ class ActionReason(enum.Enum):
     LIGHTNING_BOLT = 455
     POISON_APPLE = 456
     FOG = 457
+    GINGERBREAD_KNIGHT_BUFF = 458
 
     COPYCAT_PROC = 501
     MEURTE_PROC = 502
