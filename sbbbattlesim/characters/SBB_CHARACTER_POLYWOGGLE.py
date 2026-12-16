@@ -22,12 +22,15 @@ class PolyWoggleSlay(OnAttackAndKill):
             # game, a 4/4 under Cloak of the Assassin became a plain 4/8 Riverwish Mermaid). Its tribes are the new
             # card's own (it is another card; what the board lends is lent again on arrival), so the tribes half of
             # own_stats isn't used. See Character.own_stats for what each copy or transform takes.
+            # The new card starts from its own stats, doubled when golden: a golden Polywoggle with 12/8 of its own
+            # (10/6 gained) became a 16/18 golden Baba Yaga, 6/12 + 10/6 (Player.log 2026-12-09-b fight 25).
             own_attack, own_health, _ = self.manager.own_stats()
-            base = 2 if self.manager.golden else 1
+            multiplier = 2 if self.manager.golden else 1
+            base = multiplier  # (Polywoggle is a 1/1)
 
             new_char = char(
-                attack=char._attack + max(0, own_attack - base),
-                health=char._health + max(0, own_health - base),
+                attack=char._attack * multiplier + max(0, own_attack - base),
+                health=char._health * multiplier + max(0, own_health - base),
                 golden=self.manager.golden,
                 position=self.manager.position,
                 player=self.manager.player,
