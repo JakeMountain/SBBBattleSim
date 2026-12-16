@@ -6,6 +6,7 @@ from sbbbattlesim.utils import Tribe
 
 class SouthernSirenSlay(OnAttackAndKill):
     slay = True
+    before_deaths = False  # (its copy takes the slot of the Siren that died with its victim)
 
     def handle(self, killed_character, *args, **kwargs):
         if not killed_character:

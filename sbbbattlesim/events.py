@@ -237,6 +237,10 @@ class OnDamagedAndSurvived(Event):
 class OnAttackAndKill(Event):
     '''A character attacks something and kills it'''
     slay: typing.ClassVar[bool] = False
+    # Whether this slay plays while the dead still hold their slots (combat.attack), in its place among the attacker's
+    # slays: all of them but those that put a character where the dead stood (Southern Siren's copy, Polywoggle's
+    # transform), which need the slots free.
+    before_deaths: typing.ClassVar[bool] = True
 
     @classmethod
     def is_valid(cls):

@@ -196,13 +196,17 @@ def _slay(attack_character, killed_character, early, **kwargs):
     if not events:
         return
     kwargs = dict(reason=ActionReason.SLAY, killed_character=killed_character) | kwargs
-    with EventStack().open(**kwargs) as executor:
-        for event in sorted(events, key=dispatch_key, reverse=True):
-            if event not in attack_character._events.get('OnAttackAndKill', ()):
-                continue
+    stack = EventStack()
+    for event in sorted(events, key=dispatch_key, reverse=True):
+        if event not in attack_character._events.get('OnAttackAndKill', ()):
+            continue
+        # Each slay ability plays with what it sets off: the watchers of the slay and the extra triggers Baba Yaga
+        # gives it (OnSlay) come right after it, before the next ability (Empress Pea: five triggers of each of her
+        # Riverwish Mermaids, then those of her Last Breath slay; Player.log 2026-12-16 fights 14 and 15).
+        with stack.open(**kwargs) as executor:
             executor.execute(event, **kwargs)
-            if event.recorded:
-                attack_character.player.combat_records.append(Record(event=event))
+        if event.recorded:
+            attack_character.player.combat_records.append(Record(event=event))
 
 
 def attack(attack_position, attacker, defender, **kwargs):
