@@ -6,7 +6,7 @@ from functools import lru_cache
 
 from sbbbattlesim.action import Action, ActionReason
 from sbbbattlesim import events as event_module
-from sbbbattlesim.events import EventManager, EventStack, dispatch_key
+from sbbbattlesim.events import EventManager, EventStack, OnSlay, dispatch_key
 from sbbbattlesim.player import Player
 from sbbbattlesim.record import Record
 from sbbbattlesim.spells import registry as spell_registry
@@ -203,8 +203,26 @@ def _slay(attack_character, killed_character, **kwargs):
         # Riverwish Mermaids, then those of her Last Breath slay; Player.log 2026-12-16 fights 14 and 15).
         with stack.open(**kwargs) as executor:
             executor.execute(event, **kwargs)
+            if event.slay:
+                _watchers_see_the_slay(attack_character)
         if event.recorded:
             attack_character.player.combat_records.append(Record(event=event))
+
+
+def _watchers_see_the_slay(slayer):
+    """
+    The slay watchers of the slayer's side ("when another one of your characters triggers a Slay": Jormungand, Shadow
+    Assassin; Bad Moon) see the slay as it plays, the ones its own ability has just brought in included, though a
+    dead slayer has left the board (TO-041) and so is out of reach of the auras that bring them. A golden Southern
+    Siren that died slaying a golden Jormungand summoned two copies of it, and each got +40/+40 for her slay (Player.log
+    2026-12-11 fight 17). So a slayer off the board is given the watching auras of its side it doesn't have yet, before
+    its slay is announced (the executor's exit). A slayer on the board gets them as they arrive, like any character.
+    """
+    if slayer.player.is_on_board(slayer):
+        return
+    for aura in sorted(slayer.player.auras, key=lambda aura: (aura.priority, -aura.seq), reverse=True):
+        if aura.event is not None and issubclass(aura.event, OnSlay) and slayer not in aura._char_buffer:
+            aura.execute(slayer)
 
 
 def attack(attack_position, attacker, defender, **kwargs):
