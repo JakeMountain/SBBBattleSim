@@ -188,11 +188,9 @@ def _who_goes_first(player):
     return count
 
 
-def _slay(attack_character, killed_character, early, **kwargs):
-    """attack_character's slay events (OnAttackAndKill) for killing killed_character: the ones that come before the
-    dead leave the board (`before_deaths`: Trophy Hunter's), or the others."""
-    events = [event for event in attack_character._events.get('OnAttackAndKill', ())
-              if getattr(event, 'before_deaths', False) == early]
+def _slay(attack_character, killed_character, **kwargs):
+    """attack_character's slay events (OnAttackAndKill) for killing killed_character, in the order of their priority."""
+    events = list(attack_character._events.get('OnAttackAndKill', ()))
     if not events:
         return
     kwargs = dict(reason=ActionReason.SLAY, killed_character=killed_character) | kwargs
@@ -285,21 +283,19 @@ def attack(attack_position, attacker, defender, **kwargs):
     # Everything the attack damages was attacked: Doombreath's also hits the characters behind its target.
     previous_attacked, defender.attacked_characters = defender.attacked_characters, set(defender_damage.targets)
 
-    # SLAY: a slay plays once the dead have left the board, before the effects of their deaths: the log shows the
-    # slay first, and a Southern Siren that died slaying summoned its copy into its own slot. A Trophy Hunter's Last
-    # Breath slays come before that, while the dead still hold their slots: a Princess Peep that died slaying put her
-    # slay Sheep around her own slot, and then her Last Breath's Sheep into it.
+    # SLAY: a slay plays once the dead have left the board, before the effects of their deaths (action.die_together
+    # says who leaves when): the log shows the slay first, and a Southern Siren that died slaying summoned its copy
+    # into its own slot.
     killed = [char for char in defender_damage.targets if char.dead]
-    for char in killed:
-        _slay(attack_character, char, early=True, **kwargs)
 
     def slay_and_post_attack():
         for char in killed:
-            _slay(attack_character, char, early=False, **kwargs)
+            _slay(attack_character, char, **kwargs)
         # for copycat to work properly
         attack_character('OnPostAttack', attack_position=attack_position, defend_position=defend_position,
                          reason=ActionReason.POST_ATTACK, **kwargs)
 
+    slay_and_post_attack.slayers = (attack_character,)
     # Both fighters die together (action.die_together)
     Action.resolve_together(*hits, after_leaving=slay_and_post_attack, attacker=attack_character.player)
 

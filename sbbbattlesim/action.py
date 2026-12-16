@@ -629,15 +629,26 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
     def death_kwargs(char):
         return kwargs | {'reason': reasons[char]} if reasons and char in reasons else kwargs
 
-    for char in dead:
-        char.player.leave_board(char, **death_kwargs(char))
-    # Their auras and supports end as they leave, before anything else happens (a Sarcophagus that fired for one of
-    # them hit a character that a Soltak Ancient dying alongside had kept from harm). What they gave each other stays
-    # on them (roll_back leaves the dead as they died).
-    for char in dead:
-        char.player.drop_effects(char)
+    # A dead character with a Last Breath keeps its slot until the slays have played, the others leave at once (the
+    # attacker's slays see to what they leave behind): a Southern Siren that died slaying summoned its copy into its
+    # own slot, while a Princess Peep that died slaying under Trophy Hunter put her slay Sheep around hers, then her
+    # Last Breath's Sheep into it (2026-12-16: a Siren with no free slot but its own, a golden Peep, a Pea).
+    holding = [char for char in dead if char.last_breath and char in getattr(after_leaving, 'slayers', ())]
+
+    def leave(chars):
+        for char in chars:
+            char.player.leave_board(char, hold_slot=char in holding, **death_kwargs(char))
+        # Their auras and supports end as they leave, before anything else happens (a Sarcophagus that fired for one
+        # of them hit a character that a Soltak Ancient dying alongside had kept from harm). What they gave each
+        # other stays on them (roll_back leaves the dead as they died).
+        for char in chars:
+            char.player.drop_effects(char)
+
+    leave(dead)
     if after_leaving is not None:
         after_leaving()
+    for char in holding:
+        char.player.release_slot(char)
 
     stack = EventStack()
     executors, queue = [], []

@@ -185,18 +185,3 @@ def test_a_last_breath_slay_sees_everything_the_characters_other_slays_gave_it(b
     assert pea.attack > 10 + 1                                  # (her Mermaid slays gave her something)
     gained = mermaid.attack - 1                                 # (what her Last Breaths gave the Mermaid)
     assert gained % pea.attack == 0 and gained >= 2 * pea.attack  # (each at her final Attack: the slay ones and the real one)
-
-
-def test_only_the_slays_that_put_a_character_where_the_dead_stood_wait_for_the_dead_to_leave():
-    """A slay plays while the dead still hold their slots, in its place among the attacker's slays, unless it needs the
-    slot (Southern Siren's copy, Polywoggle's transform)."""
-    from sbbbattlesim.characters import registry
-    from sbbbattlesim.events import OnAttackAndKill
-    late = set()
-    for cls in registry.values():
-        module = __import__(cls.__module__, fromlist=['x'])
-        for value in vars(module).values():
-            if isinstance(value, type) and issubclass(value, OnAttackAndKill) and value is not OnAttackAndKill \
-                    and not value.before_deaths:
-                late.add(value.__name__)
-    assert late == {'SouthernSirenSlay', 'PolyWoggleSlay'}

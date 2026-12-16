@@ -7,7 +7,6 @@ from sbbbattlesim.utils import Tribe
 class PolyWoggleSlay(OnAttackAndKill):
     recorded = True  # read by a stat
     slay = True
-    before_deaths = False  # (it transforms into the slot, which has to be free of the dead first)
 
     def handle(self, killed_character, stack, *args, **kwargs):
         if not self.manager.player.can_transform(self.manager):

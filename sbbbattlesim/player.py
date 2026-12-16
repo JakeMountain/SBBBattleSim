@@ -503,14 +503,14 @@ class Player(EventManager):
         for char in characters:
             self.drop_effects(char)
 
-    def leave_board(self, char: 'Character', **kwargs):
-        """Takes a character off the board (to the graveyard unless kill=False). Its abilities stay until drop_effects."""
+    def leave_board(self, char: 'Character', hold_slot=False, **kwargs):
+        """Takes a character off the board (to the graveyard unless kill=False). Its abilities stay until drop_effects.
+        hold_slot: it still stands in its slot (nothing can be summoned there) until release_slot."""
         kill = kwargs.get('kill', True)
         if logger.isEnabledFor(logging.INFO):
             logger.info(f'Despawning {char.pretty_print()}')
-        position = char.position
-        if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
-            self.__characters[position] = None
+        if not hold_slot:
+            self.release_slot(char)
 
         char.left_board = True
         if kill:
@@ -521,6 +521,11 @@ class Player(EventManager):
                 logger.info(f'{char.pretty_print()} died')
 
         char('Despawn', **kwargs)
+
+    def release_slot(self, char: 'Character'):
+        position = char.position
+        if self.__characters.get(position) is char:  # (not whatever has since been summoned into its slot)
+            self.__characters[position] = None
 
     def drop_effects(self, char: 'Character'):
         """Ends the support and aura of a character that has left the board."""
