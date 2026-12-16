@@ -159,6 +159,11 @@ class OnDeath(Event):
     # summoning Last Breath takes the dead character's slot first, and the other Last Breaths (Good Boy's buff,
     # Wretched Mummy's damage) can reach the card that came out of the hand.
     summons: typing.ClassVar[bool] = False
+    # Where a summoning Last Breath plays among the other summoning ones of its death step: higher plays later, on
+    # either side. Three Big Pigs' plays after every other summoning Last Breath (TO-040): its Pigs came after the
+    # Mama Bear of a Papa Bear and the swallowed character of a Captain Croc that died with it, on its own side and
+    # the other's, though by slot it would have gone first.
+    summon_rank: typing.ClassVar[int] = 0
     # A trigger on a death that brings a card out of the hand (Time Flies, Mordred), and whether it arrives before
     # the Last Breaths that don't summon (Time Flies: seen in played fights; Mordred: hypothesis, so it doesn't).
     summons_from_hand: typing.ClassVar[bool] = False

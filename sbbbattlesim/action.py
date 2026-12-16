@@ -528,12 +528,12 @@ class Action:
                     char._death_held = True
 
     @staticmethod
-    def resolve_together(*actions: 'Action', after_leaving=None):
+    def resolve_together(*actions: 'Action', after_leaving=None, attacker=None):
         """
         Resolves actions whose characters die at the same moment, as one death (die_together): the two hits of an
         attack. (Resolving them one by one played the first one's deaths while the second's dead still held their
         slots.) `after_leaving()` runs once the dead have left the board, before their deaths' effects (an attack's
-        slay), or straight away if nobody died.
+        slay), or straight away if nobody died. `attacker`: the attacking player (die_together).
         """
         for action in actions:
             if action.state in (ActionState.CREATED, ActionState.ROLLED_BACK):
@@ -550,7 +550,8 @@ class Action:
                     dead.append(char)
                     reasons[char] = action.reason
         if dead:
-            die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving)
+            die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving,
+                         attacker=attacker)
         elif after_leaving is not None:
             after_leaving()
         for action in actions:
@@ -573,7 +574,7 @@ def _death_priority(event, arrivals):
     return min(event.priority, min(arrivals) - 5)
 
 
-def die_together(characters, first=None, reasons=None, after_leaving=None, **kwargs):
+def die_together(characters, first=None, reasons=None, after_leaving=None, attacker=None, **kwargs):
     """
     Characters that die at the same moment (the two fighters of an attack, the targets of one spell or effect) die
     together, as the game plays it:
@@ -590,11 +591,20 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
     Last Breath. All of them are one order of the characters' death events, by priority, so the effects that come
     before Last Breaths by priority (Phoenix Feather, Charon, Coin of Charon) and after them (Mordred, Time Flies) keep
     their place, except that a Time Flies coming out of the hand goes before the Last Breaths that don't summon, on
-    both sides (`_death_priority`, TO-022); at the same priority the watching effects come before the Last Breaths. The characters are taken
-    first player's first (combat.fight's first player: the log's own player, whose Last Breaths came first both
-    times the logs had Last Breaths on both sides), and on one side from the highest slot, as the log lists deaths.
+    both sides (`_death_priority`, TO-022); at the same priority the watching effects come before the Last Breaths.
+
+    Among the Last Breaths of one priority (TO-040, from 83 logged death steps with two or more Last Breaths):
+    a. those that summon come before those that don't, on both sides: a Three Big Pigs, attacked by a Wretched
+       Mummy, filled the board with its Pigs before the Mummy's Last Breath killed a character and freed a slot;
+       Princess Peep's, Papa Bear's or Black Cat's before a Friendly Spirit's, Monster Book's or Puff Puff's on the
+       attacking side. Three Big Pigs' plays after the other summoning ones (`OnDeath.summon_rank`).
+    b. then the attacking side's before the other side's (in an attack: `attacker`). Elsewhere the first player's
+       (combat.fight's seats), or `first` outside a fight.
+    c. then on one side from the highest slot, as the log lists the deaths (two Friendly Spirits, two Black Cats,
+       two Wombats in Disguise: the attacked one at slot 1 played after the one at slot 5).
 
     `first`: the player whose characters come first outside a fight (combat.fight gives the players their seats).
+    `attacker`: in an attack, the attacking player, whose characters come first.
     `reasons`: each character's reason for its death events, if not `kwargs['reason']`.
     `after_leaving()`: runs between 1 and 2 (an attack's slay: see combat.attack).
     """
@@ -610,7 +620,9 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
     for player in ([] if first is None else [first]) + [char.player for char in dead]:
         if player not in players:
             players.append(player)
-    if all(getattr(player, 'seat', None) is not None for player in players):
+    if attacker is not None:
+        players.sort(key=lambda player: player is not attacker)
+    elif all(getattr(player, 'seat', None) is not None for player in players):
         players.sort(key=lambda player: player.seat)
     dead.sort(key=lambda char: (players.index(char.player), -char.position))
 
@@ -637,7 +649,9 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, **kwa
         executor = stack.open(**char_kwargs)
         executors.append(executor)
         for event in char._events.get('OnDeath', ()):
-            queue.append(((-_death_priority(event, arrivals), bool(event.last_breath), index, event.seq), event, char,
+            summons = not event.last_breath or event.summons
+            queue.append(((-_death_priority(event, arrivals), bool(event.last_breath), not summons,
+                           event.summon_rank if summons else 0, index, event.seq), event, char,
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:

@@ -292,7 +292,7 @@ def attack(attack_position, attacker, defender, **kwargs):
                          reason=ActionReason.POST_ATTACK, **kwargs)
 
     # Both fighters die together (action.die_together)
-    Action.resolve_together(*hits, after_leaving=slay_and_post_attack)
+    Action.resolve_together(*hits, after_leaving=slay_and_post_attack, attacker=attack_character.player)
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)
