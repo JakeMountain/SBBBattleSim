@@ -29,10 +29,10 @@ def test_polywoggle(golden, level):
     fight(player, enemy, limit=3)
 
 
-    golden_promotion = (2 if golden else 1)
+    # "one level higher than your hero"; golden, an Upgraded (golden) character of that same level
 
     assert (player.characters[5].attack, player.characters[5].health) == (2, 2), 'Vainpire probably didnt attack'
     assert player.characters[2] is not None
     assert player.characters[2] is not woggle, 'Its still the polywoggle unfortunately'
     assert player.characters[2].golden == golden
-    assert player.characters[2].cost == min(6, level + golden_promotion)
+    assert player.characters[2].cost == min(6, level + 1)

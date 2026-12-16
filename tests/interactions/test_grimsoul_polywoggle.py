@@ -23,8 +23,6 @@ def test_grimsoul(golden_grimsoul, golden_woggle):
     )
     fight(player, enemy, limit=1)
 
-    lvl=3
-    if golden_woggle:
-        lvl=4
+    lvl = 3  # (one level higher than the hero, golden or not)
 
     assert player.characters[2]._level == lvl

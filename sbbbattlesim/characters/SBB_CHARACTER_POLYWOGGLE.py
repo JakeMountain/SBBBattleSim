@@ -11,8 +11,10 @@ class PolyWoggleSlay(OnAttackAndKill):
     def handle(self, killed_character, stack, *args, **kwargs):
         if not self.manager.player.can_transform(self.manager):
             return  # (one that died in the trade doesn't transform, in the log; its slot may hold a summon by now)
-        golden_promotion = (2 if self.source.golden else 1)
-        level = min(self.manager.player.level + golden_promotion, 6)
+        # "a character that is one level higher than your hero"; golden: "an Upgraded character" (a golden one) of that
+        # same level, not two higher. A golden Polywoggle of a level-4 player became a golden Baba Yaga (level 5),
+        # and regular ones went from level 2 to 3, 3 to 4, 4 to 5 (Player.log 2026-12-09-b fight 25, and the corpus).
+        level = min(self.manager.player.level + 1, 6)
         valid_chars = character_registry.pool(('POLYWOGGLE', level), lambda char: char._level == level)
         if valid_chars:
             char = self.manager.player.rng.choice(valid_chars)
