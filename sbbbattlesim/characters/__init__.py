@@ -59,6 +59,9 @@ class Character(EventManager):
         self.quest_counter = quest_counter
 
         self._damage = 0
+        # The Health of bonuses a Poison Apple took in (action -> amount): their ending takes none of it away
+        # (reduce_health_to_one).
+        self._health_absorbed = {}
         self.slay_counter = 0
         self.dead = False
         self.left_board = False  # taken off the board: dead, or transformed into something else (Player.leave_board)
@@ -160,7 +163,8 @@ class Character(EventManager):
         lent = self._lent()
         own_attack, own_health = self.own_aura_stats()
         attack = self._base_attack - sum(action.stats_on(self)[0] for action in lent) - own_attack
-        health = self._base_health - sum(action.stats_on(self)[1] for action in lent) - own_health
+        health = self._base_health - sum(action.stats_on(self)[1] - self._health_absorbed.get(action, 0)
+                                         for action in lent) - own_health
         return attack, health, self._own_tribes(lent)
 
     def _lent(self):
@@ -196,6 +200,40 @@ class Character(EventManager):
         self.tribes.update(tribes)
         self.player.note_abilities_changed(self)
         self.player.reevaluate_auras()
+
+    def reduce_health_to_one(self, source, reason, stack=None, for_the_brawl=False):
+        """
+        "Reduce Health to 1": the character's Health becomes 1, and the damage it had taken is gone. Every such hit
+        on a hurt character in the logs drops the damage bracket: Tweedle Dee 55/14(-27) -> 55/1, Hercules
+        38/28(-7) -> 38/1, The Nutcracker 4/16(-8) -> 4/1 (7 of 7, corpus). So its max Health is 1: Tweedle Dee's
+        Last Breath, which reads the max, made a 2/110 Dum from that 55/1 golden Dee (2026-12-11-b fight 14).
+        Buffs given after it add on top of the 1 (27/1 -> 28/2 -> 29/3, 2026-12-07; 51/1 -> 53/3 ...).
+
+        What happens to a bonus it already had when that bonus ends depends on the card:
+        - Rotten Appletree ("reduce the attacker's Health to 1"): the bonus is taken off the 1. A Court Wizard left
+          81/1 lost a Fairy Godmother's +4/+4 and died at 77/-3 (2026-12-16 fight 29).
+        - Poison Apple ("Health to 1 *this brawl*", `for_the_brawl`): the Health is 1 for the brawl, whatever it had
+          before. The Nutcracker left 4/1 lost a Lady of the Lake's +4 Health and stayed 4/1 (2026-12-14 fight 9). So
+          the Health of the bonuses it has now is taken in (`_health_absorbed`): their ending takes none away, and a
+          copy doesn't count it as lent. Hypothesis: that the card makes the difference, not the kind of bonus
+          (a Support there, an aura here); no log yet has the other two pairings.
+        """
+        from sbbbattlesim.action import Buff  # (action imports this module's users)
+        if for_the_brawl:
+            for action in self._lent_or_temporary():
+                health = action.stats_on(self)[1] - self._health_absorbed.get(action, 0)
+                if health:
+                    self._health_absorbed[action] = self._health_absorbed.get(action, 0) + health
+        Buff(reason=reason, source=source, targets=[self], health=1 - self._base_health, heal=-1, temp=False,
+             stack=stack).resolve()
+
+    def _lent_or_temporary(self):
+        """The actions on this character now whose stats come off again when they end: what it is lent (auras,
+        supports) and its temporary buffs."""
+        lent = self._lent()
+        return [action for action in self._action_history
+                if self in action._char_buffer and not getattr(action, 'permanent', False)
+                and (action.temp or action in lent)]
 
     @property
     def death_resolved(self):

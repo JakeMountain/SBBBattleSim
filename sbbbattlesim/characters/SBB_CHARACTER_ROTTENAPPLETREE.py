@@ -1,4 +1,4 @@
-from sbbbattlesim.action import Buff, ActionReason
+from sbbbattlesim.action import ActionReason
 from sbbbattlesim.characters import Character
 from sbbbattlesim.events import OnPreDefend
 from sbbbattlesim.utils import Tribe
@@ -8,8 +8,7 @@ class RottenAppletreeOnPreDefend(OnPreDefend):
     def handle(self, attack_position, defend_position, attack_player, stack, *args, **kwargs):
         appled_enemy = attack_player.characters[attack_position]
         if appled_enemy:
-            Buff(reason=ActionReason.ROTTEN_APPLE_TREE_HEALTH, source=self.manager, targets=[appled_enemy],
-                 health=1 - appled_enemy.health, stack=stack, temp=False).resolve()
+            appled_enemy.reduce_health_to_one(self.manager, ActionReason.ROTTEN_APPLE_TREE_HEALTH, stack=stack)
 
 
 class CharacterType(Character):
