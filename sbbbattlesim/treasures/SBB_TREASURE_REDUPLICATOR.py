@@ -13,7 +13,7 @@ class ReduplicatorOnSummon(OnSummon):
             if len(self.manager.valid_characters()) != 7:
                 self.source.claim_once()
                 for _ in range(self.source.times()):
-                    new_char = summoned_characters[-1].copy()
+                    new_char = summoned_characters[0].copy()
                     self.manager.summon(new_char.position, [new_char], *args, **kwargs)
 
 

@@ -18,9 +18,16 @@ class Spell:
     priority = StartOfBrawl.ORDINARY  # the order of the spells you start the fight with (start_of_brawl.py)
     attacks_first = False  # "You attack first this brawl" (Hermes' Magic Beans); see combat.who_goes_first
     # A spell whose effect happens when it's cast in the shop ("Give your characters +1/+1 permanently"): the board
-    # the fight starts from already has it, so a spell the player cast in the shop isn't cast again at the start of
-    # the brawl. It can still be cast at the start by an effect that casts a random spell then.
+    # the fight starts from already has it, whose board it is: a spell cast in the shop isn't cast again at the start
+    # of the brawl. It can still be cast at the start by an effect that casts a random spell then.
     acts_in_the_shop = False
+    # A "this brawl" buff on your own side ("Give your characters +4 Attack this brawl") that your own client shows from
+    # the cast: your characters showed the +4 in the shop, and nothing was cast at the start. An opponent's board
+    # comes without it, and the game casts their spell at the start (eight opponents' Ride of the Valkyries, the FX and
+    # +4 Attack at the start; yours, Player.log 2026-12-16 rounds 7 and 13). So the board of a player with
+    # `shop_board` (its own client's) has it; the others don't. Not for a spell that needs the enemy (damage,
+    # Shrivel, Poison Apple, Pigomorph): none can act in the shop.
+    shown_in_your_shop = False
 
     def __init__(self, player: 'Player'):
         self.player = player

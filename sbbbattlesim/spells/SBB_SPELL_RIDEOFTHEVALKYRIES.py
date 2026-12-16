@@ -6,6 +6,7 @@ class SpellType(Spell):
     display_name = 'Ride of the Valkyries'
     _level = 4
     cost = 2
+    shown_in_your_shop = True  # "Give your characters +4 Attack this brawl"
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
         Buff(reason=ActionReason.RIDE_OF_THE_VALKYRIES, source=self, targets=self.player.valid_characters(),

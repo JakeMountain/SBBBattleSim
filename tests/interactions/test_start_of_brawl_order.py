@@ -264,3 +264,44 @@ def test_a_random_start_of_brawl_spell_can_still_be_a_blessing():
     """The Deck of Many Things casts a random spell at the start of the brawl: a Blessing cast then does act."""
     from sbbbattlesim.utils import _spell_pool
     assert "SBB_SPELL_ANGEL'SBLESSING" in {cls.id for cls in _spell_pool('start', 6, START_OF_FIGHT_SPELLS)}
+
+
+# --- "this brawl" buffs: your client shows them from the cast, an opponent's board comes without ----------------------
+
+VALKYRIES = 'SBB_SPELL_RIDEOFTHEVALKYRIES'
+
+
+def _board_after_the_start(shop_board, spells):
+    player = make_player(raw=True, characters=[make_character(position=1, attack=7, health=9),
+                                               make_character(position=2, attack=3, health=3)],
+                         spells=spells, shop_board=shop_board)
+    enemy = make_player(raw=True, characters=[make_character(attack=0, health=100)])
+    fight(player, enemy, limit=0)
+    return [(player.characters[slot].attack, player.characters[slot].health) for slot in (1, 2)]
+
+
+@pytest.mark.parametrize('spell_id', [VALKYRIES, "SBB_SPELL_ANGEL'SBLESSING"])
+def test_your_own_board_already_has_the_buffs_your_spells_gave_it_in_the_shop(spell_id):
+    # Player.log 2026-12-16 rounds 7 and 13: Ride of the Valkyries cast in the shop showed +4 Attack on every character
+    # then, and nothing was cast when the fight began.
+    assert _board_after_the_start(True, [spell_id]) == [(7, 9), (3, 3)]
+
+
+def test_an_opponents_board_comes_without_its_this_brawl_buffs_and_the_game_casts_the_spell_at_the_start():
+    # Eight opponents' fights in the replay corpus: the Spell card appears, the FX plays and each character gets +4.
+    assert _board_after_the_start(False, [VALKYRIES]) == [(11, 9), (7, 3)]
+
+
+def test_a_permanent_buff_is_on_every_board_yours_and_an_opponents():
+    # Blessing of Athena on an opponent's board (two corpus fights): the +1/+1 is in the stats they show.
+    assert _board_after_the_start(False, ["SBB_SPELL_ANGEL'SBLESSING"]) == [(7, 9), (3, 3)]
+
+
+@pytest.mark.parametrize('spell_id', ['SBB_SPELL_FALLINGSTARS', 'SBB_SPELL_EARTHQUAKE'])
+def test_a_spell_that_needs_the_enemy_still_acts_at_the_start_on_your_own_board(spell_id):
+    # (Player-prev.log: your Earthquake and Pigomorph acted at the start of their fights.)
+    player = make_player(raw=True, characters=[make_character(position=1, attack=7, health=9)], spells=[spell_id],
+                         shop_board=True)
+    enemy = make_player(raw=True, characters=[make_character(position=1, attack=0, health=100)])
+    fight(player, enemy, limit=0)
+    assert enemy.characters[1].health < 100

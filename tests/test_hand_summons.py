@@ -21,7 +21,8 @@ BOOTS = '''SBB_TREASURE_HERMES'BOOTS'''
 
 
 def time_flies(position=1):
-    return make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=position)
+    # (own_stats: a card as it is by itself, not as the game shows it in the hand with its board's auras on it)
+    return make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=position, own_stats=True)
 
 
 def board(player):
@@ -239,8 +240,9 @@ def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_t
     # Played fight 2026-12-10 #28: a golden Time Flies (4/4 in the hand) came out 18/12: Three of Swords' +3 attack and
     # Bearstine's +2/+2 are on it as it arrives, and Bearstine ("When you summon an Animal during a brawl, double its
     # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. It is the first card in the hand that comes out.
-    golden = make_character(id=TIME_FLIES, attack=4, health=4, golden=True, tribes=['animal'], position=0)
-    plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1)
+    golden = make_character(id=TIME_FLIES, attack=4, health=4, golden=True, tribes=['animal'], position=0,
+                            own_stats=True)
+    plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1, own_stats=True)
     player = make_player(
         characters=[make_character(id=BLACK_CAT, attack=1, health=1, tribes=['animal'], position=1),
                     make_character(id='SBB_CHARACTER_PROSPERO', attack=7, health=100000, position=5,
@@ -252,3 +254,64 @@ def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_t
 
     arrived = [char for char in board(player).values() if char.id == TIME_FLIES]
     assert [(char.attack, char.health) for char in arrived] == [(18, 12)]
+
+
+# -- What the game shows of a card in the hand: its own stats with what the board lends ------------------------------
+
+WORLD_TREE = 'SBB_TREASURE_RADIANTPRISM'
+FAIRY_GODMOTHER = 'SBB_CHARACTER_FAIRYGODMOTHER'
+STING = 'SBB_TREASURE_STING'
+POWER_ORB = 'SBB_TREASURE_POWERSTONE'
+MOONSONG_HORN = 'SBB_TREASURE_POWERGEM'
+
+
+def shown_in_hand(attack, health, **kwargs):
+    """A Time Flies as the log shows it in the hand: the stats on it, with whatever its board lends already in."""
+    return make_character(id=TIME_FLIES, attack=attack, health=health, tribes=['animal'], position=1, **kwargs)
+
+
+def arrives(treasures=(), hand=None, back=(), limit=1):
+    """The Time Flies that comes out of the hand when the character in slot 1 dies."""
+    player = make_player(characters=[make_character(position=1), *back], treasures=list(treasures),
+                         hand=[hand or shown_in_hand(2, 2)])
+    fight(player, hits_hard_and_first(), limit=limit)
+    flies = [char for char in board(player).values() if char.id == TIME_FLIES]
+    assert len(flies) == 1
+    return flies[0].attack, flies[0].health
+
+
+@pytest.mark.parametrize('treasure', [POWER_ORB, MOONSONG_HORN])
+def test_a_hand_card_is_shown_with_what_the_board_lends_it_and_arrives_as_shown(treasure):
+    # Player.log 2026-12-16: 5/5 in the hand under Moonsong Horn and a Fairy Godmother, 2/2 as it was created, 5/5 once
+    # lent again (the same in Player-prev.log 2026-12-09: 3/3 in the hand under a Power Orb, 2/2 on arrival, 3/3).
+    # The board's +1/+1 is in the 3/3 it is shown with, so it must not be added again.
+    assert arrives([treasure], shown_in_hand(3, 3)) == (3, 3)
+
+
+def test_a_hand_card_learned_from_a_fight_is_lent_what_the_board_lends_when_it_arrives():
+    # What a fight reveals of an opponent's hand is the card as it was created: its own stats (`own_stats`).
+    assert arrives([POWER_ORB], shown_in_hand(2, 2, own_stats=True)) == (3, 3)
+
+
+def test_the_world_tree_makes_a_hand_card_good_for_the_auras_that_are_for_good_characters():
+    # Fairy Godmother: "Your other Good characters have +2/+2". Under The World Tree the Animal counts as Good, so it is
+    # lent +2/+2 plus Moonsong Horn's +1/+1, and is shown with both (Player.log 2026-12-16, rounds 14 and 15).
+    godmother = make_character(id=FAIRY_GODMOTHER, attack=4, health=4, tribes=['good', 'fairy', 'mage'], position=7)
+    assert arrives([WORLD_TREE, MOONSONG_HORN], shown_in_hand(5, 5), back=[godmother]) == (5, 5)
+    assert arrives([MOONSONG_HORN], shown_in_hand(3, 3), back=[godmother]) == (3, 3)  # (no Tree: no Godmother's)
+
+
+def test_what_stands_in_a_position_is_not_in_what_a_hand_card_is_shown_with():
+    # Sting: "Your first character has +10 Attack". A card in the hand is in no slot, so the 3/3 it is shown with is its
+    # own 2/2 and the Power Orb's +1/+1; it gets the Sting's +10 where it arrives, in the first slot.
+    assert arrives([STING, POWER_ORB], shown_in_hand(3, 3)) == (13, 3)
+
+
+def test_a_hand_card_arrives_with_what_the_board_lends_when_it_arrives_not_what_it_lent_when_shown():
+    # The Godmother's +2/+2 is in the 4/4 shown, and she dies (she is the character in slot 1) before it comes out: it
+    # arrives with its own 2/2.
+    godmother = make_character(id=FAIRY_GODMOTHER, attack=4, health=4, tribes=['good', 'fairy', 'mage'], position=1)
+    player = make_player(characters=[godmother], treasures=[WORLD_TREE], hand=[shown_in_hand(4, 4)])
+    fight(player, hits_hard_and_first(), limit=1)
+    flies = [char for char in board(player).values() if char.id == TIME_FLIES]
+    assert [(char.attack, char.health) for char in flies] == [(2, 2)]

@@ -12,11 +12,13 @@ class CourtWizardOnDeathBuff(OnDeath):
     last_breath = False
 
     def handle(self, stack, reason=None, *args, **kwargs):
-        # "attacked and killed": the Royal is the one being attacked right now. Whatever finishes it off counts (the
-        # attacker's damage, or a buff rolling back after its damage landed), and the bonus attack waits until the
-        # attack and everything it set off (slay, other deaths) has played out.
+        # "attacked and killed": the Royal is one of those being attacked right now, the target or a character the
+        # attack also damages (Doombreath's splash: its Wizard-and-Good-Boy double kill brought two bonus attacks,
+        # Player.log 2026-12-16 round 16). Whatever finishes it off counts (the attacker's damage, or a buff rolling
+        # back after its damage landed), and the bonus attack waits until the attack and everything it set off (slay,
+        # other deaths) has played out.
         player = self.manager.player
-        if self.manager is player.attacked_character and player.is_on_board(self.source):
+        if self.manager in player.attacked_characters and player.is_on_board(self.source):
             player.bonus_attacks.append(self.source)
 
 

@@ -655,8 +655,12 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
                           executor, char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     for _, event, char, executor, char_kwargs in queue:
-        if event not in char._events.get('OnDeath', ()):
+        if event not in char._events.get('OnDeath', ()) and not char.player.is_on_board(char):
             continue  # (gone since: one Last Breath can take another's place)
+        # A character that is back on the board (Phoenix Feather's return plays before the rest) has had what its side
+        # lent it taken off and lent again as it arrived, so the events it died with are no longer the ones it holds.
+        # It died, though: its death still sets off what it set off (a Court Wizard's bonus attack for the Royal that
+        # was attacked and killed, whether or not a Phoenix Feather brought it back).
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Firing {event} for {char.pretty_print()}')
         executor.execute(event, **char_kwargs)
