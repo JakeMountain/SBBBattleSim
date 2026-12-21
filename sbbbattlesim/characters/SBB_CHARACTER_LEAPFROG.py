@@ -5,10 +5,12 @@ from sbbbattlesim.utils import Tribe
 
 
 class TimeFliesFromHand(OnDeath):
-    """When one of your characters dies, summon a Time Flies from your hand where it died.
+    """When one of your characters dies, summon me from your hand.
 
-    Revived-game logs show one Time Flies per death (two in hand need two deaths), placed with the
-    normal spawn order from the dead character's slot, after that character's own last breath summons.
+    Every Time Flies in the hand (this event's source is one of them) answers the same death, for as long as there is
+    a free slot anywhere on the board: in the order of the hand, each into the first free slot in the usual spawn
+    order from the dead character's, after that character's own Last Breath summons. One that finds no room stays in
+    the hand and answers the next death (TO-042).
     """
     last_breath = False
     summons_from_hand = True
@@ -16,16 +18,11 @@ class TimeFliesFromHand(OnDeath):
     # reached the Time Flies its death brought out (TO-022).
     arrives_before_other_last_breaths = True
 
-    def _card(self):
-        return next((char for char in self.manager.player.hand if char.id == CharacterType.id), None)
-
     def hand_summon_pending(self):
-        return self._card() is not None
+        return self.source in self.manager.player.hand
 
     def handle(self, stack, reason, *args, **kwargs):
-        time_flies = self._card()
-        if time_flies is not None:
-            self.manager.player.summon_from_hand(self.manager.position, time_flies)
+        self.manager.player.summon_from_hand(self.manager.position, self.source)
 
 
 class CharacterType(Character):

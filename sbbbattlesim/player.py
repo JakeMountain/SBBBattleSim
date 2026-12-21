@@ -52,7 +52,7 @@ class Player(EventManager):
         self.__characters = OrderedDict({i: None for i in range(1, 8)})
         self.treasures = []
         self.hand = []
-        self._hand_auras = {}  # character id -> the aura its cards in the hand give: one for all copies (see _hand_aura)
+        self._hand_auras = {}  # card in the hand -> the aura it gives from there (see _hand_aura)
         self.spells = spells or []
         self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
         self.auras = set()
@@ -235,25 +235,23 @@ class Player(EventManager):
         return char
 
     def remove_from_hand(self, char: Character):
-        """Takes a card out of the hand (summoned, say); once the last card of its kind is gone, so is its aura."""
+        """Takes a card out of the hand (summoned, say), and with it the aura it gave from there."""
         self.hand.remove(char)
-        if not any(other.id == char.id for other in self.hand):
-            aura = self._hand_auras.pop(char.id, None)
-            if aura:
-                self.auras.discard(aura)
-                aura.roll_back()
+        aura = self._hand_auras.pop(char, None)
+        if aura:
+            self.auras.discard(aura)
+            aura.roll_back()
 
     def _hand_aura(self, char: Character):
         """
         The aura a card gives while it waits in the hand (`hand_aura` on its class: Time Flies' "when one of your
-        characters dies, summon me from your hand"), or None for the cards that give none, or when one is already
-        in place: one aura per kind, since each trigger uses one card. It is added when the first card of its kind
-        enters the hand and rolled back when the last one leaves (remove_from_hand).
+        characters dies, summon me from your hand"), or None for the cards that give none. Each card gives its own,
+        since each acts for itself ("summon me"): it is added when the card enters the hand and rolled back when the
+        card leaves it (remove_from_hand). Copies act in the order they are in `hand`.
         """
         hand_aura = getattr(char, 'hand_aura', None)
-        if not hand_aura or char.id in self._hand_auras:
-            return None
-        self._hand_auras[char.id] = hand_aura
+        if hand_aura:
+            self._hand_auras[char] = hand_aura
         return hand_aura
 
     def summon_from_hand(self, position: int, card: Character) -> bool:
@@ -261,9 +259,10 @@ class Player(EventManager):
         Summons a card from the hand where a character died (Time Flies, Mordred): into the first free slot in the
         usual spawn order from `position`, and out of the hand. With no room it stays in the hand. True if it came.
         """
-        if card not in self.hand or not self.summon(position, [card]):
+        if card not in self.hand or not self.has_room:
             return False
-        self.remove_from_hand(card)
+        self.remove_from_hand(card)  # (first, so that a death its arrival sets off doesn't bring it out again)
+        self.summon(position, [card])
         return True
 
     def add_treasure(self, *treasure_ids: typing.List[str]):

@@ -1,13 +1,14 @@
 """
 Summoning from the hand: Time Flies ("when one of your characters dies, summon me from your hand"), Mordred ("the
 first time one of your characters dies each brawl, summon the leftmost character from your hand"), and where those
-summons fall among a death's Last Breaths (TO-022 in docs/combat-trigger-order.md).
+summons fall among a death's Last Breaths (TO-022 in docs/combat-trigger-order.md; how many come out, TO-042).
 """
 import random
 
 import pytest
 
 from sbbbattlesim import fight
+from sbbbattlesim.action import die_together
 from sbbbattlesim.simulate import from_state
 from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
@@ -147,16 +148,72 @@ def test_a_card_that_leaves_the_hand_stops_acting_from_it():
     assert [char.id for char in board(player).values()] == [CAT]
 
 
-def test_each_time_flies_in_the_hand_answers_one_death():
-    player = make_player(
-        characters=[make_character(id=CAT, position=slot, attack=1, health=1, tribes=['animal']) for slot in (1, 2)],
-        hand=[time_flies(position=3), time_flies(position=4)],
-    )
-    fight(player, hits_hard_and_first(), limit=1)
+# -- How many Time Flies one death brings out ---------------------------------------------------------------------
 
-    # one death so far: one Time Flies came out, the other waits for the next
-    assert [char.id for char in player.hand] == [TIME_FLIES]
-    assert sum(char.id == TIME_FLIES for char in board(player).values()) == 1
+def numbered_time_flies(count, golden=()):
+    """Time Flies told apart by their Health (101, 102, ... in the order of the hand)."""
+    return [make_character(id=TIME_FLIES, attack=1, health=100 + n, golden=n in golden, tribes=['animal'], position=n,
+                           own_stats=True) for n in range(1, count + 1)]
+
+
+def time_flies_slots(player):
+    return {slot: char.health - 100 for slot, char in board(player).items() if char.id == TIME_FLIES}
+
+
+@pytest.mark.parametrize('golden', [(), (1, 2), (2,), (3,)])
+@pytest.mark.parametrize('dying, others, expected', [
+    # `expected`: slot -> which Time Flies. The dead character stood in slot 2: its spawn order is 2 3 4 1 5 6 7.
+    (CAT, (), {2: 1, 3: 2, 4: 3}),  # room for all, though one slot was freed: any free slot is room
+    (CAT, (1, 4, 6, 7), {2: 1, 3: 2, 5: 3}),
+    (CAT, (1, 4, 5, 6, 7), {2: 1, 3: 2}),  # room for two
+    (CAT, (1, 3, 4, 5, 6, 7), {2: 1}),  # a full board: only the slot the death freed
+    (BLACK_CAT, (1, 5, 6, 7), {3: 1, 4: 2}),  # the Last Breath's Cat takes a slot first
+    (BLACK_CAT, (1, 3, 4, 5, 6, 7), {}),  # ... the only one
+])
+def test_every_time_flies_in_the_hand_answers_the_same_death_while_there_is_room(golden, dying, others, expected):
+    player = make_player(
+        characters=[make_character(id=dying, position=2, attack=1, health=1, tribes=['animal'])]
+                   + [make_character(position=slot, health=1000) for slot in others],
+        hand=numbered_time_flies(3, golden))
+    die_together([player.characters[2]])
+
+    assert time_flies_slots(player) == expected
+    # in the order of the hand, golden or not; those with no room stay
+    assert [char.health - 100 for char in player.hand] == list(range(len(expected) + 1, 4))
+
+
+def test_a_time_flies_that_found_no_room_answers_the_next_death():
+    player = make_player(characters=[make_character(position=slot, health=1000) for slot in range(1, 8)],
+                         hand=numbered_time_flies(2))
+    die_together([player.characters[3]])
+    assert time_flies_slots(player) == {3: 1}
+    die_together([player.characters[3]])  # (the first Time Flies itself: a character like any other)
+    assert time_flies_slots(player) == {3: 2} and player.hand == []
+
+
+@pytest.mark.parametrize('in_hand, expected', [
+    (1, {5: 1}),
+    (2, {5: 1, 1: 2}),
+    (3, {5: 1, 1: 2}),  # two slots freed
+])
+def test_time_flies_fill_the_slots_of_characters_that_die_together(in_hand, expected):
+    # All the dead have left before anything is summoned; the first death (the highest slot) brings the cards out.
+    player = make_player(characters=[make_character(position=slot, health=1000) for slot in range(1, 8)],
+                         hand=numbered_time_flies(in_hand))
+    die_together([player.characters[1], player.characters[5]])
+    assert time_flies_slots(player) == expected
+    assert len(player.hand) == in_hand - len(expected)
+
+
+def test_summoning_portal_counts_each_time_flies_one_death_brings_out():
+    player = make_player(characters=[make_character(id=BLACK_CAT, position=1, attack=1, health=1, tribes=['animal'])],
+                         hand=[time_flies(position=1), time_flies(position=2)],
+                         treasures=['SBB_TREASURE_SUMMONINGCIRCLE'])
+    die_together([player.characters[1]])
+    cat, first, second = (board(player)[slot] for slot in (1, 2, 3))
+    step = cat.health - 1  # what the first character summoned got (the Cat is a 1/1)
+    assert step > 0
+    assert (first.health, second.health) == (2 + 2 * step, 2 + 3 * step)
 
 
 # -- Mordred ----------------------------------------------------------------------------------------------------
@@ -239,7 +296,8 @@ def test_a_card_whose_log_gives_no_subtypes_has_its_own_tribes(subtypes, expecte
 def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_the_hand():
     # Played fight 2026-12-10 #28: a golden Time Flies (4/4 in the hand) came out 18/12: Three of Swords' +3 attack and
     # Bearstine's +2/+2 are on it as it arrives, and Bearstine ("When you summon an Animal during a brawl, double its
-    # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. It is the first card in the hand that comes out.
+    # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. The regular one that
+    # comes out after it is doubled the same way: (2+3+2) x 2 / (2+2) x 2.
     golden = make_character(id=TIME_FLIES, attack=4, health=4, golden=True, tribes=['animal'], position=0,
                             own_stats=True)
     plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1, own_stats=True)
@@ -253,7 +311,7 @@ def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_t
     fight(player, hits_hard_and_first(), limit=1)
 
     arrived = [char for char in board(player).values() if char.id == TIME_FLIES]
-    assert [(char.attack, char.health) for char in arrived] == [(18, 12)]
+    assert [(char.attack, char.health) for char in arrived] == [(18, 12), (14, 8)]
 
 
 # -- What the game shows of a card in the hand: its own stats with what the board lends ------------------------------
