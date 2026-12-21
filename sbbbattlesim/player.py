@@ -157,8 +157,6 @@ class Player(EventManager):
                 logger.debug(f'{self.id} found aura {aura}')
 
         self.add_aura(*auras, setup=raw)
-        for card in shown_with_lent:
-            self.work_out_own_stats(card)
 
         # Apply support buffs from creatures assumed to be on the player
         banner = self.banner_of_command
@@ -169,6 +167,13 @@ class Player(EventManager):
             support_targets = front if banner else utils.get_support_targets(char.position)
             char.support.execute(*self.valid_characters(_lambda=lambda char: char.position in support_targets), setup=raw)
         self.reevaluate_auras(setup=raw)
+
+        # The board is as the fight starts: count what depends on that, and then take what is lent off the hand
+        self.hero.count_starting_board()
+        for treasure in self.treasures:
+            treasure.count_starting_board()
+        for card in shown_with_lent:
+            self.work_out_own_stats(card)
 
     def note_abilities_changed(self, char: 'Character'):
         self._abilities_changed[char] = True
@@ -307,12 +312,14 @@ class Player(EventManager):
 
         self.auras.update(auras)
 
-    def aura_stats(self, char: 'Character') -> tuple:
+    def aura_stats(self, char: 'Character', in_hand: bool = False) -> tuple:
         """
-        (attack, health) that this side's auras give `char`, or would give it if it stood where its position says (a
-        character that is not on the board: one a Captain Croc holds, or one waiting in the hand). It is judged as
-        it would be on arrival (`spawn`): by what it is under this side's tribe auras (The World Tree makes it Good,
-        so Fairy Godmother's +2/+2 is for it too).
+        (attack, health) that this side's own auras have in the stats `char` was shown with in the shop: a character
+        that is not on the board, one a Captain Croc holds, as if it stood where its position says, or one waiting in
+        the hand (`in_hand`). It is judged as it would be on arrival (`spawn`): by what it is under this side's tribe
+        auras (The World Tree makes it Good, so Fairy Godmother's +2/+2 is for it too).
+        What the other side's treasures lend (Eye of Ares: "BOTH player's characters") begins with the fight: it is
+        in the stats of the starting board, but not in stats shown in the shop.
         """
         tribes = set(char.tribes)
         try:
@@ -322,8 +329,13 @@ class Player(EventManager):
                     aura.tribe_shift(char.tribes)
             attack = health = 0
             for aura in self.auras:
-                if (aura.attack or aura.health) and aura._lambda(char):
-                    attack, health = attack + aura.attack, health + aura.health
+                if aura.source.player is not self:
+                    continue
+                if in_hand:
+                    lent = aura.stats_in_hand(char)
+                else:
+                    lent = aura.stats_on(char) if aura._lambda(char) else (0, 0)
+                attack, health = attack + lent[0], health + lent[1]
         finally:
             char.tribes.clear()
             char.tribes.update(tribes)
@@ -331,16 +343,17 @@ class Player(EventManager):
 
     def work_out_own_stats(self, char: 'Character'):
         """
-        Takes from a character that is not on the board the stats this side's auras (and its own aura) lend it where
-        it is shown: what the game shows of a card in the hand, and of one a Captain Croc swallowed, is what the card
-        has on that board. The card does not keep them: it is lent whatever the board lends then when it arrives
-        (`spawn`). For a Time Flies in the hand the log showed 5/5, the card came out 2/2 and became 5/5 as it
+        Takes from a card in the hand the stats this side's auras (and its own aura) lend it there: what the game shows
+        of it is what it would have if it joined that board. The card does not keep them: it is lent whatever the board
+        lends then when it arrives (`spawn`). For a Time Flies in the hand the log showed 5/5, the card came out 2/2 and became 5/5 as it
         arrived, under Moonsong Horn and Fairy Godmother (Player.log 2026-12-16, rounds 14 and 15; Player-prev.log
-        2026-12-09: 3/3 in the hand under a +1/+1 treasure, 2/2 on arrival, 3/3 after).
+        2026-12-09: 3/3 in the hand under a +1/+1 treasure, 2/2 on arrival, 3/3 after). It counts as one more
+        character for an aura that counts them: under Monkey's Paw ("if you started with fewer than 7") a hand card
+        shows the +5/+5 with 5 characters on the board and not with 6, when those 6 have it (TO-043).
         """
         slot, char.position = char.position, 0  # (it stands nowhere: Sting's "first character" is not for it)
         try:
-            lent_attack, lent_health = self.aura_stats(char)
+            lent_attack, lent_health = self.aura_stats(char, in_hand=True)
         finally:
             char.position = slot
         own_attack, own_health = char.own_aura_stats()

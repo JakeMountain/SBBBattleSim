@@ -321,6 +321,9 @@ FAIRY_GODMOTHER = 'SBB_CHARACTER_FAIRYGODMOTHER'
 STING = 'SBB_TREASURE_STING'
 POWER_ORB = 'SBB_TREASURE_POWERSTONE'
 MOONSONG_HORN = 'SBB_TREASURE_POWERGEM'
+MONKEYS_PAW = 'SBB_TREASURE_HEXINGWAND'
+EYE_OF_ARES = 'SBB_TREASURE_EYESOFARES'
+SWORD_OF_FIRE_AND_ICE = 'SBB_TREASURE_SWORDOFFIREANDICE'
 
 
 def shown_in_hand(attack, health, **kwargs):
@@ -363,6 +366,47 @@ def test_what_stands_in_a_position_is_not_in_what_a_hand_card_is_shown_with():
     # Sting: "Your first character has +10 Attack". A card in the hand is in no slot, so the 3/3 it is shown with is its
     # own 2/2 and the Power Orb's +1/+1; it gets the Sting's +10 where it arrives, in the first slot.
     assert arrives([STING, POWER_ORB], shown_in_hand(3, 3)) == (13, 3)
+    # Sword of Fire and Ice: "front row +6 Health", "back row +6 Attack"; a hand card is in neither row (a Court Wizard,
+    # a 4/2 card, showed 10/4 in the hand under it: corpus 2026-12-07).
+    assert arrives([SWORD_OF_FIRE_AND_ICE], shown_in_hand(2, 2)) == (2, 8)
+
+
+def with_others(count, **character):
+    """Characters behind the one in slot 1, so that the side starts with `count`."""
+    return [make_character(position=slot, **character) for slot in range(2, count + 1)]
+
+
+@pytest.mark.parametrize('count, shown, arrived', [
+    (5, (7, 7), (7, 7)),  # (it would be the sixth: the Paw's +5/+5 is in what it is shown with)
+    (6, (2, 2), (7, 7)),  # (it would be the seventh: not in it, though the six have it, and it gets it on arrival)
+    (7, (2, 2), (2, 2)),
+])
+def test_a_hand_card_counts_itself_for_what_depends_on_how_many_you_start_with(count, shown, arrived):
+    # Monkey's Paw: "Your characters have +5/+5 if you started with fewer than 7." In Player-prev.log 2026-12-20 the
+    # cards in the hand always showed the 5/5 beside a board of 5 and never beside one of 6 (19 changes), and a
+    # Time Flies shown 2/2 beside a board of 6 arrived 7/7 (fight 10).
+    assert arrives([MONKEYS_PAW], shown_in_hand(*shown), back=with_others(count)) == arrived
+
+
+@pytest.mark.parametrize('others, shown', [(3, (4, 2)), (2, (4, 2)), (1, (2, 2))])
+def test_a_hand_card_counts_itself_for_fallen_angel_too(others, shown):
+    # Hypothesis (no log): "+2 Attack if you start with three Evil characters", an Evil hand card being one of them.
+    player = make_player(characters=[make_character(position=slot, tribes=['evil']) for slot in range(1, others + 1)],
+                         hero='SBB_HERO_FALLENANGEL',
+                         hand=[make_character(id=TIME_FLIES, attack=shown[0], health=shown[1], tribes=['evil'])])
+    assert (player.hand[0].attack, player.hand[0].health) == (2, 2)
+
+
+@pytest.mark.parametrize('ours', (True, False))
+def test_eye_of_ares_is_in_a_hand_card_only_when_it_is_yours(ours):
+    # "BOTH player's characters have +5 Attack": the opponent's begins with the fight, after the hand was last shown
+    # (on the board too: corpus 2026-12-10, a 109/64 in the shop started the fight 114/64). Either way it arrives with 5.
+    player = make_player(characters=[make_character(position=1)], treasures=[EYE_OF_ARES] if ours else [],
+                         hand=[shown_in_hand(7 if ours else 2, 2)])
+    enemy = make_player(characters=[make_character(attack=1000, health=1000)],
+                        treasures=[BOOTS] + ([] if ours else [EYE_OF_ARES]))
+    fight(player, enemy, limit=1)
+    assert [(char.attack, char.health) for char in board(player).values()] == [(7, 2)]
 
 
 def test_a_hand_card_arrives_with_what_the_board_lends_when_it_arrives_not_what_it_lent_when_shown():

@@ -92,6 +92,14 @@ def test_the_sides_auras_are_lent_again_not_kept_twice():
     assert comes_out([cat], treasures=[CROWN]) == (4, 4)
 
 
+def test_the_opponents_eye_of_ares_was_not_in_what_it_was_swallowed_with():
+    # Swallowed in the shop, where the opponent's treasures lend nothing: the Cat comes out with its 3 and the Eye's 5.
+    player = side(croc([swallowed(id=CAT, attack=3, health=3, golden=False, tribes=['animal'])]))
+    enemy = make_player(characters=[make_character(attack=1000, health=100000)], treasures=['SBB_TREASURE_EYESOFARES'])
+    fight(player, enemy, limit=1)
+    assert (board(player)[1].attack, board(player)[1].health) == (8, 3)
+
+
 def test_an_aura_whose_giver_died_first_is_not_lent_to_what_comes_out():
     # Fairy Godmother: "Your other Good characters have +2/+2". The Cat showed 5/5 with her; she dies first, so it
     # comes out with its own 3/3.

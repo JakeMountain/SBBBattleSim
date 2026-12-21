@@ -1261,7 +1261,7 @@ def test_monkeys_paw_raw(trigger, mimic):
             if mimic:
                 assert char.attack == 13 and char.health == 13
             else:
-                assert char.attack == 7, (char.pretty_print(), [i.pretty_print() for i in player.valid_characters()], player.treasures['SBB_TREASURE_HEXINGWAND'][0].active)
+                assert char.attack == 7
                 assert char.health == 7
 
 
