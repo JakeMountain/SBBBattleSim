@@ -68,10 +68,11 @@ def test_the_papa_bear_a_golden_baby_bear_summons_summons_a_12_12_mama_bear():
 def test_a_southern_siren_copy_of_a_papa_bear_summons_the_same_mama_bear(golden_baby_bear, mama_stats):
     """The copy is of the same card: the 8/8 Papa from a golden Baby Bear still summons the 12/12 Mama."""
     enemy = make_player(raw=True, characters=[
-        make_character(id='SBB_CHARACTER_BABYBEAR', position=1, attack=1, health=1, golden=golden_baby_bear)])
+        make_character(id='SBB_CHARACTER_BABYBEAR', position=1, attack=1, health=1, golden=golden_baby_bear)],
+        treasures=["SBB_TREASURE_HERMES'BOOTS"])  # (the Baby Bear attacks first; who did was left to chance: flaky)
     player = make_player(raw=True, characters=[
         make_character(id='SBB_CHARACTER_LOBO', position=1, attack=100, health=100)])
-    fight(player, enemy, limit=2)  # the Siren kills the Baby Bear, then its Papa: one copy of the Papa on our side
+    fight(player, enemy, limit=2)  # the Baby Bear dies attacking the Siren, she slays its Papa: one copy of the Papa
     copy = player.characters[2]
     assert copy is not None and copy.display_name == 'Papa Bear'
     assert not copy.golden

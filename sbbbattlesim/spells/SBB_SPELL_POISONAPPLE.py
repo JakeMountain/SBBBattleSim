@@ -1,4 +1,4 @@
-from sbbbattlesim.action import Buff, ActionReason
+from sbbbattlesim.action import ActionReason
 from sbbbattlesim.spells import Spell
 from sbbbattlesim.start_of_brawl import StartOfBrawl
 
@@ -14,8 +14,4 @@ class SpellType(Spell):
         valid_targets = self.player.opponent.valid_characters()
         if valid_targets:
             target = self.player.rng.choice(valid_targets)
-            # "Reduce Health to 1": the target's *current* Health becomes 1, damage it has taken included (as
-            # Rotten Appletree's does). Its max Health less 1 would kill a hurt character: a Monster Book casts this
-            # mid-fight.
-            Buff(reason=ActionReason.POISON_APPLE, source=self, targets=[target],
-                 health=1 - target.health, temp=False, *args, **kwargs).resolve()
+            target.reduce_health_to_one(self, ActionReason.POISON_APPLE, stack=kwargs.get('stack'), for_the_brawl=True)

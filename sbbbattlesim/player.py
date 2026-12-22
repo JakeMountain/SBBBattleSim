@@ -38,6 +38,7 @@ class Player(EventManager):
             spells_cast: (int, None) = None,
             knocked_out: bool = False,
             everywhere: (dict, None) = None,
+            health: (int, None) = None,
             *args,
             **kwargs
     ):
@@ -78,6 +79,8 @@ class Player(EventManager):
         # A player knocked out of the game still fights, as a ghost: its last board and treasures, but not its hero's
         # ability (TO-037). `knocked_out` says so; the tracker knows it from the hero's health at the fight's start.
         self.knocked_out = bool(knocked_out)
+        # The player's health as the fight starts (its hero's), when the input says (Gingerbread Knight); else unknown.
+        self.health = health
         self.hero_id = hero
         if self.knocked_out:
             self.hero = hero_registry[None](player=self)  # (the plain Hero: no ability, aura or treasure doubling)
@@ -727,4 +730,5 @@ class Player(EventManager):
             'hand': hand,
             'level': self.level,
             **({'knocked_out': True} if self.knocked_out else {}),
+            **({'health': self.health} if self.health is not None else {}),
         }
