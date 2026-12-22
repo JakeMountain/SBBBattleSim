@@ -529,12 +529,13 @@ class Action:
                     char._death_held = True
 
     @staticmethod
-    def resolve_together(*actions: 'Action', after_leaving=None, attacker=None):
+    def resolve_together(*actions: 'Action', after_leaving=None, attacker=None, after_death_of=None):
         """
         Resolves actions whose characters die at the same moment, as one death (die_together): the two hits of an
         attack. (Resolving them one by one played the first one's deaths while the second's dead still held their
         slots.) `after_leaving()` runs once the dead have left the board, before their deaths' effects (an attack's
-        slay), or straight away if nobody died. `attacker`: the attacking player (die_together).
+        slay), or straight away if nobody died. `attacker`: the attacking player; `after_death_of`: the attacking
+        character and its "after I attack" (die_together), which also plays if nobody died.
         """
         for action in actions:
             if action.state in (ActionState.CREATED, ActionState.ROLLED_BACK):
@@ -552,9 +553,12 @@ class Action:
                     reasons[char] = action.reason
         if dead:
             die_together(dead, first=actions[0].source.player, reasons=reasons, after_leaving=after_leaving,
-                         attacker=attacker)
-        elif after_leaving is not None:
-            after_leaving()
+                         attacker=attacker, after_death_of=after_death_of)
+        else:
+            if after_leaving is not None:
+                after_leaving()
+            if after_death_of is not None:
+                after_death_of[1]()
         for action in actions:
             if action.state != ActionState.RESOLVED:
                 action.state = ActionState.RESOLVED
@@ -575,7 +579,8 @@ def _death_priority(event, arrivals):
     return min(event.priority, min(arrivals) - 5)
 
 
-def die_together(characters, first=None, reasons=None, after_leaving=None, attacker=None, **kwargs):
+def die_together(characters, first=None, reasons=None, after_leaving=None, attacker=None, after_death_of=None,
+                 **kwargs):
     """
     Characters that die at the same moment (the two fighters of an attack, the targets of one spell or effect) die
     together, as the game plays it:
@@ -608,6 +613,10 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
     `attacker`: in an attack, the attacking player, whose characters come first.
     `reasons`: each character's reason for its death events, if not `kwargs['reason']`.
     `after_leaving()`: runs between 1 and 2 (an attack's slay: see combat.attack).
+    `after_death_of`: (character, effect), an attacker with an "after I attack" ability (Copycat). It splits 2 and 3
+    in two: everything that character's own death sets off (if it died), then `effect()`, then everything the other
+    deaths set off (TO-044). A Copycat that died attacking had its Time Flies, Mordred's summon and Ring of Thunder
+    before the Last Breaths it triggered; those came before the Last Breath and the death watchers of what it killed.
     """
     kwargs.pop('kill', None)
     kwargs.setdefault('reason', None)
@@ -651,6 +660,17 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
     for char in holding:
         char.player.release_slot(char)
 
+    if after_death_of is None:
+        _play_deaths(dead, death_kwargs)
+        return
+    fighter, effect = after_death_of
+    _play_deaths([char for char in dead if char is fighter], death_kwargs)
+    effect()
+    _play_deaths([char for char in dead if char is not fighter], death_kwargs)
+
+
+def _play_deaths(dead, death_kwargs):
+    """What the deaths of `dead` (in order, off the board already) set off: steps 2 and 3 of die_together."""
     stack = EventStack()
     executors, queue = [], []
     # The hand summons these deaths will set off, read before any death event plays (TO-022).

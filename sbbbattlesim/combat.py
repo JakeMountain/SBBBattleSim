@@ -306,16 +306,22 @@ def attack(attack_position, attacker, defender, **kwargs):
     # into its own slot.
     killed = [char for char in defender_damage.targets if char.dead]
 
-    def slay_and_post_attack():
+    def slay():
         for char in killed:
             _slay(attack_character, char, **kwargs)
-        # for copycat to work properly
+
+    slay.slayers = (attack_character,)
+
+    # "After I attack" (Copycat): once the attacker's own death, if it died, has played out, before what its target's
+    # death sets off (TO-044).
+    def post_attack():
         attack_character('OnPostAttack', attack_position=attack_position, defend_position=defend_position,
                          reason=ActionReason.POST_ATTACK, **kwargs)
 
-    slay_and_post_attack.slayers = (attack_character,)
+    has_post_attack = bool(attack_character._events.get('OnPostAttack'))
     # Both fighters die together (action.die_together)
-    Action.resolve_together(*hits, after_leaving=slay_and_post_attack, attacker=attack_character.player)
+    Action.resolve_together(*hits, after_leaving=slay, attacker=attack_character.player,
+                            after_death_of=(attack_character, post_attack) if has_post_attack else None)
 
     # for cupid to work properly
     defend_character('OnPostDefend', attack_position=attack_position, defend_position=defend_position, reason=ActionReason.POST_DEFEND, **kwargs)
