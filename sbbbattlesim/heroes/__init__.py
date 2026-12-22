@@ -23,6 +23,13 @@ class Hero(OncePerBrawl):
         self.player = player
         self.aura = None
 
+    def count_starting_board(self):
+        """
+        Settle an effect that depends on the characters its player starts the fight with ("if you started with ...").
+        Called once, when the board is set up and before any effect plays. What such an aura lends, the starting
+        characters already have in their stats, so it is recorded as lent to them (`Player.add_aura(setup=True)`).
+        """
+
     def pretty_print(self):
         return self.display_name
 

@@ -36,15 +36,16 @@ from enum import IntEnum
 
 
 class Setup(IntEnum):
-    """OnSetup: counting the board and putting auras in place, before anything at all has played."""
+    """OnSetup: putting auras in place, before anything at all has played."""
 
     # Dracula's Saber puts its on-death aura on the opponent before the other setup effects count anything.
     # Hypothesis: nothing logged depends on it (the other setup effects don't read what the Saber gives).
     SABER = 1000
 
-    # Eye of Ares puts its aura on the opponent; Monkey's Paw (6 characters or fewer) and the Fallen Angel (3 evil, 3
-    # good) count the board before anything is summoned or removed. Hypothesis: counts at the start of the fight.
-    BOARD_COUNT = 100
+    # Eye of Ares puts its aura on the opponent, whose starting characters already have its +5 Attack in their stats.
+    # (What counts the starting board, Monkey's Paw and Fallen Angel, isn't an event: it is settled as the board is
+    # set up, `count_starting_board`.)
+    EYE_OF_ARES = 100
 
 
     # Captain Croc works out the own stats of what it holds: the stats it was swallowed with, less what the side's
@@ -101,7 +102,7 @@ class StartOfBrawl(IntEnum):
 # The same, as a table for the docs and the tests: band -> (confidence, who is in it)
 DOCUMENTED = {
     Setup.SABER: ('hypothesis', "Dracula's Saber"),
-    Setup.BOARD_COUNT: ('hypothesis', "Eye of Ares, Monkey's Paw, Fallen Angel"),
+    Setup.EYE_OF_ARES: ('hypothesis', 'Eye of Ares'),
     StartOfBrawl.SNAPSHOT: ('hypothesis', 'The Great and Powerful (Storm King)'),
     StartOfBrawl.IVORY_OWL: ('likely', 'Ivory Owl'),
     StartOfBrawl.HEARTWOOD_ELDER: ('likely', 'Heartwood Elder'),

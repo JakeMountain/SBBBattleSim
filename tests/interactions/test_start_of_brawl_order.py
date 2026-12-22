@@ -195,9 +195,7 @@ def test_every_band_says_who_is_in_it_and_how_sure_we_are():
     ('SBB_TREASURE_RINGOFMETEORS', StartOfBrawl.RING_OF_METEORS),
     ('SBB_CHARACTER_THEGREATANDPOWERFUL', StartOfBrawl.SNAPSHOT),
     ("SBB_TREASURE_DRACULA'SSABER", Setup.SABER),
-    ('SBB_TREASURE_EYESOFARES', Setup.BOARD_COUNT),
-    ('SBB_TREASURE_HEXINGWAND', Setup.BOARD_COUNT),
-    ('SBB_HERO_FALLENANGEL', Setup.BOARD_COUNT),
+    ('SBB_TREASURE_EYESOFARES', Setup.EYE_OF_ARES),
 ))
 def test_each_start_of_brawl_card_is_in_its_band(card_id, band):
     assert {event.priority for _, event in _every_start_of_brawl_source()[card_id]} == {band}

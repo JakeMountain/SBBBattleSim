@@ -1,13 +1,14 @@
 """
 Summoning from the hand: Time Flies ("when one of your characters dies, summon me from your hand"), Mordred ("the
 first time one of your characters dies each brawl, summon the leftmost character from your hand"), and where those
-summons fall among a death's Last Breaths (TO-022 in docs/combat-trigger-order.md).
+summons fall among a death's Last Breaths (TO-022 in docs/combat-trigger-order.md; how many come out, TO-042).
 """
 import random
 
 import pytest
 
 from sbbbattlesim import fight
+from sbbbattlesim.action import die_together
 from sbbbattlesim.simulate import from_state
 from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
@@ -147,16 +148,72 @@ def test_a_card_that_leaves_the_hand_stops_acting_from_it():
     assert [char.id for char in board(player).values()] == [CAT]
 
 
-def test_each_time_flies_in_the_hand_answers_one_death():
-    player = make_player(
-        characters=[make_character(id=CAT, position=slot, attack=1, health=1, tribes=['animal']) for slot in (1, 2)],
-        hand=[time_flies(position=3), time_flies(position=4)],
-    )
-    fight(player, hits_hard_and_first(), limit=1)
+# -- How many Time Flies one death brings out ---------------------------------------------------------------------
 
-    # one death so far: one Time Flies came out, the other waits for the next
-    assert [char.id for char in player.hand] == [TIME_FLIES]
-    assert sum(char.id == TIME_FLIES for char in board(player).values()) == 1
+def numbered_time_flies(count, golden=()):
+    """Time Flies told apart by their Health (101, 102, ... in the order of the hand)."""
+    return [make_character(id=TIME_FLIES, attack=1, health=100 + n, golden=n in golden, tribes=['animal'], position=n,
+                           own_stats=True) for n in range(1, count + 1)]
+
+
+def time_flies_slots(player):
+    return {slot: char.health - 100 for slot, char in board(player).items() if char.id == TIME_FLIES}
+
+
+@pytest.mark.parametrize('golden', [(), (1, 2), (2,), (3,)])
+@pytest.mark.parametrize('dying, others, expected', [
+    # `expected`: slot -> which Time Flies. The dead character stood in slot 2: its spawn order is 2 3 4 1 5 6 7.
+    (CAT, (), {2: 1, 3: 2, 4: 3}),  # room for all, though one slot was freed: any free slot is room
+    (CAT, (1, 4, 6, 7), {2: 1, 3: 2, 5: 3}),
+    (CAT, (1, 4, 5, 6, 7), {2: 1, 3: 2}),  # room for two
+    (CAT, (1, 3, 4, 5, 6, 7), {2: 1}),  # a full board: only the slot the death freed
+    (BLACK_CAT, (1, 5, 6, 7), {3: 1, 4: 2}),  # the Last Breath's Cat takes a slot first
+    (BLACK_CAT, (1, 3, 4, 5, 6, 7), {}),  # ... the only one
+])
+def test_every_time_flies_in_the_hand_answers_the_same_death_while_there_is_room(golden, dying, others, expected):
+    player = make_player(
+        characters=[make_character(id=dying, position=2, attack=1, health=1, tribes=['animal'])]
+                   + [make_character(position=slot, health=1000) for slot in others],
+        hand=numbered_time_flies(3, golden))
+    die_together([player.characters[2]])
+
+    assert time_flies_slots(player) == expected
+    # in the order of the hand, golden or not; those with no room stay
+    assert [char.health - 100 for char in player.hand] == list(range(len(expected) + 1, 4))
+
+
+def test_a_time_flies_that_found_no_room_answers_the_next_death():
+    player = make_player(characters=[make_character(position=slot, health=1000) for slot in range(1, 8)],
+                         hand=numbered_time_flies(2))
+    die_together([player.characters[3]])
+    assert time_flies_slots(player) == {3: 1}
+    die_together([player.characters[3]])  # (the first Time Flies itself: a character like any other)
+    assert time_flies_slots(player) == {3: 2} and player.hand == []
+
+
+@pytest.mark.parametrize('in_hand, expected', [
+    (1, {5: 1}),
+    (2, {5: 1, 1: 2}),
+    (3, {5: 1, 1: 2}),  # two slots freed
+])
+def test_time_flies_fill_the_slots_of_characters_that_die_together(in_hand, expected):
+    # All the dead have left before anything is summoned; the first death (the highest slot) brings the cards out.
+    player = make_player(characters=[make_character(position=slot, health=1000) for slot in range(1, 8)],
+                         hand=numbered_time_flies(in_hand))
+    die_together([player.characters[1], player.characters[5]])
+    assert time_flies_slots(player) == expected
+    assert len(player.hand) == in_hand - len(expected)
+
+
+def test_summoning_portal_counts_each_time_flies_one_death_brings_out():
+    player = make_player(characters=[make_character(id=BLACK_CAT, position=1, attack=1, health=1, tribes=['animal'])],
+                         hand=[time_flies(position=1), time_flies(position=2)],
+                         treasures=['SBB_TREASURE_SUMMONINGCIRCLE'])
+    die_together([player.characters[1]])
+    cat, first, second = (board(player)[slot] for slot in (1, 2, 3))
+    step = cat.health - 1  # what the first character summoned got (the Cat is a 1/1)
+    assert step > 0
+    assert (first.health, second.health) == (2 + 2 * step, 2 + 3 * step)
 
 
 # -- Mordred ----------------------------------------------------------------------------------------------------
@@ -239,7 +296,8 @@ def test_a_card_whose_log_gives_no_subtypes_has_its_own_tribes(subtypes, expecte
 def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_the_hand():
     # Played fight 2026-12-10 #28: a golden Time Flies (4/4 in the hand) came out 18/12: Three of Swords' +3 attack and
     # Bearstine's +2/+2 are on it as it arrives, and Bearstine ("When you summon an Animal during a brawl, double its
-    # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. It is the first card in the hand that comes out.
+    # Attack and Health") doubles that: (4+3+2) x 2 / (4+2) x 2. The regular one that
+    # comes out after it is doubled the same way: (2+3+2) x 2 / (2+2) x 2.
     golden = make_character(id=TIME_FLIES, attack=4, health=4, golden=True, tribes=['animal'], position=0,
                             own_stats=True)
     plain = make_character(id=TIME_FLIES, attack=2, health=2, tribes=['animal'], position=1, own_stats=True)
@@ -253,7 +311,7 @@ def test_bearstine_doubles_what_the_board_lends_a_time_flies_that_arrives_from_t
     fight(player, hits_hard_and_first(), limit=1)
 
     arrived = [char for char in board(player).values() if char.id == TIME_FLIES]
-    assert [(char.attack, char.health) for char in arrived] == [(18, 12)]
+    assert [(char.attack, char.health) for char in arrived] == [(18, 12), (14, 8)]
 
 
 # -- What the game shows of a card in the hand: its own stats with what the board lends ------------------------------
@@ -263,6 +321,9 @@ FAIRY_GODMOTHER = 'SBB_CHARACTER_FAIRYGODMOTHER'
 STING = 'SBB_TREASURE_STING'
 POWER_ORB = 'SBB_TREASURE_POWERSTONE'
 MOONSONG_HORN = 'SBB_TREASURE_POWERGEM'
+MONKEYS_PAW = 'SBB_TREASURE_HEXINGWAND'
+EYE_OF_ARES = 'SBB_TREASURE_EYESOFARES'
+SWORD_OF_FIRE_AND_ICE = 'SBB_TREASURE_SWORDOFFIREANDICE'
 
 
 def shown_in_hand(attack, health, **kwargs):
@@ -305,6 +366,47 @@ def test_what_stands_in_a_position_is_not_in_what_a_hand_card_is_shown_with():
     # Sting: "Your first character has +10 Attack". A card in the hand is in no slot, so the 3/3 it is shown with is its
     # own 2/2 and the Power Orb's +1/+1; it gets the Sting's +10 where it arrives, in the first slot.
     assert arrives([STING, POWER_ORB], shown_in_hand(3, 3)) == (13, 3)
+    # Sword of Fire and Ice: "front row +6 Health", "back row +6 Attack"; a hand card is in neither row (a Court Wizard,
+    # a 4/2 card, showed 10/4 in the hand under it: corpus 2026-12-07).
+    assert arrives([SWORD_OF_FIRE_AND_ICE], shown_in_hand(2, 2)) == (2, 8)
+
+
+def with_others(count, **character):
+    """Characters behind the one in slot 1, so that the side starts with `count`."""
+    return [make_character(position=slot, **character) for slot in range(2, count + 1)]
+
+
+@pytest.mark.parametrize('count, shown, arrived', [
+    (5, (7, 7), (7, 7)),  # (it would be the sixth: the Paw's +5/+5 is in what it is shown with)
+    (6, (2, 2), (7, 7)),  # (it would be the seventh: not in it, though the six have it, and it gets it on arrival)
+    (7, (2, 2), (2, 2)),
+])
+def test_a_hand_card_counts_itself_for_what_depends_on_how_many_you_start_with(count, shown, arrived):
+    # Monkey's Paw: "Your characters have +5/+5 if you started with fewer than 7." In Player-prev.log 2026-12-20 the
+    # cards in the hand always showed the 5/5 beside a board of 5 and never beside one of 6 (19 changes), and a
+    # Time Flies shown 2/2 beside a board of 6 arrived 7/7 (fight 10).
+    assert arrives([MONKEYS_PAW], shown_in_hand(*shown), back=with_others(count)) == arrived
+
+
+@pytest.mark.parametrize('others, shown', [(3, (4, 2)), (2, (4, 2)), (1, (2, 2))])
+def test_a_hand_card_counts_itself_for_fallen_angel_too(others, shown):
+    # Hypothesis (no log): "+2 Attack if you start with three Evil characters", an Evil hand card being one of them.
+    player = make_player(characters=[make_character(position=slot, tribes=['evil']) for slot in range(1, others + 1)],
+                         hero='SBB_HERO_FALLENANGEL',
+                         hand=[make_character(id=TIME_FLIES, attack=shown[0], health=shown[1], tribes=['evil'])])
+    assert (player.hand[0].attack, player.hand[0].health) == (2, 2)
+
+
+@pytest.mark.parametrize('ours', (True, False))
+def test_eye_of_ares_is_in_a_hand_card_only_when_it_is_yours(ours):
+    # "BOTH player's characters have +5 Attack": the opponent's begins with the fight, after the hand was last shown
+    # (on the board too: corpus 2026-12-10, a 109/64 in the shop started the fight 114/64). Either way it arrives with 5.
+    player = make_player(characters=[make_character(position=1)], treasures=[EYE_OF_ARES] if ours else [],
+                         hand=[shown_in_hand(7 if ours else 2, 2)])
+    enemy = make_player(characters=[make_character(attack=1000, health=1000)],
+                        treasures=[BOOTS] + ([] if ours else [EYE_OF_ARES]))
+    fight(player, enemy, limit=1)
+    assert [(char.attack, char.health) for char in board(player).values()] == [(7, 2)]
 
 
 def test_a_hand_card_arrives_with_what_the_board_lends_when_it_arrives_not_what_it_lent_when_shown():

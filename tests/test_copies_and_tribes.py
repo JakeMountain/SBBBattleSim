@@ -160,3 +160,39 @@ def test_a_copy_with_its_own_health_below_one_gets_its_new_sides_health_on_top()
                          ally_hero='SBB_HERO_BIGBADWOLF')
 
     assert (copy.attack, copy.health) == (10, 5)
+
+
+# What a side lends its starting characters is already in the stats they are given with. The last four are only known
+# to be on once the board is there (Monkey's Paw: "if you started with fewer than 7"; Fallen Angel: "if you start with
+# three Evil / Good characters").
+LENT_FROM_THE_START = {
+    'power_orb': (dict(treasures=['SBB_TREASURE_POWERSTONE']), ['evil'], 1, (1, 1)),
+    'monkeys_paw': (dict(treasures=['SBB_TREASURE_HEXINGWAND']), ['evil'], 6, (5, 5)),
+    'monkeys_paw_and_mimic': (dict(treasures=['SBB_TREASURE_HEXINGWAND', 'SBB_TREASURE_TREASURECHEST']), ['evil'], 6,
+                              (10, 10)),
+    'monkeys_paw_with_seven': (dict(treasures=['SBB_TREASURE_HEXINGWAND']), ['evil'], 7, (0, 0)),
+    'fallen_angel_evil': (dict(hero='SBB_HERO_FALLENANGEL'), ['evil'], 3, (2, 0)),
+    'fallen_angel_good': (dict(hero='SBB_HERO_FALLENANGEL'), ['good'], 3, (0, 2)),
+}
+
+
+@pytest.mark.parametrize('case', LENT_FROM_THE_START)
+def test_a_copy_leaves_behind_what_its_side_lends_because_of_how_it_started(case):
+    # Player-prev.log 2026-12-20 fight 10: a Baby Bear at 22/22, 5/5 of it Monkey's Paw's, was copied without the 5/5.
+    side, tribes, count, (attack, health) = LENT_FROM_THE_START[case]
+    victim, *others = [make_character(position=slot, attack=3 + attack, health=4 + health, tribes=tribes)
+                       for slot in range(1, count + 1)]
+    copy, = siren_copies(victim, others=others, **side)
+    assert (copy.attack, copy.health) == (3, 4)
+
+
+@pytest.mark.parametrize('owner', ('slayer', 'slain'))
+def test_eye_of_ares_is_lent_to_both_sides_so_a_copy_has_it_once(owner):
+    # "BOTH player's characters have +5 Attack": in the stats both boards start the fight with.
+    eye = ['SBB_TREASURE_EYESOFARES']
+    player = make_player(characters=[make_character(id=SIREN, attack=50, health=50)], spells=[BEANS],
+                         treasures=eye if owner == 'slayer' else [])
+    enemy = make_player(characters=[make_character(attack=8, health=4)], treasures=eye if owner == 'slain' else [])
+    fight(player, enemy, limit=1)
+    copy, = [char for char in player.valid_characters() if char.id != SIREN]
+    assert (copy.attack, copy.health) == (8, 4)

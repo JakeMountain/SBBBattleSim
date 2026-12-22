@@ -13,7 +13,7 @@ class TreasureType(Treasure):
         stats = self.times(6)
         self.aura = {
             Aura(reason=ActionReason.SWORD_OF_FIRE_AND_ICE, source=self, health=stats,
-                 _lambda=lambda char: char.position <= 4),
+                 _lambda=lambda char: 1 <= char.position <= 4),
             Aura(reason=ActionReason.SWORD_OF_FIRE_AND_ICE, source=self, attack=stats,
                  _lambda=lambda char: char.position > 4),
         }
