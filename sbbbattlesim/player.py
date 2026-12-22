@@ -53,7 +53,7 @@ class Player(EventManager):
         self.__characters = OrderedDict({i: None for i in range(1, 8)})
         self.treasures = []
         self.hand = []
-        self._hand_auras = {}  # character id -> the aura its cards in the hand give: one for all copies (see _hand_aura)
+        self._hand_auras = {}  # card in the hand -> the aura it gives from there (see _hand_aura)
         self.spells = spells or []
         self.forked_spells = set(forked_spells or ())  # dearer spells that Forking Rod was seen to double
         self.auras = set()
@@ -160,8 +160,6 @@ class Player(EventManager):
                 logger.debug(f'{self.id} found aura {aura}')
 
         self.add_aura(*auras, setup=raw)
-        for card in shown_with_lent:
-            self.work_out_own_stats(card)
 
         # Apply support buffs from creatures assumed to be on the player
         banner = self.banner_of_command
@@ -172,6 +170,13 @@ class Player(EventManager):
             support_targets = front if banner else utils.get_support_targets(char.position)
             char.support.execute(*self.valid_characters(_lambda=lambda char: char.position in support_targets), setup=raw)
         self.reevaluate_auras(setup=raw)
+
+        # The board is as the fight starts: count what depends on that, and then take what is lent off the hand
+        self.hero.count_starting_board()
+        for treasure in self.treasures:
+            treasure.count_starting_board()
+        for card in shown_with_lent:
+            self.work_out_own_stats(card)
 
     def note_abilities_changed(self, char: 'Character'):
         self._abilities_changed[char] = True
@@ -238,25 +243,23 @@ class Player(EventManager):
         return char
 
     def remove_from_hand(self, char: Character):
-        """Takes a card out of the hand (summoned, say); once the last card of its kind is gone, so is its aura."""
+        """Takes a card out of the hand (summoned, say), and with it the aura it gave from there."""
         self.hand.remove(char)
-        if not any(other.id == char.id for other in self.hand):
-            aura = self._hand_auras.pop(char.id, None)
-            if aura:
-                self.auras.discard(aura)
-                aura.roll_back()
+        aura = self._hand_auras.pop(char, None)
+        if aura:
+            self.auras.discard(aura)
+            aura.roll_back()
 
     def _hand_aura(self, char: Character):
         """
         The aura a card gives while it waits in the hand (`hand_aura` on its class: Time Flies' "when one of your
-        characters dies, summon me from your hand"), or None for the cards that give none, or when one is already
-        in place: one aura per kind, since each trigger uses one card. It is added when the first card of its kind
-        enters the hand and rolled back when the last one leaves (remove_from_hand).
+        characters dies, summon me from your hand"), or None for the cards that give none. Each card gives its own,
+        since each acts for itself ("summon me"): it is added when the card enters the hand and rolled back when the
+        card leaves it (remove_from_hand). Copies act in the order they are in `hand`.
         """
         hand_aura = getattr(char, 'hand_aura', None)
-        if not hand_aura or char.id in self._hand_auras:
-            return None
-        self._hand_auras[char.id] = hand_aura
+        if hand_aura:
+            self._hand_auras[char] = hand_aura
         return hand_aura
 
     def summon_from_hand(self, position: int, card: Character) -> bool:
@@ -264,9 +267,10 @@ class Player(EventManager):
         Summons a card from the hand where a character died (Time Flies, Mordred): into the first free slot in the
         usual spawn order from `position`, and out of the hand. With no room it stays in the hand. True if it came.
         """
-        if card not in self.hand or not self.summon(position, [card]):
+        if card not in self.hand or not self.has_room:
             return False
-        self.remove_from_hand(card)
+        self.remove_from_hand(card)  # (first, so that a death its arrival sets off doesn't bring it out again)
+        self.summon(position, [card])
         return True
 
     def add_treasure(self, *treasure_ids: typing.List[str]):
@@ -311,12 +315,14 @@ class Player(EventManager):
 
         self.auras.update(auras)
 
-    def aura_stats(self, char: 'Character') -> tuple:
+    def aura_stats(self, char: 'Character', in_hand: bool = False) -> tuple:
         """
-        (attack, health) that this side's auras give `char`, or would give it if it stood where its position says (a
-        character that is not on the board: one a Captain Croc holds, or one waiting in the hand). It is judged as
-        it would be on arrival (`spawn`): by what it is under this side's tribe auras (The World Tree makes it Good,
-        so Fairy Godmother's +2/+2 is for it too).
+        (attack, health) that this side's own auras have in the stats `char` was shown with in the shop: a character
+        that is not on the board, one a Captain Croc holds, as if it stood where its position says, or one waiting in
+        the hand (`in_hand`). It is judged as it would be on arrival (`spawn`): by what it is under this side's tribe
+        auras (The World Tree makes it Good, so Fairy Godmother's +2/+2 is for it too).
+        What the other side's treasures lend (Eye of Ares: "BOTH player's characters") begins with the fight: it is
+        in the stats of the starting board, but not in stats shown in the shop.
         """
         tribes = set(char.tribes)
         try:
@@ -326,8 +332,13 @@ class Player(EventManager):
                     aura.tribe_shift(char.tribes)
             attack = health = 0
             for aura in self.auras:
-                if (aura.attack or aura.health) and aura._lambda(char):
-                    attack, health = attack + aura.attack, health + aura.health
+                if aura.source.player is not self:
+                    continue
+                if in_hand:
+                    lent = aura.stats_in_hand(char)
+                else:
+                    lent = aura.stats_on(char) if aura._lambda(char) else (0, 0)
+                attack, health = attack + lent[0], health + lent[1]
         finally:
             char.tribes.clear()
             char.tribes.update(tribes)
@@ -335,16 +346,17 @@ class Player(EventManager):
 
     def work_out_own_stats(self, char: 'Character'):
         """
-        Takes from a character that is not on the board the stats this side's auras (and its own aura) lend it where
-        it is shown: what the game shows of a card in the hand, and of one a Captain Croc swallowed, is what the card
-        has on that board. The card does not keep them: it is lent whatever the board lends then when it arrives
-        (`spawn`). For a Time Flies in the hand the log showed 5/5, the card came out 2/2 and became 5/5 as it
+        Takes from a card in the hand the stats this side's auras (and its own aura) lend it there: what the game shows
+        of it is what it would have if it joined that board. The card does not keep them: it is lent whatever the board
+        lends then when it arrives (`spawn`). For a Time Flies in the hand the log showed 5/5, the card came out 2/2 and became 5/5 as it
         arrived, under Moonsong Horn and Fairy Godmother (Player.log 2026-12-16, rounds 14 and 15; Player-prev.log
-        2026-12-09: 3/3 in the hand under a +1/+1 treasure, 2/2 on arrival, 3/3 after).
+        2026-12-09: 3/3 in the hand under a +1/+1 treasure, 2/2 on arrival, 3/3 after). It counts as one more
+        character for an aura that counts them: under Monkey's Paw ("if you started with fewer than 7") a hand card
+        shows the +5/+5 with 5 characters on the board and not with 6, when those 6 have it (TO-043).
         """
         slot, char.position = char.position, 0  # (it stands nowhere: Sting's "first character" is not for it)
         try:
-            lent_attack, lent_health = self.aura_stats(char)
+            lent_attack, lent_health = self.aura_stats(char, in_hand=True)
         finally:
             char.position = slot
         own_attack, own_health = char.own_aura_stats()

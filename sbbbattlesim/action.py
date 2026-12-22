@@ -190,7 +190,6 @@ class Action:
             _lambda=None,
             priority: int = 0,
             multiplier: int = 1,
-            reevaluate: bool = True,
             attack: int = 0,
             health: int = 0,
             damage: int = 0,
@@ -209,9 +208,9 @@ class Action:
         self.targets = targets or []
         self._lambda = _lambda or (lambda _: True)
         # Does the player re-check who this action applies to when a character's abilities or tribes change
-        # (Player.reevaluate_auras)? Only actions with a condition on the character (`_lambda`) can change their mind,
-        # and not one whose condition isn't about the character (Monkey's Paw: `reevaluate=False`).
-        self.conditional = _lambda is not None and reevaluate
+        # (Player.reevaluate_auras)? Only actions with a condition on the character (`_lambda`) can change their mind.
+        # (A condition on what the player started with isn't one: see `count_starting_board`.)
+        self.conditional = _lambda is not None
         self._action = _action
         # `tribe_shift(tribes)` changes the set of tribes it is given, in place: an aura that turns characters Good,
         # Evil, Monster... It is run on a character's own tribes and what it changed is recorded in `_tribe_changes`,
@@ -758,8 +757,21 @@ class Support(Buff):
 
 
 class Aura(Buff):
-    def __init__(self, *args, **kwargs):
+    '''
+    What a card on the board (or a hero, a treasure) lends characters while it is there. `in_hand(char)` gives the
+    (attack, health) a card in the hand is shown with, for an aura that lends it something else there than it would
+    on the board (one that counts the characters its player starts with: Monkey's Paw).
+    '''
+
+    def __init__(self, *args, in_hand=None, **kwargs):
+        self.in_hand = in_hand
         kwargs = dict(reason=ActionReason.AURA_BUFF, temp=True) | kwargs
 
         super().__init__(*args, **kwargs)
+
+    def stats_in_hand(self, char) -> tuple:
+        '''(attack, health) this aura has in the stats a card in its player's hand is shown with.'''
+        if self.in_hand is not None:
+            return self.in_hand(char)
+        return self.stats_on(char) if self._lambda(char) else (0, 0)
 
