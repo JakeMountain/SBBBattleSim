@@ -61,6 +61,10 @@ class Event:
     # Whether firing it adds a Record to the player's combat_records. Only the stats read these, and only for a few
     # kinds of event (the ones that set this), so the others don't make one.
     recorded = False
+    # Whether it stays with its character through a transform (Player.transform). An ability belongs to the card and is
+    # gone with it; an effect that watches one of the player's starting characters (Mirror Mirror) is not the
+    # character's own, and what the character is turned into is still that starting character.
+    kept_through_transform = False
 
     def __init__(
             self,
@@ -357,6 +361,13 @@ class EventManager:
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Unregistering {event} of type {event_base}')
         self._events[event_base] = self._events[event_base] - {event}
+
+    def hand_over_events(self, other: 'EventManager'):
+        """Registers on `other`, what this one is turned into, the events that stay through a transform."""
+        for events in list(self._events.values()):
+            for event in sorted(events, key=lambda event: event.seq):
+                if event.kept_through_transform:
+                    other.register(type(event), priority=event.priority, source=event.source, **event.kwargs)
 
     def registered(self, event):
         """The events of this kind that can fire now (a fight's: both players')."""
