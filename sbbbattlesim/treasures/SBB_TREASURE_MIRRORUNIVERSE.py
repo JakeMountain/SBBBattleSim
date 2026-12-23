@@ -6,6 +6,9 @@ from sbbbattlesim.treasures import Treasure
 
 class MirrorMirrorOnDeath(OnDeath):
     last_breath = False
+    # "one of your starting characters": it still is one after a transform, and "a copy of it" is then a copy of what
+    # it was turned into (starting characters Medusa turned to stone each left a 1/1 Statue)
+    kept_through_transform = True
 
     def handle(self, stack, reason, *args, **kwargs):
         # A new 1/1 card of the same kind (`Character.new`): the card's own tribes (class `_tribes`), not what this
