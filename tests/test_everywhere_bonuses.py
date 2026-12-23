@@ -15,6 +15,7 @@ import pytest
 
 from sbbbattlesim import fight
 from sbbbattlesim.characters import registry as character_registry
+from sbbbattlesim.utils import Tribe
 from tests import make_character, make_player
 
 MIRROR = 'SBB_TREASURE_MIRRORUNIVERSE'
@@ -114,6 +115,27 @@ def test_every_new_card_of_a_tribe_gets_that_tribes_bonus_once(card, golden):
     assert (new.attack, new.health) == (cls._attack * multiplier + bonus[0], cls._health * multiplier + bonus[1])
 
 
+@pytest.mark.parametrize('card, treasures, tribes_there', [
+    (SHEEP, ['SBB_TREASURE_RADIANTPRISM'], {'monster', 'puff'}),  # (The World Tree: all types)
+    (MEDUSA, ['SBB_TREASURE_RADIANTPRISM'], {'monster', 'puff'}),
+    ('SBB_CHARACTER_JULIET', ['SBB_TREASURE_CURSEDTHRONE'], {'monster'}),  # (Cursed Throne: Royals are Monsters)
+    (SHEEP, ['SBB_TREASURE_CURSEDTHRONE'], set()),
+])
+def test_the_tribes_that_count_are_those_the_card_has_on_its_side(card, treasures, tribes_there):
+    # 2026-12-22 rounds 17 and 18: beside The World Tree, Mirror Mirror's copies of a Baby Bear, a Good Boy and a
+    # Doombreath came with the Puff Puffs' bonus. The bonus is the only difference.
+    def arrived(everywhere):
+        player = make_player(treasures=treasures, everywhere=everywhere)
+        new = character_registry[card].new(player=player, position=2, golden=False)
+        player.summon(2, [new])
+        return new.attack, new.health
+
+    attack, health = arrived({})
+    bonus_attack = 6 * ('monster' in tribes_there) + 4 * ('puff' in tribes_there)
+    assert arrived({'monster': [6, 0], 'puff': [4, 4]}) == (attack + bonus_attack,
+                                                           health + 4 * ('puff' in tribes_there))
+
+
 def test_a_character_already_on_the_board_is_not_given_the_bonus_again():
     # its stats are what the log showed: whatever the bonus gave it is in them
     player = make_player(characters=[char(MEDUSA, 1, 9, 3)], everywhere=MONSTERS_6)
@@ -132,7 +154,7 @@ def test_the_chupacabras_slays_grow_the_bonus_for_the_monsters_that_come_later(g
 
     step = 2 if golden else 1
     assert summons == [(CHUPACABRA, 1, 1 + 3 + step, 1)]
-    assert player.everywhere_stats(['monster']) == (3 + step, 0)
+    assert player.everywhere == {Tribe.MONSTER: (3 + step, 0)}
 
 
 @pytest.mark.parametrize('dying', (PUFF_PUFF, BABY_PUFF_PUFF))
@@ -147,8 +169,7 @@ def test_a_puff_puffs_last_breath_grows_every_puff_puffs_bonus(dying, golden):
 
     step = 2 if golden else 1
     assert [(c.attack, c.health) for c in player.valid_characters()] == [(9 + step, 9 + step), (3 + step, 3 + step)]
-    assert player.everywhere_stats(['puff']) == (4 + step, 4 + step)
-    assert player.everywhere_stats(['monster']) == (0, 0)
+    assert player.everywhere == {Tribe.PUFF_PUFF: (4 + step, 4 + step)}
 
 
 @pytest.mark.parametrize('r', range(10))

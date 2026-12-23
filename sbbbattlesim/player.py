@@ -315,6 +315,20 @@ class Player(EventManager):
 
         self.auras.update(auras)
 
+    def tribes_here(self, char: 'Character') -> set:
+        """The tribes that `char`, a card not on the board yet, has on this side: its own, changed by the side's tribe
+        auras (The World Tree makes it all types, Cursed Throne a Royal a Monster). It is not changed itself."""
+        tribes = set(char.tribes)
+        try:
+            for aura in sorted((aura for aura in self.auras if aura.tribe_shift is not None),
+                               key=lambda aura: (aura.priority, -aura.seq), reverse=True):
+                if aura._lambda(char):
+                    aura.tribe_shift(char.tribes)
+            return set(char.tribes)
+        finally:
+            char.tribes.clear()
+            char.tribes.update(tribes)
+
     def aura_stats_in_hand(self, char: 'Character') -> tuple:
         """
         (attack, health) that this side's own auras have in the stats `char`, a card waiting in the hand, was shown
@@ -325,10 +339,9 @@ class Player(EventManager):
         """
         tribes = set(char.tribes)
         try:
-            for aura in sorted((aura for aura in self.auras if aura.tribe_shift is not None),
-                               key=lambda aura: (aura.priority, -aura.seq), reverse=True):
-                if aura._lambda(char):
-                    aura.tribe_shift(char.tribes)
+            here = self.tribes_here(char)
+            char.tribes.clear()
+            char.tribes.update(here)
             attack = health = 0
             for aura in self.auras:
                 if aura.source.player is not self:
@@ -365,18 +378,21 @@ class Player(EventManager):
     # steps (the tracker learns one only in that shape).
     EVERYWHERE_STEPS = {utils.Tribe.MONSTER: (1, 0), utils.Tribe.PUFF_PUFF: (1, 1)}
 
-    def everywhere_stats(self, tribes) -> tuple:
+    def everywhere_stats(self, char: 'Character') -> tuple:
         """
-        (attack, health) that a new card with these tribes gets from this player's "everywhere" effects ("Give all
+        (attack, health) that `char`, a new card, gets from this player's "everywhere" effects ("Give all
         your Monsters everywhere +1 Attack permanently"). The game keeps them on the player: they stay when the card
         that gave them is gone, and every card of the tribe the player gets later comes with them, a Mirror Mirror
         copy included (a 1/1 plain copy of a Monster came out 7/1, and 17/1 with Boom Hilda's +10, six Chupacabra slays
         after the Chupacabra had left the board: Player.log 2026-12-10, rounds 16 and 17). Not doubled for a golden
         card, as the effect itself isn't (hypothesis). `Character.new` adds it.
+        The card's tribes are those it has on this side: beside The World Tree any new card is a Puff Puff too (copies
+        of a Baby Bear and a Doombreath came out 2/2 bigger, and 4/4 a round later, after two more Puff Puffs' Last
+        Breaths: 2026-12-22, rounds 17 and 18).
         """
         attack = health = 0
-        for tribe in tribes:
-            bonus_attack, bonus_health = self.everywhere.get(utils.Tribe(tribe), (0, 0))
+        for tribe in self.tribes_here(char) if self.everywhere else ():
+            bonus_attack, bonus_health = self.everywhere.get(tribe, (0, 0))
             attack, health = attack + bonus_attack, health + bonus_health
         return attack, health
 

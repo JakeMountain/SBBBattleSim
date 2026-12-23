@@ -1,6 +1,5 @@
 from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.characters import Character
-from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.events import OnDeath, OnSummon
 from sbbbattlesim.utils import Tribe
 
@@ -31,15 +30,10 @@ class RomeoLastBreath(OnDeath):
         if dead_juliets:
             juliet = max(dead_juliets, key=lambda juliet: (juliet.attack, juliet.health))
 
-            new_juliet = character_registry[juliet.id](
-                attack=juliet._base_attack,
-                health=max(juliet._base_health, 1),
-                tribes=juliet.tribes,
-                golden=juliet.golden,
-                position=self.source.position,
-                cost=juliet.cost,
-                player=juliet.player,
-            )
+            # With her own stats, as any copy of a character: what the board lent her when she died is lent again to
+            # where she stands now. (Until December 2026 the game kept it as well: TO-045.)
+            new_juliet = juliet.own_copy(juliet.player, self.source.position)
+            new_juliet._base_health = max(new_juliet._base_health, 1)
 
             self.manager.player.register(RomeoOnSummon, source=self.source, juliet=new_juliet,
                                            board_only=False)  # (Romeo has died: Juliet's buff waits for her)

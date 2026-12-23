@@ -86,22 +86,25 @@ class Character(EventManager):
         """
         A new card of this class for `player`: a token, a random summon, Mirror Mirror's plain copy. Its stats are the
         card's (golden doubled) or the `attack` and `health` given (Mirror Mirror's 1/1), plus what the player's
-        "everywhere" effects give a new card of its tribes (`Player.everywhere_stats`). They are its own stats, not
-        a gain: Echowood doesn't share them. A character that already exists and is copied or moved (`copy()`,
+        "everywhere" effects give a new card of the tribes it has there (`Player.everywhere_stats`). They are its own
+        stats, not a gain: Echowood doesn't share them. A character that already exists and is copied or moved (`copy()`,
         Southern Siren, Captain Croc) is not made with this: it has its stats already.
         """
         multiplier = 2 if golden else 1
-        bonus_attack, bonus_health = player.everywhere_stats(cls._tribes)
         arguments = dict(tribes=cls._tribes, cost=cls._level, quest_counter=cls._quest_counter)
         arguments.update(kwargs)
-        return cls(
+        char = cls(
             player=player,
             position=position,
             golden=golden,
-            attack=(cls._attack * multiplier if attack is None else attack) + bonus_attack,
-            health=(cls._health * multiplier if health is None else health) + bonus_health,
+            attack=cls._attack * multiplier if attack is None else attack,
+            health=cls._health * multiplier if health is None else health,
             **arguments
         )
+        bonus_attack, bonus_health = player.everywhere_stats(char)
+        char._base_attack += bonus_attack
+        char._base_health += bonus_health
+        return char
 
     def copy(self):
         new = self.__class__(**self.copy_arguments())
@@ -117,12 +120,22 @@ class Character(EventManager):
                     health=self._base_health, tribes=self._tribes, cost=self._level, quest_counter=self.quest_counter,
                     **self.carried_by_a_copy())
 
+    def own_copy(self, player: 'Player', position: int) -> 'Character':
+        """
+        This character again, for `player`'s board, as it is by itself: its `own_stats` and what it carries. What its
+        board lent it stays behind, and the board it arrives on lends it its own (Southern Siren's copies of what she
+        slew, Romeo's Juliet).
+        """
+        attack, health, tribes = self.own_stats()
+        return type(self)(player=player, position=position, attack=attack * self.attack_multiplier, health=health,
+                          golden=self.golden, tribes=tribes, cost=self._level, **self.carried_by_a_copy())
+
     def carried_by_a_copy(self) -> dict:
         """
         What an exact copy of this character has besides its stats, as arguments for the copy's class: nothing, for
         most cards (Captain Croc: what it swallowed). Whatever copies a character passes it on: `copy()` for a copy
-        on the same board (Reduplicator, Phoenix Feather), Southern Siren for one on the other. A plain copy (Mirror
-        Mirror: `new`) doesn't.
+        that keeps what the board lends (Reduplicator, Phoenix Feather), `own_copy()` for one that doesn't. A plain copy
+        (Mirror Mirror: `new`) carries nothing.
         """
         return {}
 
@@ -163,10 +176,11 @@ class Character(EventManager):
         - Mirror Mirror's copy: a new 1/1 of the same card, with that card's own tribes (class `_tribes`).
         - Reduplicator and Phoenix Feather: `copy()`. The copy stays on the same board, so it keeps what the board
           lends (by replaying the actions the original went through) and not `own_stats`.
-        - Tweedle Dee's Dum and Romeo's Juliet: the character's current stats, lent ones included. In the played
-          fights the Dum came out with the Support and aura stats of the Dee that died, and Juliet with the stats she
-          died with; reading `own_stats` instead made both diverge from the log (corpus fights 2026-12-07 #22 and
-          #24). What lent them is lent again to the new character.
+        - Romeo's Juliet: this, since the game changed between 2026-12-16 and 2026-12-22 (TO-045). Before that she
+          kept what she was lent when she died, and it was lent again on top.
+        - Tweedle Dee's Dum: the Dee's current stats, lent ones included. In the played fights the Dum came out with
+          the Support and aura stats of the Dee that died; reading `own_stats` instead made it diverge from the log
+          (corpus fight 2026-12-07 #22; last seen 2026-12-21). What lent them is lent again to the new character.
 
         Tribes: `tribe_shift` actions record what they changed in each character they ran on, so this is exactly
         what they changed: a tribe the character has by itself (Belle's Influence, a log's tribes) stays, and an

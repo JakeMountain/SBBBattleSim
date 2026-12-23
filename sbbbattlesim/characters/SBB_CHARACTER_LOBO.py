@@ -1,5 +1,4 @@
 from sbbbattlesim.characters import Character
-from sbbbattlesim.characters import registry as character_registry
 from sbbbattlesim.events import OnAttackAndKill
 from sbbbattlesim.utils import Tribe
 
@@ -18,19 +17,7 @@ class SouthernSirenSlay(OnAttackAndKill):
         # that: a Shrivelled golden Cupid, own Attack -10, came out 0/20 and was still 0 Attack after +9 (game.log
         # 2026-12-14 fight 11); a golden Medusa, own Health 1 - 3 = -2, came out 19/1 and went to 19/4 with +6
         # Health (shared game, round 16).
-        attack, health, tribes = killed_character.own_stats()
-        attack = attack * killed_character.attack_multiplier
-        chars = [
-            character_registry[killed_character.id](
-                self.manager.player, self.manager.position,
-                attack, health,
-                golden=killed_character.golden,
-                tribes=tribes,
-                cost=killed_character.cost,
-                **killed_character.carried_by_a_copy(),
-            )
-            for _ in range(modifier)
-        ]
+        chars = [killed_character.own_copy(self.manager.player, self.manager.position) for _ in range(modifier)]
 
         for char in self.manager.player.summon(self.manager.position, chars):
             # With nothing on top it is a 1 Health character, as the game shows it (hypothesis: no log has had a

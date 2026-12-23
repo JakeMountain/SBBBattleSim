@@ -20,7 +20,10 @@ class SwallowedCard:
     """
 
     def __init__(self, data: dict):
-        self.data = {key: value for key, value in data.items() if key not in ('attack', 'health', 'this_brawl')}
+        self.data = {key: value for key, value in data.items()
+                     if key not in ('attack', 'health', 'this_brawl', 'swallowed')}
+        # What a Croc inside holds in turn (Croc Bait cast twice): cards too, the same ones once that Croc comes out.
+        self.inside = [SwallowedCard(card) for card in data['swallowed']] if 'swallowed' in data else None
         self.this_brawl = tuple(data.get('this_brawl') or (0, 0))
         self.lasting = [data['attack'] - self.this_brawl[0], data['health'] - self.this_brawl[1]]
         self.is_mine = True  # whether what comes out is the card itself, and not another one like it
@@ -29,6 +32,7 @@ class SwallowedCard:
         """The same card, as a copy of its Croc refers to it."""
         card = copy.copy(self)  # (`lasting` is shared)
         card.this_brawl, card.is_mine = (0, 0), False
+        card.inside = self.inside and [inside.for_a_copy() for inside in self.inside]
         return card
 
     def gain(self, attack: int, health: int):
@@ -38,7 +42,8 @@ class SwallowedCard:
     def summon_for(self, croc: Character) -> Character:
         """A new character of this card, for the side and in the slot of the Croc it comes out of."""
         stats = {'attack': self.lasting[0] + self.this_brawl[0], 'health': self.lasting[1] + self.this_brawl[1]}
-        char = character_registry[self.data['id']](player=croc.player, **{**self.data, **stats,
+        holds = {} if self.inside is None else {'swallowed': self.inside}
+        char = character_registry[self.data['id']](player=croc.player, **{**self.data, **stats, **holds,
                                                                           'position': croc.position})
         if self.is_mine:
             char.card = self
