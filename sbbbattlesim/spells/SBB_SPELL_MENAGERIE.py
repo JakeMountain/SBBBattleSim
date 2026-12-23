@@ -12,4 +12,4 @@ class SpellType(Spell):
         if len(valid_targets):
             targets = self.player.rng.sample(valid_targets, min(len(valid_targets), 2))
             Buff(reason=ActionReason.TOIL_AND_TROUBLE, source=self, targets=targets,
-                 health=2, attack=2, temp=False, *args, **kwargs).resolve()
+                 health=2, attack=2, temp=False, permanent=True, *args, **kwargs).resolve()

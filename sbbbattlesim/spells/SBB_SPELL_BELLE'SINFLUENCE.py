@@ -12,7 +12,7 @@ class SpellType(Spell):
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
         Buff(reason=ActionReason.BEAUTYS_INFLUENCE, source=self, targets=[target],
-             health=4, attack=0, temp=False, *args, **kwargs).resolve()
+             health=4, attack=0, temp=False, permanent=True, *args, **kwargs).resolve()
 
         # (what the character is by itself: its side's tribe auras stay on top, so under Beauty it is still Evil)
         target.change_own_tribes(add=[Tribe.GOOD], remove=[Tribe.EVIL])

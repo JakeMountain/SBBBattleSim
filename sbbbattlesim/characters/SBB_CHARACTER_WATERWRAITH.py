@@ -15,7 +15,7 @@ class WaterWraithOnDeath(OnDeath):
         modifier = 2 if self.source.golden else 1
 
         Buff(source=self.source, reason=ActionReason.WATER_WRAITH_BUFF, targets=[self.source],
-             health=modifier, attack=modifier, temp=False, stack=stack).resolve()
+             health=modifier, attack=modifier, temp=False, permanent=True, stack=stack).resolve()
 
 
 class CharacterType(Character):

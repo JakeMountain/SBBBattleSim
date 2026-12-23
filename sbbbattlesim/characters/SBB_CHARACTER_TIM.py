@@ -9,7 +9,7 @@ class SpellWeaverOnSpell(OnSpellCast):
         stat_gain = (2 if self.source.golden else 1)
         if not self.source.dead:
             Buff(reason=ActionReason.SPELL_WEAVER, source=self.source, targets=[self.source],
-                 attack=stat_gain, stack=stack).resolve()
+                 attack=stat_gain, permanent=True, stack=stack).resolve()
 
 
 class CharacterType(Character):

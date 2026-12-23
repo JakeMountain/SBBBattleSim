@@ -15,7 +15,7 @@ class HungryHungryHippocampusOnSummon(OnSummon):
         modifier = 4 if self.source.golden else 2
 
         Buff(source=self.source, reason=ActionReason.HUNGRYHUNGRYHIPPOCAMPUS_BUFF, targets=[self.source],
-             health=num_animals * modifier, temp=False, stack=stack).resolve()
+             health=num_animals * modifier, temp=False, permanent=True, stack=stack).resolve()
 
 
 class CharacterType(Character):

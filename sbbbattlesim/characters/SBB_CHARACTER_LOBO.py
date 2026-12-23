@@ -26,7 +26,8 @@ class SouthernSirenSlay(OnAttackAndKill):
                 attack, health,
                 golden=killed_character.golden,
                 tribes=tribes,
-                cost=killed_character.cost
+                cost=killed_character.cost,
+                **killed_character.carried_by_a_copy(),
             )
             for _ in range(modifier)
         ]

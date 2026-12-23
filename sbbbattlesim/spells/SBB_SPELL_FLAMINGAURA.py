@@ -9,4 +9,5 @@ class SpellType(Spell):
     targeted = True
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
-        Buff(attack=4, temp=False, reason=ActionReason.STONE_SKIN, source=self, targets=[target], *args, **kwargs)
+        Buff(attack=4, temp=False, reason=ActionReason.STONE_SKIN, source=self, targets=[target],
+             permanent=True, *args, **kwargs)

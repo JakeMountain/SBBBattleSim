@@ -12,7 +12,7 @@ class IvoryOwlOnStartOnStartBuff(OnStart):
     def handle(self, stack, *args, **kwargs):
         for _ in range(self.source.times()):
             Buff(reason=ActionReason.IVORY_OWL_BUFF, source=self.source, targets=self.source.player.valid_characters(),
-                 attack=2, health=2, stack=stack).resolve()
+                 attack=2, health=2, permanent=True, stack=stack).resolve()
 
 
 class TreasureType(Treasure):

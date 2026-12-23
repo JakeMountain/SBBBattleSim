@@ -10,7 +10,7 @@ class MonsterManualOnDeath(OnDeath):
     def handle(self, stack, reason, *args, **kwargs):
         for _ in range(self.source.times()):
             Buff(reason=ActionReason.MONSTER_MANUAL_BUFF, source=self.source, targets=[self.manager],
-                 attack=2, stack=stack).execute()
+                 attack=2, permanent=True, stack=stack).execute()
 
 
 class TreasureType(Treasure):

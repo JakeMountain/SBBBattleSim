@@ -99,6 +99,28 @@ def from_state(state: dict):
     return sim_data
 
 
+def own_stats(board: dict, zone: str, index: int) -> dict:
+    """
+    {'attack', 'health', 'tribes'} that a character shown in the shop has by itself: what its side's board shows of
+    it, less what that board lends it (auras, Supports, a Scion of the Storm's or Crafty's own aura). `board` is one
+    player's side in the simulator's input format, as it stood when the character was shown so; the character is
+    `board[zone][index]`, `zone` being 'characters' or 'hand'. What a Captain Croc is given as `swallowed` is this,
+    worked out from the board the character was swallowed from: by the fight, that board is gone.
+    """
+    # (Nothing here asks what the side's own Crocs hold, and a board with one that isn't known couldn't be built.)
+    board = {**board, 'characters': [dict(char) for char in board.get('characters', ())],
+             'hand': [dict(char) for char in board.get('hand', ())]}
+    for char in board['characters'] + board['hand']:
+        char.setdefault('swallowed', [])
+    player = Player(id='', **board)
+    if zone == 'hand':
+        char = player.hand[index]  # (Player has taken off what the board lends a hand card: work_out_own_stats)
+        attack, health, tribes = char._base_attack, char._base_health, char.tribes
+    else:
+        attack, health, tribes = player.characters[board['characters'][index]['position']].own_stats()
+    return {'attack': max(attack, 0), 'health': max(health, 1), 'tribes': sorted(tribe.value for tribe in tribes)}
+
+
 def _fresh_copy(data):
     """A copy of the input (plain dicts, lists and values) for one fight. deepcopy did the same, more slowly."""
     if isinstance(data, dict):

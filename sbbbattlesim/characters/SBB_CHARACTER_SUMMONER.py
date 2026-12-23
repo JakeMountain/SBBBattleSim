@@ -9,7 +9,7 @@ class AonOnSpell(OnSpellCast):
         stat_gain = (2 if self.source.golden else 1)
         Buff(reason=ActionReason.AON_BUFF, source=self.source,
              targets=self.source.player.valid_characters(_lambda=lambda c: Tribe.MAGE in c.tribes),
-             attack=stat_gain, stack=stack).resolve()
+             attack=stat_gain, permanent=True, stack=stack).resolve()
 
 
 class AonSlay(OnAttackAndKill):

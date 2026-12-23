@@ -76,6 +76,10 @@ class Character(EventManager):
 
         self.has_attacked = False
 
+        # The card this character is, when something else in the fight refers to that card too (a character out of a
+        # Captain Croc, while a copy of the Croc is about): what it gains permanently, the card gains.
+        self.card = None
+
     @classmethod
     def new(cls, player: 'Player', position: int, golden: bool, attack: int = None, health: int = None,
             **kwargs) -> 'Character':
@@ -108,10 +112,19 @@ class Character(EventManager):
         return new
 
     def copy_arguments(self) -> dict:
-        """What `copy()` makes the copy with, before it replays what this character went through. A card that holds
-        something more than its stats (Captain Croc: what it swallowed) adds it."""
+        """What `copy()` makes the copy with, before it replays what this character went through."""
         return dict(player=self.player, position=self.position, golden=self.golden, attack=self._base_attack,
-                    health=self._base_health, tribes=self._tribes, cost=self._level, quest_counter=self.quest_counter)
+                    health=self._base_health, tribes=self._tribes, cost=self._level, quest_counter=self.quest_counter,
+                    **self.carried_by_a_copy())
+
+    def carried_by_a_copy(self) -> dict:
+        """
+        What an exact copy of this character has besides its stats, as arguments for the copy's class: nothing, for
+        most cards (Captain Croc: what it swallowed). Whatever copies a character passes it on: `copy()` for a copy
+        on the same board (Reduplicator, Phoenix Feather), Southern Siren for one on the other. A plain copy (Mirror
+        Mirror: `new`) doesn't.
+        """
+        return {}
 
     def pretty_print(self):
         return f'''{"*" if self.golden else ""}{self.display_name}{"*" if self.golden else ""} P{self.position} ({self.attack}/{self.health}) {[tribe.value for tribe in self.tribes]}'''
@@ -120,13 +133,13 @@ class Character(EventManager):
     def valid(cls):
         return cls._attack != 0 or cls._health != 0 or cls._level != 0
 
-    def own_aura_stats(self, spells_cast: int = None) -> tuple:
+    def own_aura_stats(self) -> tuple:
         """
         (attack, health) that this card's own aura gives it now: stats it shows because of the game it is in, not
         stats it has (Scion of the Storm: +2/+2 for each spell its player has cast; Crafty: +2/+2 for each treasure).
         The aura is worked out again whenever the card arrives on a board (the card's own OnSummon or OnSpawn), so a
-        copy or a character coming out of a Captain Croc doesn't take it along (own_stats). `spells_cast`: the count
-        to use instead of its player's (as it was when a Croc swallowed the card). Most cards have none: (0, 0).
+        copy or a character coming out of a Captain Croc doesn't take it along (own_stats). Most cards have none:
+        (0, 0).
         """
         return 0, 0
 

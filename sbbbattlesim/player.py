@@ -315,11 +315,10 @@ class Player(EventManager):
 
         self.auras.update(auras)
 
-    def aura_stats(self, char: 'Character', in_hand: bool = False) -> tuple:
+    def aura_stats_in_hand(self, char: 'Character') -> tuple:
         """
-        (attack, health) that this side's own auras have in the stats `char` was shown with in the shop: a character
-        that is not on the board, one a Captain Croc holds, as if it stood where its position says, or one waiting in
-        the hand (`in_hand`). It is judged as it would be on arrival (`spawn`): by what it is under this side's tribe
+        (attack, health) that this side's own auras have in the stats `char`, a card waiting in the hand, was shown
+        with in the shop. It is judged as it would be on arrival (`spawn`): by what it is under this side's tribe
         auras (The World Tree makes it Good, so Fairy Godmother's +2/+2 is for it too).
         What the other side's treasures lend (Eye of Ares: "BOTH player's characters") begins with the fight: it is
         in the stats of the starting board, but not in stats shown in the shop.
@@ -334,10 +333,7 @@ class Player(EventManager):
             for aura in self.auras:
                 if aura.source.player is not self:
                     continue
-                if in_hand:
-                    lent = aura.stats_in_hand(char)
-                else:
-                    lent = aura.stats_on(char) if aura._lambda(char) else (0, 0)
+                lent = aura.stats_in_hand(char)
                 attack, health = attack + lent[0], health + lent[1]
         finally:
             char.tribes.clear()
@@ -356,7 +352,7 @@ class Player(EventManager):
         """
         slot, char.position = char.position, 0  # (it stands nowhere: Sting's "first character" is not for it)
         try:
-            lent_attack, lent_health = self.aura_stats(char, in_hand=True)
+            lent_attack, lent_health = self.aura_stats_in_hand(char)
         finally:
             char.position = slot
         own_attack, own_health = char.own_aura_stats()

@@ -199,6 +199,7 @@ class Action:
             tribe_shift=None,
             temp: bool = False,
             takes_back: bool = False,
+            permanent: bool = False,
             *args,
             **kwargs
     ):
@@ -225,9 +226,11 @@ class Action:
         # like a permanent one, through a return too (a Nian with Good Boy's this-brawl bonus died 36/25 and Phoenix
         # Feather brought it back 36/25; a Hercules kept Jack's Jumping Beans' and Good Boy's the same way: a shared
         # game's log, rounds 12 and 13), and copies keep it (Hatball: Southern Siren's copy keeps this-brawl bonuses).
-        # The two differ only once the brawl is over (Kidnap's copy, the shop), which the simulator doesn't play, so
-        # "this brawl" effects use temp=False.
+        # So "this brawl" effects use temp=False, and `permanent` (below) tells the two apart where it matters.
         self.temp = temp
+        # "Permanently", in the card's text: the character's card keeps it once the brawl is over. During the brawl that
+        # shows only where the card itself is read again: a copy of the Captain Croc it was in (Character.card).
+        self.permanent = permanent
         # This action takes back a bonus given earlier (see `_lose_max_health`), as opposed to being a debuff.
         self.takes_back = takes_back
 
@@ -270,6 +273,8 @@ class Action:
         if attack != 0 or health != 0:
             char._base_attack += attack
             char._base_health += health
+            if self.permanent and char.card is not None:
+                char.card.gain(attack, health)
             if self.takes_back and health < 0:
                 char._damage -= min(char._damage, -health)
 
@@ -750,8 +755,7 @@ class Support(Buff):
     Whether Evil Eye and Empress Pea multiply the Heartwood's buff: hypothesis (card text; no log has had them together).
     """
     def __init__(self, source=None, attack: int = 0, health: int = 0, permanent: bool = False, *args, **kwargs):
-        kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent) | kwargs
-        self.permanent = permanent
+        kwargs = dict(reason=ActionReason.SUPPORT_BUFF, temp=not permanent, permanent=permanent) | kwargs
 
         if not permanent:
             bonus_attack, bonus_health = source.player.hero.support_bonus
