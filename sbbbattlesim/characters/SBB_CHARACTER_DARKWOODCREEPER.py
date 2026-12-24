@@ -10,7 +10,7 @@ class DarkwoodCreeperOnDamage(OnDamagedAndSurvived):
             reason=ActionReason.DARKWOOD_CREEPER_BUFF,
             source=self.source,
             targets=[self.manager],
-            attack=2 if self.source.golden else 1,
+            attack=2 if self.source.golden else 1, permanent=True,
             stack=stack
         ).resolve()
 

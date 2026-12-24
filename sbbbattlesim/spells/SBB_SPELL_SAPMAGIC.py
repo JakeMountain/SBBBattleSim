@@ -10,7 +10,8 @@ class SpellType(Spell):
     targeted = True
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
-        Buff(targets=[target], health=7, temp=False, reason=ActionReason.FLOURISH, source=self, *args, **kwargs)
+        Buff(targets=[target], health=7, temp=False, reason=ActionReason.FLOURISH, source=self,
+             permanent=True, *args, **kwargs)
 
     @classmethod
     def filter(cls, char):

@@ -10,7 +10,7 @@ class VainPireSlay(OnAttackAndKill):
     def handle(self, killed_character, stack, *args, **kwargs):
         stat_buff = 2 if self.manager.golden else 1
         Buff(reason=ActionReason.VAINPIRE_SLAY, source=self.manager, targets=[self.manager],
-             attack=stat_buff, health=stat_buff, temp=False, stack=stack).resolve()
+             attack=stat_buff, health=stat_buff, temp=False, permanent=True, stack=stack).resolve()
 
 
 class CharacterType(Character):

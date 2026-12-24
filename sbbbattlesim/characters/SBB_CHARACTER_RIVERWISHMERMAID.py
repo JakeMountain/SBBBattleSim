@@ -9,6 +9,7 @@ class RiverwishMermaidOnAttackAndKill(OnAttackAndKill):
     def handle(self, killed_character, stack, *args, **kwargs):
         stats = 2 if self.source.golden else 1
         Buff(reason=ActionReason.RIVERWISH_SLAY, source=self.source, targets=[self.manager], attack=stats, health=stats,
+             permanent=True,
              stack=stack).resolve()
 
 

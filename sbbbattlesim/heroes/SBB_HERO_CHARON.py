@@ -14,7 +14,7 @@ class CharonOnDeath(OnDeath):
             return
 
         Buff(reason=ActionReason.CHARON_BUFF, source=self.source, targets=[self.manager],
-             attack=2, health=1, stack=stack).execute()
+             attack=2, health=1, permanent=True, stack=stack).execute()
 
 
 class HeroType(Hero):

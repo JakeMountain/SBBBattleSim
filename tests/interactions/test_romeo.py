@@ -181,3 +181,38 @@ def test_romeo_always_summons_juliet(attackfirst):
 
     assert player.characters[5].id == 'SBB_CHARACTER_JULIET'
     assert player.characters[1] is None
+
+
+BACK_ROW = 7
+
+
+@pytest.mark.parametrize('lender, there, here', [
+    # what the board lends a Juliet in slot 1, and one in slot 7
+    (dict(treasures=['SBB_TREASURE_SWORDOFFIREANDICE']), (0, 6), (6, 0)),
+    (dict(treasures=['SBB_TREASURE_FOUNTAINOFYOUTH']), (1, 1), (1, 1)),
+    (dict(treasures=['SBB_TREASURE_WHIRLINGBLADES']), (15, 0), (0, 0)),  # (The Singing Sword: the front row)
+    (dict(treasures=['SBB_TREASURE_SURGINGSTONE']), (3, 0), (3, 0)),  # (Three of Swords)
+    (dict(hero='SBB_HERO_SIRPIPS-A-LOT'), (0, 2), (0, 0)),  # (Jack's Giant: the front row)
+    (dict(), (0, 0), (0, 0)),
+], ids=('sword_of_fire_and_ice', 'fountain', 'singing_sword', 'three_of_swords', 'jacks_giant', 'nothing'))
+@pytest.mark.parametrize('golden_romeo', (False, True))
+@pytest.mark.parametrize('own', ((7, 7), (20, 11)))
+def test_juliet_comes_back_with_her_own_stats_and_what_the_board_lends_her_there(lender, there, here, golden_romeo,
+                                                                                own):
+    """What lent her stats where she died lends them again where she stands now, once. What she has herself, she keeps
+    (TO-045: 2026-12-23, a 9/15 Juliet of 7/7 came back 7/7, +14/+14, +8/+2)."""
+    player = make_player(
+        characters=[
+            make_character(id='SBB_CHARACTER_ROMEO', position=BACK_ROW, attack=1, health=1, golden=golden_romeo,
+                           tribes=['good', 'royal']),
+            make_character(id='SBB_CHARACTER_JULIET', position=1, attack=own[0] + there[0], health=own[1] + there[1],
+                           tribes=['good', 'royal']),
+        ], **lender)
+    enemy = make_player(characters=[make_character(position=position, attack=500, health=5000)
+                                    for position in (1, 2)], spells=['SBB_SPELL_HERMESMAGICBEANS'])
+    fight(player, enemy, limit=2)
+
+    juliet = player.characters[BACK_ROW]
+    romeo = 14 if golden_romeo else 7
+    assert juliet.id == 'SBB_CHARACTER_JULIET'
+    assert (juliet.attack, juliet.max_health) == (own[0] + here[0] + romeo, own[1] + here[1] + romeo)

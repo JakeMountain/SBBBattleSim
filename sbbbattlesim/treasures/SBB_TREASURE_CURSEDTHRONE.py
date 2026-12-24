@@ -16,7 +16,7 @@ class CursedThroneOnAttackAndKill(OnAttackAndKill):
     def handle(self, killed_character, stack, *args, **kwargs):
         stats = self.source.times()
         Buff(reason=ActionReason.AURA_BUFF, source=self.source, targets=[self.manager], attack=stats,
-             health=stats,
+             health=stats, permanent=True,
              stack=stack).resolve()
 
 # (A player-level OnSpawn handler re-applied Cloak of the Assassin to Royals. OnSpawn only fires on characters, so it

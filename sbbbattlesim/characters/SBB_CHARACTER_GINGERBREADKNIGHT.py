@@ -25,7 +25,7 @@ class CharacterType(Character):
     _level = 4
     _tribes = {Tribe.GOOD, Tribe.ROYAL}
 
-    def own_aura_stats(self, spells_cast=None):
+    def own_aura_stats(self):
         """
         "+7/+7 if you have 20 or less health" (golden +14/+14): its player's health as the fight starts
         (`Player.health`; none when not known, so no bonus). A board in the log already shows it; a Knight that

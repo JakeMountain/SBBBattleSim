@@ -19,7 +19,7 @@ class CoinOfCharonOnDeath(OnDeath):
 
         for _ in range(self.source.times()):
             Buff(reason=ActionReason.COIN_OF_CHARON, source=self.source, targets=[self.manager],
-                 attack=4, health=4, stack=stack).execute()
+                 attack=4, health=4, permanent=True, stack=stack).execute()
 
 
 class TreasureType(Treasure):

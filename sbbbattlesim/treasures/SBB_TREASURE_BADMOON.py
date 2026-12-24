@@ -7,7 +7,7 @@ class BadMoonSlayBuff(OnSlay):
     def handle(self, source, stack, *args, **kwargs):
         for _ in range(self.source.times()):
             Buff(reason=ActionReason.BAD_MOON, source=self.source, targets=[self.manager],
-                 attack=1, health=2, stack=stack).resolve()
+                 attack=1, health=2, permanent=True, stack=stack).resolve()
 
 
 class TreasureType(Treasure):

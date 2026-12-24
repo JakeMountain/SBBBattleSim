@@ -10,7 +10,8 @@ class SpellType(Spell):
     targeted = True
 
     def cast(self, target: 'Character' = None, *args, **kwargs):
-        Buff(targets=[target], attack=3, health=3, temp=False, reason=ActionReason.WORM_ROOT, source=self, *args,
+        Buff(targets=[target], attack=3, health=3, temp=False, reason=ActionReason.WORM_ROOT, source=self,
+             permanent=True, *args,
              **kwargs)
 
     @classmethod

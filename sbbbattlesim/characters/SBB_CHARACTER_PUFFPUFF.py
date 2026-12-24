@@ -17,7 +17,8 @@ class PuffPuffDeath(OnDeath):
         buff = 2 if self.source.golden else 1
         player = self.manager.player
         puffpuffs = player.valid_characters(_lambda=lambda char: Tribe.PUFF_PUFF in char.tribes)
-        Buff(reason=ActionReason.PUFF_PUFF_BUFF, source=self.source, attack=buff, health=buff, stack=stack).execute(*puffpuffs)
+        Buff(reason=ActionReason.PUFF_PUFF_BUFF, source=self.source, attack=buff, health=buff,
+             permanent=True, stack=stack).execute(*puffpuffs)
         player.grow_everywhere(Tribe.PUFF_PUFF, attack=buff, health=buff)
 
 

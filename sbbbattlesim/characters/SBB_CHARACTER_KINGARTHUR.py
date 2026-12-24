@@ -12,7 +12,7 @@ class PrinceArthurOnStart(OnStart):
             _lambda=lambda char: char.golden and (Tribe.ROYAL in char.tribes)
         )
         Buff(source=self.source, reason=ActionReason.PRINCEARTHUR_BUFF, targets=royals,
-             attack=stat_change, health=stat_change, temp=False, stack=stack).resolve()
+             attack=stat_change, health=stat_change, temp=False, permanent=True, stack=stack).resolve()
 
 
 class CharacterType(Character):

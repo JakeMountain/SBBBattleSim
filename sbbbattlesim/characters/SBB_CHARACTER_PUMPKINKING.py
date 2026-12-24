@@ -13,7 +13,10 @@ class PumpkinKingOnDeath(OnDeath):
     "For each of your dead Evil characters, summon a random lower level Evil character": one level lower (a Cat for
     level 1 and 2), golden if I am. As the logs show it (two Last Breaths, fights 60 and 61 of a saved log):
     - I count myself, and my own summon comes first (alone in the graveyard: a level 5 in my slot);
-    - then the others, in the order they died, each summoned where it died (the usual spawn order from its slot);
+    - then those that died in my slot before me, then the others, each in the order they died, and each summoned where
+      it died (the usual spawn order from its slot). My slot's come first: a Croc that died there and gave me, or
+      another character I took the slot of (12 Last Breaths in our logs and record files tell this from plain death
+      order, and all have it so; slot by slot doesn't fit 4 others);
     - when more have died than there are free slots, the highest level ones are summoned (of the same level, those
       that died first). With 9 dead (levels 6, 5, 5, 4 and five 1s) and 6 free slots, the game summoned for the
       6, 5, 5, 4 and the first two 1s, not the first six to die. That is the only time the logs had more dead than
@@ -32,6 +35,7 @@ class PumpkinKingOnDeath(OnDeath):
             keep = set(sorted(dead, key=lambda char: -char._level)[:room])  # (stable: of a level, the first to die)
             dead = [char for char in dead if char in keep]
 
+        dead.sort(key=lambda char: char.position != self.manager.position)  # (stable: my slot's, then the others)
         for char in dead:
             if char._level > 2:
                 level = char._level - 1

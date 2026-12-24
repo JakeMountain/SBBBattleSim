@@ -12,7 +12,7 @@ class ChupacabraSlay(OnAttackAndKill):
 
         Buff(reason=ActionReason.CHUPACABRA_SLAY, source=self.manager,
              targets=self.manager.player.valid_characters(_lambda=lambda char: Tribe.MONSTER in char.tribes),
-             attack=modifier, temp=False, stack=stack).resolve()
+             attack=modifier, temp=False, permanent=True, stack=stack).resolve()
         # "everywhere": the Monsters the player gets later, in this fight and after it, come with it too
         self.manager.player.grow_everywhere(Tribe.MONSTER, attack=modifier)
 
