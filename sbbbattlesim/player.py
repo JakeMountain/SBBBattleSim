@@ -650,6 +650,8 @@ class Player(EventManager):
         died, or was transformed already, and a summon may have taken its slot since (a Polywoggle that died in its
         trade with a Last Breath's Sheep in its slot). Whatever stands in the slot now is not what was meant.
         A card that picks at random what to turn into asks can_transform first, so a pick isn't wasted.
+        The new character has its own abilities, not the old one's, but it is still the same starting character: what
+        watches those (Mirror Mirror) goes on watching it (Event.kept_through_transform).
         """
         if isinstance(old, int):  # (a slot, as it used to be given: whoever is in it)
             old = self.__characters.get(old)
@@ -660,6 +662,7 @@ class Player(EventManager):
         character.has_attacked = old.has_attacked
         self.despawn(old, kill=False)
         self.spawn(character, old.position)
+        old.hand_over_events(character)
         if self.observer is not None:
             self.observer('transform', old=old, new=character)
 
