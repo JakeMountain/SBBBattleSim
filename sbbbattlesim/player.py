@@ -587,7 +587,15 @@ class Player(EventManager):
 
         return final_summoned_characters
 
-    def summon(self, pos: int, characters: typing.List['Character'], onsummon: bool = True, returned: bool = False, *args, **kwargs) -> typing.List['Character']:
+    def summon(self, pos: int, characters: typing.List['Character'], onsummon: bool = True, returned: bool = False,
+               gift: typing.Callable[['Character'], None] = None, *args, **kwargs) -> typing.List['Character']:
+        """
+        Summons `characters`, each into the first free slot around `pos`, while there is room.
+        `gift(character)`: the stats the summoner gives what it summons (Wombats in Disguise's and Tweedle Dee's "...
+        and give it my Attack and Health"). A gift is a bonus gained, not the new card's own stats, so whoever reacts
+        to bonuses on this board sees it: Echowood gains it too (TO-046). It is there before anything reacts to the
+        summon (Reduplicator copies it, Shoulder Faeries keeps it).
+        """
         summoned_characters = []
         spawn_order = utils.get_spawn_positions(pos)
         for char in characters:
@@ -600,6 +608,8 @@ class Player(EventManager):
             self.combat_records.append(Record(target=char, reason=ActionReason.SUMMON))
             if self.observer is not None:
                 self.observer('summon', character=char)
+            if gift is not None:
+                gift(char)
 
         # The player handles on-summon effects
         if onsummon:
@@ -613,20 +623,17 @@ class Player(EventManager):
         """Whether a slot is free on this board, so that a summon would arrive."""
         return not all(self.__characters.values())
 
-    def summon_random(self, pos: int, pool, golden: bool = False, prepare=None):
+    def summon_random(self, pos: int, pool, golden: bool = False, gift=None):
         """
         Summons a character picked at random from `pool` (Trojan Donkey, Pumpkin King, Wombats in Disguise), around slot
         `pos`, if there is room; otherwise nothing happens and nothing is picked (a pick for a summon that found no room
-        took the card that a replay had steered the next summon to). `prepare(character)` is called on the new
-        character before it arrives (Wombats' buff), and only when there is room. Returns the summoned character, or
-        None.
+        took the card that a replay had steered the next summon to). `gift`: see `summon`. Returns the summoned
+        character, or None.
         """
         if not pool or not self.has_room:
             return None
         character = self.rng.choice(pool).new(player=self, position=pos, golden=golden)
-        if prepare is not None:
-            prepare(character)
-        return character if self.summon(pos, [character]) else None
+        return character if self.summon(pos, [character], gift=gift) else None
 
     def can_transform(self, old: 'Character') -> bool:
         """Whether `old` is still there to be transformed: not dead, not gone from its slot."""

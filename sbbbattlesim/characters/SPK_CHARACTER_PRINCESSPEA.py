@@ -17,8 +17,9 @@ class PrincessPeaLastBreath(OnDeath):
             return
 
         golden_multiplier = 2 if self.manager.golden else 1
+        attack, health = self.manager.last_breath_stats
         Buff(reason=ActionReason.PRINCESS_PEA_BUFF, source=self.manager, targets=[*chars],
-             attack=self.manager.attack * golden_multiplier, health=self.manager.max_health * golden_multiplier,
+             attack=attack * golden_multiplier, health=health * golden_multiplier,
              stack=stack).execute()
 
 

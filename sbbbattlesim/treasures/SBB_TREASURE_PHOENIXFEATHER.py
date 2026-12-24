@@ -29,6 +29,9 @@ class PhoenixFeatherOnDeath(OnDeath):
         if self.manager not in self.manager.player.graveyard:
             return
 
+        # What its death still sets off, its Last Breath first of all, plays with what it died with, not with what it
+        # gains on coming back (Character.last_breath_stats)
+        self.manager.died_with = (self.manager.attack, self.manager.max_health)
         self.manager._damage = 0
         self.manager.dead = False
         self.manager.has_attacked = False

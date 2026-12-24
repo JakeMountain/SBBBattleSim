@@ -65,6 +65,7 @@ class Character(EventManager):
         self.slay_counter = 0
         self.dead = False
         self.left_board = False  # taken off the board: dead, or transformed into something else (Player.leave_board)
+        self.died_with = None  # (attack, max health), when it is back already while its death plays: last_breath_stats
         self._death_held = False  # killed, waiting for the rest of its attack to die with (Action.hold_deaths)
         self.invincible = False
         self.attack_multiplier = 1
@@ -260,6 +261,16 @@ class Character(EventManager):
     @property
     def max_health(self):
         return max(self._base_health, 0)
+
+    @property
+    def last_breath_stats(self) -> tuple:
+        """
+        The (attack, health) that a Last Breath giving or dealing "my Attack" or "my Attack and Health" uses: the
+        character's as it plays, which for a dead one is what it died with. Phoenix Feather's return arrives before the
+        Last Breath, and what it gains on arriving doesn't count: a golden Wombats in Disguise died 30/30, came back
+        96/96 (Summoning Portal, Bearstine), and its Last Breath gave 60/60 (Player.log 2026-12-23, round 17; TO-047).
+        """
+        return self.died_with or (self.attack, self.max_health)
 
     def generate_attack(
             self,

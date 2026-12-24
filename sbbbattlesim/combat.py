@@ -94,7 +94,9 @@ def _fight(p1, p2, limit, rng, observer):
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug('********************STARTING COMBAT')
     fight_event_manager('OnStart')
-    fight_event_manager('OnStartAttack')
+    # The Lightning Dragons' bonus attacks: the first attacker's, left to right, then the other player's (TO-030)
+    attacker('OnStartAttack')
+    defender('OnStartAttack')
 
     turn = 0
 

@@ -18,14 +18,15 @@ class WombatsInDisguiseOnDeath(OnDeath):
             ('WOMBATSINDISGUISE', level),
             lambda char: char._level <= level and char.id != "SBB_CHARACTER_WOMBATSINDISGUISE" and not char.quest)
 
-        def buff(summon):  # (only once there is room for it)
-            attack_buff = self.source.attack * (2 if self.source.golden else 1)
-            health_buff = self.source.max_health * (2 if self.source.golden else 1)
+        multiplier = 2 if self.manager.golden else 1
+        attack_buff, health_buff = (stat * multiplier for stat in self.manager.last_breath_stats)
+
+        def buff(summon):
             Buff(reason=ActionReason.WOMBATS_IN_DISGUISE_BUFF, source=self.source,
                  attack=attack_buff, health=health_buff, temp=False).execute(summon)
 
         self.manager.player.summon_random(self.manager.position, valid_summons, golden=self.manager.golden,
-                                          prepare=buff)
+                                          gift=buff)
 
 
 class CharacterType(Character):

@@ -299,3 +299,19 @@ def test_a_spell_that_needs_the_enemy_still_acts_at_the_start(spell_id):
     enemy = make_player(raw=True, characters=[make_character(position=1, attack=0, health=100)])
     fight(player, enemy, limit=0)
     assert enemy.characters[1].health < 100
+
+
+@pytest.mark.parametrize('boots_on_first_seat', (True, False))
+def test_the_first_attackers_dragons_attack_first_each_side_from_the_left(boots_on_first_seat):
+    """8 of 8 logged fights with a Dragon on both sides: the player who attacks first has theirs go first; and 45 of 45
+    pairs on one side: the lower slot first."""
+    boots = ["SBB_TREASURE_HERMES'BOOTS"]
+    dragons = lambda: [make_character(id='SBB_CHARACTER_LIGHTNINGDRAGON', position=slot, attack=1, health=500)
+                       for slot in (2, 5)]
+    seats = [make_player(raw=True, characters=dragons(), treasures=boots if boots_on_first_seat == (seat == 0) else [])
+             for seat in (0, 1)]
+    first, second = seats if boots_on_first_seat else reversed(seats)
+    attacks = []
+    fight(*seats, limit=0, observer=lambda kind, **d: attacks.append((d['attacker'].player, d['attacker'].position))
+          if kind == 'attack' else None)
+    assert attacks == [(first, 2), (first, 5), (second, 2), (second, 5)]
