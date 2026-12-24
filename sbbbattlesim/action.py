@@ -689,7 +689,7 @@ def _play_deaths(dead, death_kwargs):
                           char_kwargs))
     queue.sort(key=lambda entry: entry[0])
     # What reacts to a side's Last Breaths (Muerte doubling one) comes straight after the last of them, before what the
-    # deaths set off after that (a Time Flies): a Baby Bear's two Papa Bears took the free slots first (TO-045). The
+    # deaths set off after that (a Time Flies): a Baby Bear's two Papa Bears took the free slots first (TO-048). The
     # one executor of a side's Last Breaths reacts to the last one played first, so that is the one Muerte doubles.
     last_breaths = {}  # player -> the executor of its Last Breaths
     to_play = collections.Counter(char.player for _, event, char, _ in queue if event.last_breath)

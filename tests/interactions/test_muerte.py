@@ -1,6 +1,6 @@
 """Muerte ("Double your first Last Breath ability each brawl"): the double plays straight after the Last Breath it
 doubles, before what the death sets off next; of Last Breaths that trigger together, the last to play is doubled
-(TO-045 in the tracker's docs/combat-trigger-order.md)."""
+(TO-048 in the tracker's docs/combat-trigger-order.md)."""
 import pytest
 
 from sbbbattlesim import fight
