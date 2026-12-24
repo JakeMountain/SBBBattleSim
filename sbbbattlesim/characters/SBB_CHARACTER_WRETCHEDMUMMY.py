@@ -11,7 +11,7 @@ class WretchedMummyDeath(OnDeath):
         valid_targets = self.manager.player.opponent.valid_characters()
         if valid_targets:
             Damage(
-                damage=self.manager.attack * (1 + bool(self.manager.golden)),
+                damage=self.manager.last_breath_stats[0] * (1 + bool(self.manager.golden)),
                 reason=ActionReason.WRETCHED_MUMMY_EXPLOSION,
                 source=self.manager,
                 targets=[self.manager.player.rng.choice(valid_targets)]

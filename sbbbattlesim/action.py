@@ -672,34 +672,52 @@ def die_together(characters, first=None, reasons=None, after_leaving=None, attac
 def _play_deaths(dead, death_kwargs):
     """What the deaths of `dead` (in order, off the board already) set off: steps 2 and 3 of die_together."""
     stack = EventStack()
-    executors, queue = [], []
+    queue = []
+    # (a character that died, came back and dies again while its first death still plays: each death has its own stats)
+    earlier_deaths = [(char, char.died_with) for char in dead]
+    for char in dead:
+        char.died_with = None
     # The hand summons these deaths will set off, read before any death event plays (TO-022).
     arrivals = [event.priority for char in dead for event in char._events.get('OnDeath', ())
                 if event.arrives_before_other_last_breaths and event.hand_summon_pending()]
     for index, char in enumerate(dead):
         char_kwargs = death_kwargs(char)
-        executor = stack.open(**char_kwargs)
-        executors.append(executor)
         for event in char._events.get('OnDeath', ()):
             summons = not event.last_breath or event.summons
             queue.append(((-_death_priority(event, arrivals), bool(event.last_breath), not summons,
                            event.summon_rank if summons else 0, index, event.seq), event, char,
-                          executor, char_kwargs))
+                          char_kwargs))
     queue.sort(key=lambda entry: entry[0])
-    for _, event, char, executor, char_kwargs in queue:
+    # What reacts to a side's Last Breaths (Muerte doubling one) comes straight after the last of them, before what the
+    # deaths set off after that (a Time Flies): a Baby Bear's two Papa Bears took the free slots first (TO-048). The
+    # one executor of a side's Last Breaths reacts to the last one played first, so that is the one Muerte doubles.
+    last_breaths = {}  # player -> the executor of its Last Breaths
+    to_play = collections.Counter(char.player for _, event, char, _ in queue if event.last_breath)
+
+    def play(event, char, char_kwargs):
         if event not in char._events.get('OnDeath', ()) and not char.player.is_on_board(char):
-            continue  # (gone since: one Last Breath can take another's place)
+            return  # (gone since: one Last Breath can take another's place)
         # A character that is back on the board (Phoenix Feather's return plays before the rest) has had what its side
         # lent it taken off and lent again as it arrived, so the events it died with are no longer the ones it holds.
         # It died, though: its death still sets off what it set off (a Court Wizard's bonus attack for the Royal that
         # was attacked and killed, whether or not a Phoenix Feather brought it back).
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'Firing {event} for {char.pretty_print()}')
+        executor = stack.open(**char_kwargs)
+        if event.last_breath:
+            executor = last_breaths.setdefault(char.player, executor)
         executor.execute(event, **char_kwargs)
         if event.recorded:
             char.player.combat_records.append(Record(event=event))
-    for executor in executors:
-        executor.__exit__(None, None, None)  # (reactions: Muerte doubling a Last Breath)
+
+    for _, event, char, char_kwargs in queue:
+        play(event, char, char_kwargs)
+        if event.last_breath:
+            to_play[char.player] -= 1
+            if not to_play[char.player] and char.player in last_breaths:
+                last_breaths[char.player].__exit__(None, None, None)
+    for char, died_with in earlier_deaths:
+        char.died_with = died_with
 
 
 class Damage(Action):

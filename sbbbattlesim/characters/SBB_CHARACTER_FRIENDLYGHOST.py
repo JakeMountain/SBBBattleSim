@@ -13,10 +13,11 @@ class FriendlySpiritLastBreath(OnDeath):
             return
 
         golden_multiplier = 2 if self.manager.golden else 1
+        attack, health = self.manager.last_breath_stats
 
         char = self.manager.player.rng.choice(chars)
         Buff(reason=ActionReason.FRIENDLY_SPIRIT_BUFF, source=self.manager, targets=[char],
-             attack=self.manager.attack * golden_multiplier, health=self.manager.max_health * golden_multiplier,
+             attack=attack * golden_multiplier, health=health * golden_multiplier,
              stack=stack).execute()
 
 
