@@ -4,9 +4,10 @@ What a bonus to a character's Attack and Health is, and how long it lasts (`OnBu
 - Dubly ("Double bonuses to my Attack and Health", golden Triply: triple) multiplies every bonus: a Support's, an
   aura's, "this brawl" and permanent ones. When a bonus ends, the multiplied share ends with it: a Triply lost
   48 = 3 x 16 when the Fanny supporting it was turned into a Pig (Player.log 2026-12-09 fight 32).
-- A debuff is not a bonus: Dubly doesn't multiply it (Hatball: "Dubly doesn't double debuffs, such as the -7 Attack
-  from an enemy Robin Wood"; a Dubly 62/62 that attacked a Rotten Appletree was 62/1, Player.log 2026-12-09 fight 28),
-  and Burn Beard takes no Health for it (Shrivel took a Burn Beard from 27/63 to 15/51).
+- Dubly multiplies a debuff's amount too: an enemy Robin Wood's -7 Attack took a Dubly from 52/72 to 38/72 (Player.log
+  2026-12-24 fight 35; Hatball says it isn't doubled). A stat reduced *to* 1 is 1: a Dubly 62/62 that attacked a Rotten
+  Appletree was 62/1 (Player.log 2026-12-09 fight 28).
+- For Burn Beard a debuff is not a bonus: it takes no Health for it (Shrivel took one from 27/63 to 15/51).
 - Burn Beard ("Bonuses to my Attack also add to my Health", golden: double) keeps that Health as long as the Attack
   bonus lasts: when the Sporko (+4 Attack Support) behind a Burn Beard died, it went from 32/50 to 28/46 (a shared
   game's log). A damaged one keeps its current health unless it is above the new max, as for any bonus that ends.
@@ -87,20 +88,26 @@ def test_triply_loses_three_times_a_support_that_ends():
     assert (triply.attack, triply.health) == (79, 79)
 
 
-def robin_wood(golden):
-    """An enemy Robin Wood: the strongest enemy (Dubly, alone) gets -7 Attack as the brawl starts."""
-    player = make_player(characters=[make_character(id=DUBLY, position=1, attack=30, health=30, golden=golden)])
-    enemy = make_player(characters=[make_character(id='SBB_CHARACTER_ROBINWOOD', position=1, attack=1, health=1)])
+def robin_wood(golden, golden_robin=False):
+    """An enemy Robin Wood: the strongest enemy (Dubly, alone) gets -7 Attack (golden: -14) as the brawl starts."""
+    player = make_player(characters=[make_character(id=DUBLY, position=1, attack=60, health=60, golden=golden)])
+    enemy = make_player(characters=[make_character(id='SBB_CHARACTER_ROBINWOOD', position=1, attack=1, health=1,
+                                                   golden=golden_robin)])
     fight(player, enemy, limit=0)
-    return player.characters[1], (23, 30)
+    return player.characters[1], (60 - (14 if golden_robin else 7) * multiple(golden), 60)
+
+
+def golden_robin_wood(golden):
+    return robin_wood(golden, golden_robin=True)
 
 
 def shrivel(golden):
-    """An enemy's Shrivel: -12/-12 on a random enemy."""
-    player = make_player(characters=[make_character(id=DUBLY, position=1, attack=30, health=30, golden=golden)])
+    """An enemy's Shrivel: -12/-12 on a random enemy. Its -12 Health comes off current Health like damage: it stays 12.
+    Hypothesis: no log has a Shrivel on a Dubly."""
+    player = make_player(characters=[make_character(id=DUBLY, position=1, attack=60, health=60, golden=golden)])
     enemy = make_player(characters=[make_character(position=1)], spells=['SBB_SPELL_ENFEEBLEMENT'])
     fight(enemy, player, limit=0)
-    return player.characters[1], (18, 18)
+    return player.characters[1], (60 - 12 * multiple(golden), 48)
 
 
 def poison_apple(golden):
@@ -109,6 +116,15 @@ def poison_apple(golden):
     enemy = make_player(characters=[make_character(position=1)], spells=['SBB_SPELL_POISONAPPLE'])
     fight(enemy, player, limit=0)
     return player.characters[1], (30, 1)
+
+
+def fog(golden):
+    """An enemy's Fog: a random Ranged enemy's Attack becomes 1."""
+    player = make_player(characters=[make_character(id=DUBLY, position=1, attack=30, health=30, golden=golden)])
+    player.characters[1].ranged = True
+    enemy = make_player(characters=[make_character(position=1)], spells=['SBB_SPELL_FOG'])
+    fight(enemy, player, limit=0)
+    return player.characters[1], (1, 30)
 
 
 def rotten_appletree(golden):
@@ -123,9 +139,16 @@ def rotten_appletree(golden):
 
 
 @pytest.mark.parametrize('golden', [False, True])
-@pytest.mark.parametrize('debuff', [robin_wood, shrivel, poison_apple, rotten_appletree],
-                         ids=lambda debuff: debuff.__name__)
-def test_dubly_does_not_multiply_a_debuff(debuff, golden):
+@pytest.mark.parametrize('debuff', [robin_wood, golden_robin_wood, shrivel], ids=lambda debuff: debuff.__name__)
+def test_dubly_multiplies_the_amount_of_a_debuff(debuff, golden):
+    dubly, stats = debuff(golden)
+
+    assert (dubly.attack, dubly.health) == stats
+
+
+@pytest.mark.parametrize('golden', [False, True])
+@pytest.mark.parametrize('debuff', [poison_apple, fog, rotten_appletree], ids=lambda debuff: debuff.__name__)
+def test_a_stat_of_dubly_reduced_to_one_is_one(debuff, golden):
     dubly, stats = debuff(golden)
 
     assert dubly is not None and not dubly.dead

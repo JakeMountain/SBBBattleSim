@@ -12,4 +12,4 @@ class SpellType(Spell):
         if valid_targets:
             target = self.player.rng.choice(valid_targets)
             Buff(reason=ActionReason.FOG, source=self, targets=[target],
-                 attack=-(target.attack - 1), temp=False, *args, **kwargs).resolve()
+                 attack=-(target.attack - 1), temp=False, sets=True, *args, **kwargs).resolve()
