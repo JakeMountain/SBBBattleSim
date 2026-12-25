@@ -253,7 +253,7 @@ class Character(EventManager):
                 if health:
                     self._health_absorbed[action] = self._health_absorbed.get(action, 0) + health
         Buff(reason=reason, source=source, targets=[self], health=1 - self._base_health, heal=-1, temp=False,
-             stack=stack).resolve()
+             sets=True, stack=stack).resolve()
 
     def _lent_or_temporary(self):
         """The actions on this character now whose stats come off again when they end: what it is lent (auras,

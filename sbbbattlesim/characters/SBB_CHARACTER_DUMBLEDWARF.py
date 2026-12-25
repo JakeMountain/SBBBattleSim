@@ -10,15 +10,16 @@ logger = logging.getLogger(__name__)
 
 class DoublyOnBuff(OnBuff):
     """
-    "Double bonuses to my Attack and Health" (golden Triply: triple). What a bonus is: `OnBuff.bonuses`. Every bonus
-    is multiplied, whatever its duration, and when it ends the multiplied share goes with it (`takes_back`: current
-    health is kept like for any ended bonus, Player.log 2026-12-09 fight 23). A debuff is not multiplied.
+    "Double bonuses to my Attack and Health" (golden Triply: triple). The game multiplies every amount given to its
+    Attack or Health, whatever its duration and whichever its sign: an enemy Robin Wood's -7 took a Dubly from 52/72
+    to 38/72 (Player.log 2026-12-24 fight 35), though the card says "bonuses" and Hatball that debuffs aren't doubled.
+    When a bonus ends the multiplied share goes with it (`takes_back`: current health is kept like for any ended
+    bonus, Player.log 2026-12-09 fight 23). A stat reduced *to* a number (`sets`) is that number.
     """
-    def handle(self, reason, stack, attack, health, takes_back=False, *args, **kwargs):
+    def handle(self, reason, stack, attack, health, takes_back=False, sets=False, *args, **kwargs):
         if reason in [ActionReason.DOUBLEY_BUFF, ActionReason.SINGINGSWORD_BUFF]:
             return
-        attack, health = self.bonuses(attack, health, takes_back)
-        if not (attack or health):
+        if sets or not (attack or health):
             return
         golden_multiplier = 2 if self.source.golden else 1
         Buff(reason=ActionReason.DOUBLEY_BUFF, source=self.source, targets=[self.source],
