@@ -26,6 +26,9 @@ this order, with no counterexample, and none of the bands below contradicts them
     Helm before a spell (Lightning Bolt)                      1 fight
     Jack's Jumping Beans before a spell (Lightning Bolt)      1 fight (the same band: their order is the order they
                                                               were created in)
+    The first attacker's spells, held then Deck of Many Things', before the other player's
+                                                              every logged fight (TO-049)
+    Spells before the Ring of Meteors                         13 fights (TO-049)
     Everything above, and Falling Stars, Earthquake, Smite and Lightning Bolt, before a Lightning Dragon's bonus attack
                                                               11 fights
 
@@ -85,12 +88,14 @@ class StartOfBrawl(IntEnum):
     POISON_APPLE = 20
 
     # The rest: the spells you start with and Deck of Many Things' random spells, Jack's Jumping Beans, Mirror Mirror
-    # and Lancelot's quest count. Likely, spells after the Helm and Jack's Beans (see above). Among themselves they play in
-    # the order they were created; no log shows what the order between, say, two spells is.
+    # and Lancelot's quest count. Likely, spells after the Helm and Jack's Beans (see above). They play in the order they
+    # were created: the treasures and characters as the board is set up, then the spells, which each player registers in
+    # Player.prepare_combat: the first attacker's held spells, their Deck's spell, then the other player's held spells
+    # and Deck (TO-049: every logged fight where both players cast one).
     ORDINARY = 0
 
-    # Ring of Meteors: 1 damage to everything. Hypothesis: nothing logged has the Ring together with another start-of-brawl
-    # effect. It plays after the spells and before the Lightning Dragon's attack (OnStartAttack).
+    # Ring of Meteors: 1 damage to everything. Likely: after the spells, either player's, in 13 of 13 fights
+    # (TO-049). It plays before the Lightning Dragon's attack (OnStartAttack).
     RING_OF_METEORS = -10
 
 
@@ -108,7 +113,7 @@ DOCUMENTED = {
     StartOfBrawl.ROUND_TABLE: ('likely', 'The Round Table'),
     StartOfBrawl.POISON_APPLE: ('hypothesis', 'Poison Apple'),
     StartOfBrawl.ORDINARY: ('likely', "spells, Deck of Many Things, Jack's Jumping Beans, Mirror Mirror, Lancelot"),
-    StartOfBrawl.RING_OF_METEORS: ('hypothesis', 'Ring of Meteors'),
+    StartOfBrawl.RING_OF_METEORS: ('likely', 'Ring of Meteors'),
 }
 
 

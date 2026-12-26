@@ -46,6 +46,11 @@ class Treasure(EventManager, OncePerBrawl):
         Weirding, Forking Rod). The player sums these over its treasures."""
         return 0
 
+    def register_start_spells(self):
+        """Register the spells this treasure casts at the start of the brawl (Deck of Many Things). Called as the fight
+        is set up, after its player's held spells are registered: they are cast first, and all of one player's before
+        the other's (TO-049)."""
+
     def count_starting_board(self):
         """
         Settle an effect that depends on the characters its player starts the fight with ("if you started with ...").

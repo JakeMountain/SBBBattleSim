@@ -418,6 +418,8 @@ class Player(EventManager):
         for spl in self.spells:
             if spl in utils.START_OF_FIGHT_SPELLS and not spell_registry[spl].acts_in_the_shop:
                 self.register(CastSpellOnStart, spell=spl, source=self, priority=spell_registry[spl].priority)
+        for treasure in self.treasures:
+            treasure.register_start_spells()
 
     def resolve_combat(self):
         self.opponent = None

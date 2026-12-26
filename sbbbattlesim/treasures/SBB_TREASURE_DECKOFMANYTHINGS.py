@@ -17,6 +17,5 @@ class TreasureType(Treasure):
 
     _level = 4
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def register_start_spells(self):
         self.player.register(DeckOfManyThingsOnStart, source=self, priority=StartOfBrawl.ORDINARY)

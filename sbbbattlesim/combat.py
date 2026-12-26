@@ -72,12 +72,12 @@ def _fight(p1, p2, limit, rng, observer):
     p1.rng = p2.rng = rng if rng is not None else DEFAULT_RNG
     p1.observer = p2.observer = observer
     p1.seat, p2.seat = 0, 1
-    p1.prepare_combat()
-    p2.prepare_combat()
-    p1.opponent, p2.opponent = p2, p1
-
     attacker, defender = who_goes_first(p1, p2)
     first_attacker = attacker.id
+    # In this order: the first attacker casts all of their start-of-brawl spells before the other player's (TO-049)
+    attacker.prepare_combat()
+    defender.prepare_combat()
+    p1.opponent, p2.opponent = p2, p1
 
     class FightEventManager(EventManager):
         def registered(self, event):
