@@ -142,6 +142,7 @@ def test_lightning_dragon_attacks_after_start_of_brawl_spells(spell):
 
 def _registered_start_events(**board):
     player = make_player(**board)
+    player.prepare_combat()  # (where the spells of the start are registered)
     return [(kind, event) for kind in ('OnSetup', 'OnStart') for event in player._events.get(kind, ())]
 
 
@@ -233,6 +234,65 @@ def test_the_logged_start_of_brawl_orders_hold(first, second):
 
     # (a tie plays in the order the effects were created: Jack's Jumping Beans and the Bolt are both ordinary)
     assert band(first) >= band(second)
+
+
+# --- the order of the start-of-brawl spells -------------------------------------------------------------------------
+
+DECK = 'SBB_TREASURE_DECKOFMANYTHINGS'
+BOOTS = "SBB_TREASURE_HERMES'BOOTS"
+SHRIVEL, PIGOMORPH, SMITE = 'SBB_SPELL_ENFEEBLEMENT', 'SBB_SPELL_PIGOMORPH', 'SBB_SPELL_DISINTEGRATE'
+FALLING_STARS = 'SBB_SPELL_FALLINGSTARS'
+
+
+class _DeckCasts(random.Random):
+    """An rng with which every Deck of Many Things casts `spell_id`."""
+    def __init__(self, spell_id):
+        super().__init__(0)
+        self.spell_id = spell_id
+
+    def choice(self, seq):
+        return next((x for x in seq if isinstance(x, type) and x.id == self.spell_id), None) or super().choice(seq)
+
+
+def _start_spells(first, second, first_attacker_seat):
+    """(player, spell) as cast at the start; `first` and `second` are the (held spells, treasures) of the player who
+    attacks first and of the other one."""
+    def player(spells, treasures):
+        return make_player(raw=True, spells=spells, treasures=treasures,
+                           characters=[make_character(position=slot, attack=1, health=500) for slot in (1, 2, 5)])
+    first, second = player(first[0], first[1] + [BOOTS]), player(*second)
+    cast = []
+    fight(*((first, second) if first_attacker_seat == 0 else (second, first)), limit=0, rng=_DeckCasts(FALLING_STARS),
+          observer=lambda kind, **d: cast.append(('first' if d['player'] is first else 'second', d['spell']))
+          if kind == 'spell' else None)
+    return cast
+
+
+@pytest.mark.parametrize('first_attacker_seat', (0, 1))
+@pytest.mark.parametrize('first,second,expected', (
+    (([SHRIVEL], []), ([PIGOMORPH], []), [('first', SHRIVEL), ('second', PIGOMORPH)]),
+    (([SMITE], [DECK]), ([], []), [('first', SMITE), ('first', FALLING_STARS)]),
+    (([SHRIVEL], []), ([PIGOMORPH], [DECK]), [('first', SHRIVEL), ('second', PIGOMORPH), ('second', FALLING_STARS)]),
+    (([], [DECK]), ([SMITE], []), [('first', FALLING_STARS), ('second', SMITE)]),
+    (([SHRIVEL], [DECK]), ([SMITE], [DECK]),
+     [('first', SHRIVEL), ('first', FALLING_STARS), ('second', SMITE), ('second', FALLING_STARS)]),
+))
+def test_the_first_attacker_casts_all_their_start_spells_first_held_ones_before_the_decks(
+        first, second, expected, first_attacker_seat):
+    """TO-049: each player casts the spells they hold, then their Deck of Many Things' one; the player who attacks first
+    does all of theirs before the other player's."""
+    assert _start_spells(first, second, first_attacker_seat) == expected
+
+
+@pytest.mark.parametrize('deck_attacks_first', (False, True))
+def test_falling_stars_hurts_a_pig_only_if_the_pigomorph_was_cast_before_it(deck_attacks_first):
+    """The order shows on the board: Falling Stars hurts only the Pigs that are already there."""
+    caster = make_player(raw=True, characters=[make_character(attack=1, health=100)], spells=[PIGOMORPH],
+                         treasures=[] if deck_attacks_first else [BOOTS])
+    other = make_player(raw=True, characters=[make_character(position=2, attack=1, health=100)],
+                        treasures=[DECK] + ([BOOTS] if deck_attacks_first else []))
+    fight(caster, other, limit=0, rng=_DeckCasts(FALLING_STARS))
+    assert other.characters[2].health == (10 if deck_attacks_first else 9)
 
 
 # --- spells that already acted in the shop ------------------------------------------------------------------------
