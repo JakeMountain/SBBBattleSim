@@ -39,6 +39,7 @@ class Player(EventManager):
             knocked_out: bool = False,
             everywhere: (dict, None) = None,
             health: (int, None) = None,
+            old_rules: (typing.Iterable[str], None) = None,
             *args,
             **kwargs
     ):
@@ -79,6 +80,8 @@ class Player(EventManager):
         # A player knocked out of the game still fights, as a ghost: its last board and treasures, but not its hero's
         # ability (TO-037). `knocked_out` says so; the tracker knows it from the hero's health at the fight's start.
         self.knocked_out = bool(knocked_out)
+        # Game behaviour since changed, that this fight was played under (old_rules)
+        self.old_rules = frozenset(old_rules or ())
         # The player's health as the fight starts (its hero's), when the input says (Gingerbread Knight); else unknown.
         self.health = health
         self.hero_id = hero

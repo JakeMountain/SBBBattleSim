@@ -102,12 +102,11 @@ def golden_robin_wood(golden):
 
 
 def shrivel(golden):
-    """An enemy's Shrivel: -12/-12 on a random enemy. Its -12 Health comes off current Health like damage: it stays 12.
-    Hypothesis: no log has a Shrivel on a Dubly."""
+    """An enemy's Shrivel: -12/-12 on a random enemy. Hypothesis: no log has a Shrivel on a Dubly."""
     player = make_player(characters=[make_character(id=DUBLY, position=1, attack=60, health=60, golden=golden)])
     enemy = make_player(characters=[make_character(position=1)], spells=['SBB_SPELL_ENFEEBLEMENT'])
     fight(enemy, player, limit=0)
-    return player.characters[1], (60 - 12 * multiple(golden), 48)
+    return player.characters[1], (60 - 12 * multiple(golden), 60 - 12 * multiple(golden))
 
 
 def poison_apple(golden):

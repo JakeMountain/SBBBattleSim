@@ -216,3 +216,18 @@ def test_juliet_comes_back_with_her_own_stats_and_what_the_board_lends_her_there
     romeo = 14 if golden_romeo else 7
     assert juliet.id == 'SBB_CHARACTER_JULIET'
     assert (juliet.attack, juliet.max_health) == (own[0] + here[0] + romeo, own[1] + here[1] + romeo)
+
+
+@pytest.mark.parametrize('rules, came_back', (((), (13, 7)), (('juliet-keeps-lent',), (13, 13))),
+                         ids=('now', 'before_the_change'))
+def test_a_fight_from_before_the_change_lets_juliet_keep_what_she_was_lent(rules, came_back):
+    player = make_player(
+        old_rules=rules, treasures=['SBB_TREASURE_SWORDOFFIREANDICE'],
+        characters=[make_character(id='SBB_CHARACTER_ROMEO', position=BACK_ROW, attack=1, health=1),
+                    make_character(id='SBB_CHARACTER_JULIET', position=1, attack=7, health=13)])
+    enemy = make_player(characters=[make_character(position=position, attack=500, health=5000)
+                                    for position in (1, 2)], spells=['SBB_SPELL_HERMESMAGICBEANS'])
+    fight(player, enemy, limit=2)
+
+    juliet = player.characters[BACK_ROW]
+    assert (juliet.attack - 7, juliet.max_health - 7) == came_back  # (Romeo's +7/+7 and the Sword's there)

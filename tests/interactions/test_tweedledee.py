@@ -113,8 +113,6 @@ def test_tweedledee_shrivel():
 
 
 
-    # Shrivel's -12 Health is taken off current Health, not max (SBB_SPELL_ENFEEBLEMENT), so the Dee's max Health is
-    # still 1 and the Dum's Attack is 1; its Health is the Dee's Attack, 1 - 12, shown as 0.
+    # The Dee, 1/1, is Shrivelled to nothing in both stats (max Health included), so the Dum has neither.
     assert not player.characters[1].dead
-    assert player.characters[1].attack == 1
-    assert player.characters[1].health == 0
+    assert (player.characters[1].attack, player.characters[1].health) == (0, 0)

@@ -36,11 +36,13 @@ class PhoenixFeatherOnDeath(OnDeath):
         self.manager.dead = False
         self.manager.has_attacked = False
         self.manager.player.graveyard.remove(self.manager)
-        self.manager.player.summon(self.manager.position, [self.manager], returned=True)
+        for char in self.manager.player.summon(self.manager.position, [self.manager], returned=True):
+            char.stand_with_one_health()
 
         for _ in range(self.source.times() - 1):  # the extra copies Mimic/Collector give
             new_char = self.manager.copy()
-            self.manager.player.summon(self.manager.position, [new_char], returned=True)
+            for char in self.manager.player.summon(self.manager.position, [new_char], returned=True):
+                char.stand_with_one_health()
 
 
 class TreasureType(Treasure):

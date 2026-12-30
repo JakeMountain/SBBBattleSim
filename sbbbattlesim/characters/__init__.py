@@ -121,6 +121,15 @@ class Character(EventManager):
                     health=self._base_health, tribes=self._tribes, cost=self._level, quest_counter=self.quest_counter,
                     **self.carried_by_a_copy())
 
+    def stand_with_one_health(self):
+        """
+        For an existing character brought onto a board again (Southern Siren's copy, a Phoenix Feather
+        return; Romeo's Juliet sees to it herself), once it has arrived with what that board gives it: with no Health above 0 (Shrivel lowers max
+        Health) it is a 1 Health character, as the game shows stats below that. Hypothesis: no log has had one.
+        """
+        if self.health < 1 and not self.dead:
+            self._base_health += 1 - self.health
+
     def own_copy(self, player: 'Player', position: int) -> 'Character':
         """
         This character again, for `player`'s board, as it is by itself: its `own_stats` and what it carries. What its
@@ -171,7 +180,7 @@ class Character(EventManager):
         follows the game:
         - Southern Siren's copy of the character it slew: this. The copy is a character of the Siren's side, so that
           side lends it its own auras and supports. A hero's aura is lent too (Big Bad Wolf's +5/+5), damage is not
-          copied (nor Shrivel's Health, which is taken off current Health), and the result can be below zero.
+          copied, and the result can be below zero.
         - Polywoggle's transform: this for the stats it had gained itself. The new character is another card, so it
           has that card's own tribes.
         - Mirror Mirror's copy: a new 1/1 of the same card, with that card's own tribes (class `_tribes`).
