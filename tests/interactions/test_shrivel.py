@@ -48,3 +48,11 @@ def test_a_phoenix_feather_returns_a_character_shrivelled_to_no_health_with_one(
     player, char = shrivelled('', 20, 10, treasures=['SBB_TREASURE_PHOENIXFEATHER'])
     assert player.characters[1] is char and not char.dead
     assert (char.attack, char.health) == (8, 1)
+
+
+def test_a_fight_from_before_the_fix_takes_the_health_as_damage():
+    player = make_player(raw=True, old_rules=['shrivel-is-damage'],
+                         characters=[make_character(id='', attack=20, health=30)])
+    fight(player, make_player(raw=True, old_rules=['shrivel-is-damage'], spells=[SHRIVEL]), limit=0)
+    char = player.characters[1]
+    assert (char.attack, char.health, char.max_health) == (8, 18, 30)
