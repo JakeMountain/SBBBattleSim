@@ -310,7 +310,7 @@ class Action:
         out, or a doubled/copied share of one: Dubly, Empress Pea). The game keeps a damaged character's current health
         as it was unless it is now above its new max: Dubly 18/18 hit down to 5 health stays at 5 when Fanny's support
         ends and its max falls to 10 (Player.log 2026-12-09 fight 23). So the damage shrinks by what max health lost,
-        down to none. A debuff (Shrivel) is not this: it takes current health away too.
+        down to none. A debuff (Shrivel) is not this: it takes current health away too, whatever damage there is.
         '''
         char._damage -= min(char._damage, amount)
         char._base_health -= amount

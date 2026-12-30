@@ -1,4 +1,4 @@
-from sbbbattlesim.action import Damage, ActionReason
+from sbbbattlesim.action import Buff, ActionReason
 from sbbbattlesim.spells import Spell
 
 
@@ -6,12 +6,11 @@ class SpellType(Spell):
     """
     "Give a random enemy -12/-12 this brawl."
 
-    The game takes the -12 Attack off the character's stats and the -12 Health off its *current* Health: the log
-    shows it as damage taken (`0/19(-12)`, every Shrivel in the logs, 40-odd), with no damage dealt (no
-    `ActionDealDamage` line). So its max Health stays, and a copy that ignores damage (Southern Siren's, `own_stats`)
-    keeps the -12 Attack but not the -12 Health: a golden Cupid 7/31 Shrivelled to 0/19 was copied with 20 Health,
-    its 31 less the 11 its side lent it (game.log 2026-12-14 fight 11). A heal can give the Health back.
-    Hypothesis: as no damage is dealt, nothing that answers damage (survived damage, Soltak's protection) sees it.
+    A debuff to both stats, max Health included: a heal doesn't give the Health back, a copy takes the loss along, and
+    a Last Breath that reads "my Health" reads the lowered one (a golden Good Boy 17/23 Shrivelled to 5/11 gives
+    +10/+22). The game used to count the -12 Health as damage taken (`0/19(-12)`), so that max Health stayed; its
+    developers called that a bug and fixed it (reported 2026-12-30, their example above; no log has one yet). Fights
+    from before the fix that depend on it no longer replay clean (combat-trigger-order.md, Shrivel).
     """
     display_name = 'Shrivel'
     _level = 5
@@ -21,16 +20,12 @@ class SpellType(Spell):
         valid_targets = self.player.opponent.valid_characters()
         if valid_targets:
             target = self.player.rng.choice(valid_targets)
-            action = Damage(
-                damage=0,
+            Buff(
                 targets=[target],
                 reason=ActionReason.SHRIVEL,
                 source=self,
                 attack=-12,
+                health=-12,
                 temp=False,
                 *args, **kwargs
-            ).execute()
-            target._damage += 12
-            if target.health <= 0:
-                target.dead = True
-            action.resolve()
+            ).resolve()

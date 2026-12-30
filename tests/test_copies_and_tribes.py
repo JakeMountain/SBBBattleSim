@@ -139,7 +139,7 @@ def test_a_copy_leaves_its_sides_hero_aura_behind(aura, golden):
 @pytest.mark.parametrize('golden', (False, True), ids=('siren', 'golden_siren'))
 def test_a_copy_keeps_its_own_stats_below_zero_and_its_new_sides_bonuses_add_to_them(golden):
     # Our Shrivel takes the enemy's 5/20 to -7 Attack (shown 0): the copy keeps -7, and our Big Bad Wolf's +5 leaves
-    # it at -2, still 0 Attack. (Shrivel's -12 Health is current Health, which a copy doesn't take: 20 + 5.)
+    # it at -2, still 0 Attack. The copy takes Shrivel's -12 Health along too: 20 - 12 + 5.
     player = make_player(characters=[make_character(id=SIREN, attack=50, health=50, golden=golden)],
                          spells=[BEANS, SHRIVEL], hero='SBB_HERO_BIGBADWOLF')
     enemy = make_player(characters=[make_character(position=1, attack=5, health=20)])
@@ -148,7 +148,7 @@ def test_a_copy_keeps_its_own_stats_below_zero_and_its_new_sides_bonuses_add_to_
 
     assert len(copies) == (2 if golden else 1)
     for copy in copies:
-        assert (copy.attack, copy.health) == (0, 25)
+        assert (copy.attack, copy.health) == (0, 13)
         assert not copy.dead
 
 
