@@ -5,17 +5,24 @@ use crate::combat::{self, kit, old_rule, Side, Staged, Unit, HAND, NO_HERO, SLOT
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// A number that the game's log gives as -1 where there is none.
+fn from_zero<'de, D: serde::Deserializer<'de>, T: TryFrom<i64> + Default>(from: D) -> Result<T, D::Error> {
+    Ok(T::try_from(i64::deserialize(from)?).unwrap_or_default())
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct JsonUnit {
     pub id: String,
     pub attack: i32,
     pub health: i32,
     pub golden: bool,
+    #[serde(deserialize_with = "from_zero")]
     pub cost: u8,
-    /// 1-7, in the hand 1-4
+    /// 1-7, in the hand 1-4; nothing inside a Captain Croc.
+    #[serde(default)]
     pub position: usize,
     pub tribes: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "from_zero")]
     pub quest_counter: u16,
     /// For a card in the hand: its stats are its own, without what the board lends it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -213,10 +220,9 @@ impl JsonSide {
         let mut waiting = Vec::new();
         let flies = card(C_TIME_FLIES).id;
         if side.hero == H_MORDRED || self.hand.iter().any(|u| u.id == flies) {
-            let mut hand: Vec<&JsonUnit> = self.hand.iter().filter(|u| u.id.starts_with("SBB_CHARACTER")).collect();
-            hand.sort_by_key(|u| u.position);
-            for u in hand.into_iter().take(HAND) {
-                let unit = u.held_by(&mut side)?;
+            for u in self.hand.iter().filter(|u| u.id.starts_with("SBB_CHARACTER")).take(HAND) {
+                let mut unit = u.held_by(&mut side)?;
+                unit.origin = u.position.min(SLOTS) as u8;
                 if !u.own_stats {
                     waiting.push(side.hand.len());
                 }

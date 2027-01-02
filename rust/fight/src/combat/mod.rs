@@ -102,7 +102,8 @@ pub struct Side {
     pub everywhere: [(i32, i32); tribe::COUNT],
     /// Spells cast this round that act in the brawl, in order. One that is cast twice is in it twice.
     pub spells: ArrayVec<CardId, 8>,
-    /// Characters in the hand, with their own stats. Only given if one can come out: with a Time Flies or Mordred. (This
+    /// Characters in the hand, with their own stats, in the order they came there (Time Flies come out in it; `origin` is
+    /// their place in the hand, which Mordred goes by). Only given if one can come out: with a Time Flies or Mordred. (This
     /// and `inside` are `Vec`s because an empty one costs nothing to copy.)
     pub hand: Vec<Unit>,
     /// Characters that another one holds: see `Unit::holds`.
@@ -685,8 +686,12 @@ impl<R: Referee> Fight<'_, R> {
         let mut arrived: ArrayVec<usize, SLOTS> = ArrayVec::new();
         for unit in units {
             let Some(at) = SPAWN_ORDER[slot].into_iter().find(|&i| self.sides[side].units[i].is_none()) else { break };
+            let changes = characters::changes(unit.card);
+            if changes & rule::GAINS & !self.changed[side] != 0 {
+                self.refresh(side); // (what those before it are lent is no gain that it sees)
+            }
             self.sides[side].units[at] = Some(*unit);
-            self.changed[side] |= characters::changes(unit.card);
+            self.changed[side] |= changes;
             if self.changed[side] & rule::GAINS != 0 {
                 // (each arrives by itself, and gains all it is lent, also if it comes back with what it was lent before)
                 self.sides[side].units[at] = Some(Unit { aura_attack: 0, aura_health: 0, ..*unit });

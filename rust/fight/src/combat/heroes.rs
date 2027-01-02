@@ -133,7 +133,10 @@ impl<R: Referee> Fight<'_, R> {
         match h.id {
             // (its first death uses it up, room or not)
             H_MORDRED if self.once(d.side, h.id) && !self.sides[d.side].hand.is_empty() => {
-                self.summon_from_hand(d.side, d.slot, 0);
+                // (the leftmost card of the hand)
+                let hand = self.sides[d.side].hand.iter().enumerate();
+                let leftmost = hand.min_by_key(|(_, u)| u.origin).map_or(0, |(i, _)| i);
+                self.summon_from_hand(d.side, d.slot, leftmost);
             }
             _ => {}
         }
