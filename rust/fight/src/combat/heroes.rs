@@ -1,8 +1,8 @@
 //! What each hero does in a fight. Those that change the rules themselves (Beauty, Pup, Celestial Tiger) are in
-//! `combat/kit.rs`. The shop side of a hero is in `game/heroes.rs`.
+//! `combat/kit.rs`.
 //!
-//! To port one: an arm in the function for its moment, its types in `works_on` if it only works on some, and its name in
-//! `DONE`. docs/CARD-SCHEMA.md has the whole procedure and the functions you can use.
+//! To add one: an arm in the function for its moment, its types in `works_on` if it only works on some, and its name in
+//! `DONE`. See rust/README.md.
 //!
 //! In every function `h.id` is the hero and `side` its player, `1 - side` the other one.
 
@@ -15,7 +15,7 @@ use crate::cards::{card, keyword, tribe, CardId, *};
 use crate::referee::Referee;
 use crate::rng::Rng;
 
-/// Ported, and passing the parity check against the oracle.
+/// Those whose part in fights is here.
 #[rustfmt::skip]
 pub const DONE: &[CardId] = &[
     H_KRAMPUS, H_TROPHY_HUNTER, H_SAD_DRACULA, H_EVELLA, H_MUERTE, H_MORDRED, H_MRS_CLAUS,

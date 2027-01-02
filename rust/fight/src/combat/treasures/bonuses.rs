@@ -1,7 +1,7 @@
 //! Treasures that give your characters stats for as long as you have them ("Your Dragons have +5/+5").
 //!
-//! To port one: an arm in `lends`, its types in `works_on` if it only works on some, and its name in `DONE`.
-//! docs/CARD-SCHEMA.md has the whole procedure.
+//! To add one: an arm in `lends`, its types in `works_on` if it only works on some, and its name in `DONE`.
+//! See rust/README.md.
 
 #![allow(clippy::match_single_binding)]
 
@@ -9,7 +9,7 @@ use crate::cards::{card, keyword, tribe, CardId, *};
 use crate::combat::kit::Kit;
 use crate::combat::{quest_length, Unit, SLOTS};
 
-/// Ported, and passing the parity check against the oracle.
+/// Those whose part in fights is here.
 #[rustfmt::skip]
 pub const DONE: &[CardId] = &[
     // For everyone, or for a type or an ability.
@@ -36,7 +36,7 @@ pub(in crate::combat) fn lends(id: CardId, u: &Unit, at: usize, kit: &Kit) -> (i
     match id {
         T_POWER_ORB | T_MOONSONG_HORN => (1, 1),
         T_EYE_OF_ARES => (5, 0),
-        // (until its player loses a brawl: `game/treasures.rs` takes it away then)
+        // (until its player loses a brawl)
         T_NEEDLE_NOSE_DAGGERS => (2, 0),
         T_THREE_OF_SHIELDS => (0, 3),
         T_THREE_OF_SWORDS => (3, 0),

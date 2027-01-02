@@ -1,7 +1,7 @@
 //! Treasures that do something at a moment of the fight ("At the start of each brawl", "When a character dies").
 //!
-//! To port one: an arm in the function for its moment, its types in `works_on` if it only works on some, and its name in
-//! `DONE`. docs/CARD-SCHEMA.md has the whole procedure and the functions you can use.
+//! To add one: an arm in the function for its moment, its types in `works_on` if it only works on some, and its name in
+//! `DONE`. See rust/README.md.
 //!
 //! In every function `h.id` is the treasure and `h.times` how often it does what it does (2 with a Mimic): multiply a
 //! number by it, or repeat the effect if each time picks at random or can kill. `side` is its owner, `1 - side` the
@@ -16,7 +16,7 @@ use crate::combat::{Dead, Fight, Unit, BEHIND, SLOTS, SUMMONED};
 use crate::referee::Referee;
 use arrayvec::ArrayVec;
 
-/// Ported, and passing the parity check against the oracle.
+/// Those whose part in fights is here.
 #[rustfmt::skip]
 pub const DONE: &[CardId] = &[
     T_JACKS_JUMPING_BEANS, T_SPEAR_OF_ACHILLES, T_BAD_MOON, T_CURSED_THRONE, T_RING_OF_THUNDER, T_COIN_OF_CHARON,
@@ -254,7 +254,7 @@ impl<R: Referee> Fight<'_, R> {
     pub(in crate::combat) fn treasure_summoned(&mut self, h: Held, side: usize, arrived: &[usize]) {
         match h.id {
             // Each one gets 2 for every character summoned so far, itself included. (A Mimic makes that 3, not 4:
-            // the oracle's numbers.)
+            // as the Python engine had it; no log of one.)
             T_SUMMONING_PORTAL => {
                 for &to in arrived {
                     let count = self.tally(side, h.id);

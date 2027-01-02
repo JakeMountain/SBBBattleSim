@@ -1,5 +1,5 @@
-//! The card database: static facts only (printed stats, tribes, keywords). What a card *does* lives in
-//! `combat/` (in a fight) and `game/` (in the shop); which cards are done is in `coverage.rs`.
+//! The card database: static facts only (printed stats, tribes, keywords). What a card *does* in a
+//! fight is in `combat/`.
 
 pub use crate::card_table::*;
 
@@ -16,7 +16,7 @@ pub enum Kind {
 
 #[derive(Debug)]
 pub struct Card {
-    /// The game's own id, as the oracle and the logs use it ("SBB_CHARACTER_BLACKCAT").
+    /// The game's own id, as the logs use it ("SBB_CHARACTER_BLACKCAT").
     pub id: &'static str,
     pub name: &'static str,
     pub kind: Kind,
@@ -51,7 +51,7 @@ pub mod tribe {
     pub const GOOD: u16 = 1 << 10;
     pub const EVIL: u16 = 1 << 11;
     pub const COUNT: usize = 12;
-    /// Lower-case names, as the oracle writes them, by bit.
+    /// Lower-case names, as boards are given them, by bit.
     pub const NAMES: [&str; COUNT] =
         ["animal", "dragon", "dwarf", "egg", "fairy", "mage", "monster", "royal", "puff", "treant", "good", "evil"];
 }

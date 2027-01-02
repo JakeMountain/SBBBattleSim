@@ -1,7 +1,8 @@
 //! One fight between two boards.
 //!
-//! Ported from the SBBBattleSim oracle (`oracle/`), whose rules were checked against hundreds of real fights. Where the
-//! two differ, `tools/parity.py` finds it. How to add a card is in docs/CARD-SCHEMA.md. How the port is laid out:
+//! Its rules were checked against hundreds of real fights, step by step (the tracker's Fight Replay); the order things
+//! happen in is written down, with its evidence, in the tracker's docs/combat-trigger-order.md (the TO- numbers in these
+//! files). How to add a card: rust/README.md. How the code is laid out:
 //!
 //! - **This file says when things happen and in which order.** What a card does at a moment is a `match` arm in the file
 //!   for its kind: `characters.rs`, `heroes.rs`, `spells.rs`, `treasures/`. `kit.rs` has the cards that change the rules
@@ -34,7 +35,7 @@ use kit::{Held, Kit, LAST_DEATH_STEP, RANDOM_STEP};
 use unit::{mark, FROM_INSIDE};
 pub use unit::{Unit, SUMMONED};
 
-/// Is the card's part in fights ported, and does it pass the parity check against the oracle? True for a card that has
+/// Is the card's part in fights here? True for a card that has
 /// no part in fights.
 pub fn done(id: CardId) -> bool {
     match card(id).kind {
@@ -50,7 +51,7 @@ pub fn done(id: CardId) -> bool {
     }
 }
 
-/// Has the card a part in fights? (One that isn't ported yet has.)
+/// Has the card a part in fights? (One that isn't done yet has.)
 pub fn acts(id: CardId) -> bool {
     !(spells::SHOP_ONLY.contains(&id) || treasures::SHOP_ONLY.contains(&id) || heroes::SHOP_ONLY.contains(&id))
 }
@@ -60,7 +61,7 @@ pub const SLOTS: usize = 7;
 pub const HAND: usize = 4;
 const MAX_TURNS: u32 = 100;
 
-/// Slots 0-3 are the front row, 4-6 the back row (the oracle's and the community's slots 1-7).
+/// Slots 0-3 are the front row, 4-6 the back row (slots 1-7 in boards and for players).
 const BEHIND: [&[usize]; SLOTS] = [&[4], &[4, 5], &[5, 6], &[6], &[], &[], &[]];
 const IN_FRONT: [&[usize]; SLOTS] = [&[], &[], &[], &[], &[0, 1], &[1, 2], &[2, 3]];
 /// Where a summon goes, by the slot it is summoned from: the first free one.
@@ -156,7 +157,7 @@ impl Side {
         kit::refresh_auras(&mut self.units, &kit);
     }
 
-    /// Turns two boards whose units hold the stats and types the game *shows* in a fight (as logs and the oracle do)
+    /// Turns two boards whose units hold the stats and types the game *shows* in a fight (as logs do)
     /// into own stats and types.
     pub fn from_shown(mut sides: [Side; 2]) -> [Side; 2] {
         let kits = [Kit::new(&sides[0], Some(&sides[1])), Kit::new(&sides[1], Some(&sides[0]))];
@@ -876,6 +877,7 @@ impl<R: Referee> Fight<'_, R> {
                 add(&mut queue, h.id, side, Who::Treasure(h));
             }
         }
+        #[allow(clippy::needless_range_loop)] // (the loop changes `self`)
         for side in 0..2 {
             for i in 0..self.sides[side].staged.len() {
                 queue.push(Starter { step: kit::ORDINARY_STEP, side, who: Who::Staged(i) });
@@ -1155,7 +1157,7 @@ impl<R: Referee> Fight<'_, R> {
         }
         match (attack, attacker) {
             (Some(a), Some(attacker)) if characters::acts_after_attacking(attacker.card) => {
-                // Everything its own death sets off, then what it does, then the other deaths (oracle: TO-044).
+                // Everything its own death sets off, then what it does, then the other deaths (TO-044).
                 let (mut own, mut others): (AllDead, AllDead) =
                     dead.into_iter().partition(|d| (d.side, d.slot) == (a.side, a.slot));
                 self.play_deaths(&mut own, empty);
@@ -1200,8 +1202,8 @@ impl<R: Referee> Fight<'_, R> {
         }
     }
 
-    /// Everything one kill gives the attacker: its Slays, each as often as it triggers, and what watches them. In the
-    /// oracle's order: Cursed Throne's, a golden Riverwish Mermaid's, a regular one's, its own, its hero's.
+    /// Everything one kill gives the attacker: its Slays, each as often as it triggers, and what watches them. In
+    /// this order: Cursed Throne's, a golden Riverwish Mermaid's, a regular one's, its own, its hero's.
     fn slay(&mut self, side: usize, slot: usize, attacker: &mut Unit, slain: &Unit) {
         let triggers = 1 + attacker.extra_slays;
         for h in self.kits[side].treasures() {

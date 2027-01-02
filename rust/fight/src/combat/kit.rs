@@ -34,7 +34,7 @@ pub const fn listed(lists: &[&[CardId]]) -> [bool; CARDS.len()] {
     out
 }
 
-/// The heroes and treasures with a fight half that is ported. The others do nothing here.
+/// The heroes and treasures that act in fights and are here. The others do nothing here.
 static ACTS: [bool; CARDS.len()] = listed(&[DONE, treasures::bonuses::DONE, treasures::events::DONE, heroes::DONE]);
 /// Those that may lend stats.
 static LENDS: [bool; CARDS.len()] = listed(&[bonuses::DONE, heroes::DONE]);
@@ -90,7 +90,7 @@ impl Shifts {
         }
     }
 
-    /// In the oracle's order: The World Tree, Cursed Throne, the two that turn Animals (both at once: Good and Evil, a
+    /// In order: The World Tree, Cursed Throne, the two that turn Animals (both at once: Good and Evil, a
     /// ruling), and Beauty last.
     fn types(self, own: u16) -> u16 {
         let Shifts { world_tree, throne, heartwood, crown, beauty } = self;
@@ -242,7 +242,7 @@ impl Kit {
         }
     }
 
-    /// The types a character has by itself, from those the game shows. As the oracle: what this side makes of the shown
+    /// The types a character has by itself, from those the game shows: what this side makes of the shown
     /// types is taken back, or if they show it all already, what it makes of the card's printed types.
     pub(super) fn own_types(&self, u: &Unit) -> u16 {
         let shown = self.types(u.tribes);
@@ -405,7 +405,7 @@ pub(super) fn attacks_first(side: &Side, kit: &Kit) -> i32 {
     sandals + beans as i32 + kit.has(H_SAD_DRACULA) as i32
 }
 
-/// The steps at the start of a brawl, in order (the oracle's `start_of_brawl.py`; Ambrosia first is Hatball's ruling).
+/// The steps at the start of a brawl, in order (docs/combat-trigger-order.md in the tracker; Ambrosia first is Hatball's ruling).
 /// None: the card does nothing then.
 pub fn start_step(id: CardId) -> Option<u8> {
     Some(match id {
@@ -441,7 +441,7 @@ pub(super) const ORDINARY_STEP: u8 = 9;
 /// The step whose effects play in a random order, whoever's they are.
 pub(super) const RANDOM_STEP: u8 = 6;
 
-/// When a treasure or hero reacts to deaths of one moment, from the priorities of the oracle's OnDeath events: 0, 1 and
+/// When a treasure or hero reacts to deaths of one moment, in order: 0, 1 and
 /// 2 come before everything else, 3 with the characters that watch deaths. After the Last Breaths: Mordred
 /// (`hero_after_last_breaths`) and Time Flies.
 pub(super) fn death_step(id: CardId) -> u8 {

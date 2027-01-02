@@ -10,9 +10,18 @@ credit for the original simulator goes to its authors.
 ## Using it
 
 SBBTracker includes this repo as a git submodule at `sbbtracker/SBBBattleSim` and installs it with
-`pip install --no-deps ./sbbtracker/SBBBattleSim`. The entry point is `sbbbattlesim.simulate.simulate_brawl(data, k)`:
-it runs `k` fights and returns their results. The tracker calls it on its own long-lived process pool. `simulate`
-does the same but starts a new pool on every call.
+`pip install --no-deps ./sbbtracker/SBBBattleSim/rust/python`, which builds the engine (it needs
+[Rust](https://rustup.rs)). The module is `sbbfight`:
+
+```python
+import sbbfight
+odds = sbbfight.simulate(data, 10_000, threads=4)   # how often each result came up
+```
+
+**The simulator is the Rust engine in [rust/](rust/README.md).** The Python package `sbbbattlesim` is what it was ported
+from, and about a thousand times slower. Nothing plays fights with it any more. It stays because the rule tests in `tests/`
+set up their boards with its classes; the fights themselves go to the Rust engine (`tests/rust_engine.py`). Fix and add
+cards in `rust/` only.
 
 `data` is plain dicts, one per player:
 
@@ -37,32 +46,32 @@ for Puff Puffs) give each new card of a tribe they get: a Mirror Mirror copy, a 
 it on the player and the log never shows it, so it is none unless given (the tracker learns it from fights).
 
 Ids are always `SBB_` card ids. Stats are the ones shown when the fight starts, so everything done in the shop is
-already in them. The tracker builds this in `sbbtracker/sim_input.py`. `sbbbattlesim.from_state`, which builds it
-from the tracker's parsed log lines, is kept for this repo's tests.
+already in them. The tracker builds this in `sbbtracker/sim_input.py`.
 
-Each card's behavior is a class in `sbbbattlesim/{characters,treasures,spells,heroes}/<card id>.py`, found by
-card id. A card id with no class fights as plain stats (a character) or does nothing (a treasure, spell or hero),
-without any warning.
+What each card does is in `rust/fight/src/combat/` ([where, and how to add one](rust/README.md)). A card the engine doesn't
+play fights as plain stats (a character) or does nothing (a treasure, spell or hero), without any warning;
+`sbbfight.CARDS[id].played` says which.
 
 ### Randomness and watching a fight
 
-One fight is `sbbbattlesim.combat.fight(p1, p2, rng=None, observer=None)`, with two `Player(id=..., **data)`.
-
-- **`rng`** makes every random choice in the fight: who attacks first on a tie, attack targets, spell targets,
-  random summons and spells. Anything with `random.Random`'s `choice` and `sample` will do, e.g.
-  `random.Random(seed)`. By default it's the `random` module's shared generator, so `random.seed()` steers fights.
-  Card code reaches it as `player.rng` (`self.player.rng`, `self.manager.player.rng`, ...) and must never call the
-  `random` module itself: `tests/test_rng.py` checks that.
-- **`observer`**, if given, is called as `observer(kind, **details)` while the fight runs: `attack` (attacker,
-  defender), `damage` (source, target, amount), `death` (character), `summon` (character), `transform` (old, new),
-  `spell` (player, spell, target). It must only watch. SBBTracker's fight replay (`tools/fight_replay.py`) uses both
-  to replay real fights from the game's log and find where the simulator first does something else.
+`sbbfight.watch(data, watcher, seed=0)` plays one fight for a `sbbfight.Watcher`: `saw(kind, *what)` hears everything that
+happens (attacks, damage, deaths, summons, spells, which card acts), and `choose(...)` is asked for every random choice and
+may make it. SBBTracker's fight replay (`tools/fight_replay.py`) uses both to replay real fights from the game's log and
+find where the simulator first does something else. What is asked and reported is described in
+`rust/python/python/sbbfight/__init__.py`.
 
 ## Tests
 
 ```sh
-python -m pytest tests -q -p no:cacheprovider
+pip install pytest && pip install --no-deps ./rust/python
+python -m pytest tests -q -p no:cacheprovider                                   # the rules of the game
+python -m pytest rust/python/tests -q -p no:cacheprovider --rootdir rust/python   # the module itself
 ```
+
+The rule tests build players with `tests.make_player`, play `fight(...)` and look at the players afterwards. The fight is
+played by the Rust engine. A test that is about the Python classes (events, registries), or that the engine can't be asked,
+is skipped, with its reason in `tests/rust_engine.json`; don't add to that list to get a rule test to pass.
+`SBB_ENGINE=python` runs them on the old engine.
 
 ## Contributing
 

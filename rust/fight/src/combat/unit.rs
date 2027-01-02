@@ -254,7 +254,7 @@ impl Unit {
     }
 
     /// A dead character as it comes back: undamaged, with everything it had. After a Poison Apple,
-    /// which had taken in the Health that its board lends, it gets that Health anew (as the oracle).
+    /// which had taken in the Health that its board lends, it gets that Health anew.
     pub(super) fn alive_again(&self) -> Unit {
         let health = self.health + self.absorbed;
         Unit { damage: 0, health, absorbed: 0, dead: false, has_attacked: false, marks: 0, ..*self }

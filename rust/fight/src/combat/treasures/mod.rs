@@ -1,6 +1,6 @@
 //! What each treasure does in a fight: `bonuses.rs` has those that only say "your characters have ...", `events.rs`
 //! those that do something at a moment. The ones that change the rules themselves (Mimic, Evil Eye, ...) are in
-//! `combat/kit.rs`. The shop side of a treasure is in `game/treasures.rs`.
+//! `combat/kit.rs`.
 
 pub mod bonuses;
 pub mod events;

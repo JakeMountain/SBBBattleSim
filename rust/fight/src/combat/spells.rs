@@ -1,8 +1,7 @@
-//! What each spell does in a fight: the ones you start the brawl with, and those that other cards cast during it. The
-//! shop side of a spell is in `game/spells.rs`.
+//! What each spell does in a fight: the ones you start the brawl with, and those that other cards cast during it.
 //!
-//! To port one: an arm in `cast`, its name in `DONE`. When it plays, among everything that acts at the start of the
-//! brawl, is in `kit::start_step`. docs/CARD-SCHEMA.md has the whole procedure and the functions you can use.
+//! To add one: an arm in `cast`, its name in `DONE`. When it plays, among everything that acts at the start of the
+//! brawl, is in `kit::start_step`. See rust/README.md.
 
 #![allow(clippy::match_single_binding, clippy::single_match, unused_variables)]
 
@@ -11,7 +10,7 @@ use crate::cards::{card, keyword, CardId, *};
 use crate::referee::{Event, Referee, Word};
 use crate::rng::Rng;
 
-/// Ported, and passing the parity check against the oracle.
+/// Those whose part in fights is here.
 #[rustfmt::skip]
 pub const DONE: &[CardId] = &[
     S_FALLING_STARS, S_EARTHQUAKE, S_KIDNAP, S_FIREBALL, S_HERMES_MAGIC_BEANS, S_POISON_APPLE, S_PIGOMORPH,
@@ -47,7 +46,7 @@ const RANDOM: &[CardId] = &[
 /// At the start of the brawl (Deck of Many Things) it can be one of these too.
 const RANDOM_AT_THE_START: &[CardId] = &[S_TOIL_AND_TROUBLE, S_FOG];
 
-/// A random spell for a side of this level, or none if there is no such spell. As the oracle: level 3 counts as low
+/// A random spell for a side of this level, or none if there is no such spell. Level 3 counts as low
 /// enough at any level.
 pub(super) fn random_spell(level: u8, at_the_start: bool, referee: &mut impl Referee) -> Option<CardId> {
     let low = |&id: &CardId| card(id).tier <= level.max(3);

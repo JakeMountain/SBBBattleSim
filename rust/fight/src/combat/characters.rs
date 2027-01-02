@@ -1,8 +1,7 @@
 //! What each character does in a fight. *When* things happen, and in which order, is in `combat/mod.rs`, which calls the
-//! functions here. The shop side of a character is in `game/characters.rs`.
+//! functions here.
 //!
-//! To port a character: docs/CARD-SCHEMA.md. In short: add its arm to the functions for the moments it acts in, then add
-//! it to `DONE`. If parity's boards don't notice it, teach `works_on` or `company` what it needs around it.
+//! To add a character: an arm in the functions for the moments it acts in, and its name in `DONE` (rust/README.md).
 
 #![allow(clippy::match_single_binding, clippy::single_match, unused_variables)]
 
@@ -15,7 +14,7 @@ use crate::rng::Rng;
 use arrayvec::ArrayVec;
 use std::sync::OnceLock;
 
-/// Characters whose fight behaviour is ported and passes the parity check against the oracle.
+/// Characters whose part in fights is here.
 #[rustfmt::skip]
 pub const DONE: &[CardId] = &[
     // level 2
@@ -47,7 +46,7 @@ pub const DONE: &[CardId] = &[
     C_CAPTAIN_CROC,
 ];
 
-/// Cards the shop never offers that a board can hold, with nothing to port: what they do, if anything, comes with the card
+/// Cards the shop never offers that a board can hold, with nothing to do in a fight: what they do, if anything, comes with the card
 /// that makes them. Not in `DONE`, which test boards are drawn from.
 #[rustfmt::skip]
 pub(super) const TOKENS: &[CardId] = &[
@@ -672,7 +671,7 @@ impl<R: Referee> Fight<'_, R> {
     }
 
     /// The Great Pumpkin: "for each of your dead Evil characters, summon a random lower level Evil character", one level
-    /// lower, a Cat for level 2 (and 1, as the oracle), golden if it is. Itself first, then those that died in its slot,
+    /// lower, a Cat for level 2 (and 1), golden if it is. Itself first, then those that died in its slot,
     /// then the others, each in the order they died and each where it died. With more dead than room, the highest levels
     /// (of one level, the first).
     fn pumpkin(&mut self, d: &Dead) {

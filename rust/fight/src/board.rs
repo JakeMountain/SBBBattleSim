@@ -1,4 +1,4 @@
-//! Boards in the oracle's input format (`oracle/SBBBattleSim`, its README), with the stats the game shows.
+//! Boards in the format that python/python/sbbfight/__init__.py describes, with the stats the game shows.
 
 use crate::cards::{by_id, card, tribe, CardId, Kind, *};
 use crate::combat::{self, kit, old_rule, Side, Staged, Unit, NO_HERO, SLOTS};
@@ -247,7 +247,7 @@ impl JsonSide {
         for (t, &bonus) in &self.everywhere {
             side.everywhere[tribe_bit(t).trailing_zeros() as usize % tribe::COUNT] = bonus;
         }
-        // (not known for a real opponent: then as the oracle, no more than its Scions of the Storm can show)
+        // (not known for a real opponent: then no more than its Scions of the Storm can show)
         let scions = side.units.iter().flatten().filter(|u| u.card == C_SCION_OF_THE_STORM);
         let bound = scions.map(|u| {
             let (attack, health) = card(u.card).stats(u.golden);
@@ -321,7 +321,7 @@ fn known(id: &str, kind: Kind) -> Result<CardId, String> {
     if combat::done(found) {
         Ok(found)
     } else {
-        Err(format!("not ported: {}", card(found).name))
+        Err(format!("not played yet: {}", card(found).name))
     }
 }
 

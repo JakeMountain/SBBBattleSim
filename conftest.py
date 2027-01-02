@@ -4,8 +4,9 @@ from sbbbattlesim import configure_logging
 
 configure_logging()
 
-# SBB_ENGINE=rust: the same tests, with every fight played by the Rust engine (tests/rust_engine.py)
-if os.environ.get('SBB_ENGINE') == 'rust':
+# Every fight of these tests is played by the Rust engine (rust/, tests/rust_engine.py), which is the simulator.
+# SBB_ENGINE=python: by the Python engine it was ported from.
+if os.environ.get('SBB_ENGINE') != 'python':
     from tests import rust_engine
 
     rust_engine.take_over()
