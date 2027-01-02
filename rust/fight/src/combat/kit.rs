@@ -435,6 +435,11 @@ pub fn start_step(id: CardId) -> Option<u8> {
     })
 }
 
+/// Does a spell cast in the shop do what it does in the brawl that follows? (The others are done by then.)
+pub fn for_the_brawl(spell: CardId) -> bool {
+    start_step(spell).is_some() || spell == S_KIDNAP || spell == S_HERMES_MAGIC_BEANS
+}
+
 /// The step of what has no place of its own in that order, but for the spells, which come right after it.
 pub(super) const ORDINARY_STEP: u8 = 9;
 

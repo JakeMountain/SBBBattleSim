@@ -30,7 +30,7 @@ use crate::rng::Rng;
 use arrayvec::ArrayVec;
 pub use characters::quest_length;
 use characters::{last_breath_rank, rule};
-pub use kit::NO_HERO;
+pub use kit::{for_the_brawl, NO_HERO};
 use kit::{Held, Kit, LAST_DEATH_STEP, RANDOM_STEP};
 use unit::{mark, FROM_INSIDE};
 pub use unit::{Unit, SUMMONED};
