@@ -1,7 +1,7 @@
 //! Boards in the oracle's input format (`oracle/SBBBattleSim`, its README), with the stats the game shows.
 
 use crate::cards::{by_id, card, tribe, CardId, Kind, *};
-use crate::combat::{self, kit, old_rule, Side, Unit, HAND, NO_HERO, SLOTS};
+use crate::combat::{self, kit, old_rule, Side, Staged, Unit, HAND, NO_HERO, SLOTS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -58,10 +58,18 @@ pub struct JsonSide {
     /// Spells that Forking Rod doubled although they cost more than 2: a discount, which only the fight shows.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forked_spells: Vec<String>,
-    /// For tests: characters summoned as the brawl starts (`Side::arrivals`), around their position, with printed stats if
-    /// `attack` and `health` are 0.
+    /// For tests: see `combat::Staged`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub arrivals: Vec<JsonUnit>,
+    pub staged: Vec<JsonStaged>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JsonStaged {
+    /// (around which position, whom)
+    Summon(usize, Vec<JsonUnit>),
+    Die(usize),
+    Cast(String),
 }
 
 /// What `load` says about a Captain Croc whose `swallowed` is missing.
@@ -215,15 +223,18 @@ impl JsonSide {
                 side.hand.push(unit);
             }
         }
-        for u in &self.arrivals {
-            if !(1..=SLOTS).contains(&u.position) {
-                return Err(format!("bad position {}", u.position));
-            }
-            let mut unit = u.unit()?;
-            if (u.attack, u.health) == (0, 0) {
-                unit = Unit::new(unit.card, unit.golden);
-            }
-            side.arrivals.push((u.position as u8 - 1, unit));
+        for s in &self.staged {
+            let slot = |position: usize| match position {
+                1..=SLOTS => Ok(position as u8 - 1),
+                _ => Err(format!("bad position {position}")),
+            };
+            side.staged.push(match s {
+                JsonStaged::Summon(at, units) => {
+                    Staged::Summon(slot(*at)?, units.iter().map(JsonUnit::unit).collect::<Result<_, _>>()?)
+                }
+                JsonStaged::Die(at) => Staged::Die(slot(*at)?),
+                JsonStaged::Cast(spell) => Staged::Cast(known(spell, Kind::Spell)?),
+            });
         }
         for (t, &bonus) in &self.everywhere {
             side.everywhere[tribe_bit(t).trailing_zeros() as usize % tribe::COUNT] = bonus;
@@ -275,7 +286,7 @@ impl JsonSide {
             spells_cast: Some(side.spells_cast),
             mihri_buff: (side.hero == H_MIHRI_KING_LION).then_some(side.royals_upgraded),
             forked_spells: Vec::new(),
-            arrivals: Vec::new(),
+            staged: Vec::new(),
             old_rules: old_rule::NAMES.iter().filter(|r| side.old_rules & r.1 != 0).map(|r| r.0.into()).collect(),
         }
     }

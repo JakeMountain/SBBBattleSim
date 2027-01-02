@@ -475,8 +475,8 @@ impl<R: Referee> Fight<'_, R> {
             C_BABY_BEAR => {
                 self.summon(side, slot, &[Unit::new(if dead.golden { C_PAPABEAR_GOLDEN } else { C_PAPABEAR }, false)])
             }
-            C_PAPABEAR => self.summon(side, slot, &[Unit::new(C_MAMABEAR, false)]),
-            C_PAPABEAR_GOLDEN => self.summon(side, slot, &[Unit::new(C_MAMABEAR_GOLDEN, false)]),
+            C_PAPABEAR if !dead.golden => self.summon(side, slot, &[Unit::new(C_MAMABEAR, false)]),
+            C_PAPABEAR | C_PAPABEAR_GOLDEN => self.summon(side, slot, &[Unit::new(C_MAMABEAR_GOLDEN, false)]),
             C_TWEEDLE_DEE => {
                 let mut dum = Unit::new(C_TWEEDLE_DUM, false);
                 self.give(side, &mut dum, health * k, attack * k);

@@ -36,7 +36,7 @@ impl<'py, 'a> Watcher<'py, 'a> {
     /// Asks which one of the options it is: its number. None, or anything that is no such number: left to chance.
     fn ask<T: IntoPyObject<'py>>(&mut self, kind: &str, options: Vec<T>) -> usize {
         let count = options.len();
-        if self.failed.is_none() {
+        if count > 1 && self.failed.is_none() {
             let by = self.acting.last().map(|a| self.who(a));
             let answer = self.watcher.call_method1("choose", (kind, by, options));
             match answer.and_then(|a| a.extract::<Option<usize>>()) {
@@ -153,12 +153,10 @@ impl Referee for Watcher<'_, '_> {
 /// A side as the fight left it.
 fn end_of<'py>(py: Python<'py>, side: &Side, start: &Side) -> PyResult<Bound<'py, PyDict>> {
     let out = PyDict::new(py);
-    let mut characters = Vec::new();
-    for (slot, u) in side.units.iter().enumerate() {
-        let Some(u) = u.filter(|u| !u.is_dead()) else { continue };
+    let show = |u: &Unit, position: usize| -> PyResult<Bound<'py, PyDict>> {
         let c = PyDict::new(py);
         c.set_item("id", card(u.card).id)?;
-        c.set_item("position", slot + 1)?;
+        c.set_item("position", position)?;
         c.set_item("attack", u.shown_attack())?;
         c.set_item("health", u.current_health())?;
         c.set_item("max_health", u.max_health())?;
@@ -166,10 +164,11 @@ fn end_of<'py>(py: Python<'py>, side: &Side, start: &Side) -> PyResult<Bound<'py
         c.set_item("cost", u.cost)?;
         c.set_item("tribes", types(u.types_here()))?;
         c.set_item("quest_counter", u.quest)?;
-        characters.push(c);
-    }
-    out.set_item("characters", characters)?;
-    out.set_item("hand", side.hand.iter().map(|u| card(u.card).id).collect::<Vec<_>>())?;
+        Ok(c)
+    };
+    let board = side.units.iter().enumerate().filter_map(|(slot, u)| Some((slot + 1, u.filter(|u| !u.is_dead())?)));
+    out.set_item("characters", board.map(|(at, u)| show(&u, at)).collect::<PyResult<Vec<_>>>()?)?;
+    out.set_item("hand", side.hand.iter().enumerate().map(|(i, u)| show(u, i + 1)).collect::<PyResult<Vec<_>>>()?)?;
     let everywhere = PyDict::new(py);
     for (bit, &bonus) in side.everywhere.iter().enumerate().filter(|e| *e.1 != (0, 0)) {
         everywhere.set_item(tribe::NAMES[bit], bonus)?;

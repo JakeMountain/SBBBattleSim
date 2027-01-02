@@ -28,12 +28,13 @@ fn plain_if_unknown(side: &mut JsonSide) {
             *id = card(instead).id.into();
         }
     };
-    for u in side.characters.iter_mut().chain(&mut side.hand) {
-        plain(&mut u.id, Kind::Character, C_TINY);
-        for inside in u.swallowed.iter_mut().flatten() {
-            plain(&mut inside.id, Kind::Character, C_TINY);
+    fn everyone<'a>(units: impl Iterator<Item = &'a mut board::JsonUnit>, plain: &impl Fn(&mut String)) {
+        for u in units {
+            plain(&mut u.id);
+            everyone(u.swallowed.iter_mut().flatten(), plain);
         }
     }
+    everyone(side.characters.iter_mut().chain(&mut side.hand), &|id| plain(id, Kind::Character, C_TINY));
     plain(&mut side.hero, Kind::Hero, NO_HERO);
     side.treasures.iter_mut().for_each(|t| plain(t, Kind::Treasure, T_FANCY_PANTS));
     side.spells.retain(|s| known(s, Kind::Spell));

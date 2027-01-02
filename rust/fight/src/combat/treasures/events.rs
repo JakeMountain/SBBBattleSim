@@ -205,6 +205,7 @@ impl<R: Referee> Fight<'_, R> {
                     copy.attack += i32::from(first.brawl.0 - back.brawl.0);
                     copy.health += i32::from(first.brawl.1 - back.brawl.1);
                     copy.brawl = first.brawl;
+                    copy.doubled = first.doubled;
                 }
                 for _ in 1..h.times {
                     // (a copy of it: in its own slot, it is lent what that slot lends)

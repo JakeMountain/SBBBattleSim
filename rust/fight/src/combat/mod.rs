@@ -110,12 +110,21 @@ pub struct Side {
     /// Counted over the whole game: spells cast (Scion of the Storm), Royals upgraded (Mihri).
     pub spells_cast: u16,
     pub royals_upgraded: u16,
-    /// For tests: characters that are summoned at the start of the brawl, each around a slot, with the ordinary effects of
-    /// that moment. (The stats of a starting board are as the game shows them, so what a character lends, or does when it
-    /// arrives, only shows in one that arrives later.)
-    pub arrivals: Vec<(u8, Unit)>,
+    /// For tests: what happens at the start of the brawl on top, with the ordinary effects of that moment.
+    pub staged: Vec<Staged>,
     /// Bits of `old_rule`: what this side still plays by. 0: the game as it is now.
     pub old_rules: u8,
+}
+
+/// Something that a test makes happen at the start of a brawl. (The stats of a starting board are as the game shows them,
+/// so what a character lends, or does when it arrives, only shows in one that arrives or leaves later.)
+#[derive(Clone, Debug, PartialEq)]
+pub enum Staged {
+    /// These characters are summoned around a slot.
+    Summon(u8, Vec<Unit>),
+    /// The character in this slot dies.
+    Die(u8),
+    Cast(CardId),
 }
 
 impl Default for Side {
@@ -132,7 +141,7 @@ impl Default for Side {
             inside: Vec::new(),
             spells_cast: 0,
             royals_upgraded: 0,
-            arrivals: Vec::new(),
+            staged: Vec::new(),
             old_rules: 0,
         }
     }
@@ -309,7 +318,7 @@ impl Starter {
             Who::Character(slot, id) => (Some(slot), id, Word::Other),
             Who::Treasure(h) => (None, h.id, Word::Other),
             Who::Spell(id) => (None, id, Word::Spell),
-            Who::Arrival(_) => (None, NO_HERO, Word::Other),
+            Who::Staged(_) => (None, NO_HERO, Word::Other),
         };
         Actor { side: self.side, slot, card, word }
     }
@@ -320,8 +329,8 @@ enum Who {
     Character(usize, CardId),
     Treasure(Held),
     Spell(CardId),
-    /// One of `Side::arrivals`.
-    Arrival(usize),
+    /// One of `Side::staged`.
+    Staged(usize),
 }
 
 /// An attack that is over but for its deaths: who attacked, and the slots of what it killed.
@@ -826,7 +835,7 @@ impl<R: Referee> Fight<'_, R> {
     }
 }
 
-/// What acts at the start of the brawl, in order. (Room for both boards, their treasures and spells, and the tests' arrivals.)
+/// What acts at the start of the brawl, in order. (Room for both boards, their treasures and spells, and what tests stage.)
 type Queue = ArrayVec<Starter, 48>;
 
 /// The course of a fight.
@@ -855,8 +864,8 @@ impl<R: Referee> Fight<'_, R> {
             }
         }
         for side in 0..2 {
-            for i in 0..self.sides[side].arrivals.len() {
-                queue.push(Starter { step: kit::ORDINARY_STEP, side, who: Who::Arrival(i) });
+            for i in 0..self.sides[side].staged.len() {
+                queue.push(Starter { step: kit::ORDINARY_STEP, side, who: Who::Staged(i) });
             }
         }
         // The first attacker's spells, held and then the Deck's, before the other player's (TO-049).
@@ -908,10 +917,17 @@ impl<R: Referee> Fight<'_, R> {
             }
             Who::Treasure(h) => self.treasure_start(h, s.side),
             Who::Spell(id) => self.cast(s.side, id),
-            Who::Arrival(i) => {
-                let (slot, unit) = self.sides[s.side].arrivals[i];
-                self.summon(s.side, slot as usize, &[unit]);
-            }
+            Who::Staged(i) => match self.sides[s.side].staged[i].clone() {
+                Staged::Summon(slot, units) => self.summon(s.side, slot as usize, &units),
+                Staged::Cast(spell) => self.cast_spell(s.side, spell),
+                Staged::Die(slot) => {
+                    if let Some(u) = &mut self.sides[s.side].units[slot as usize] {
+                        u.dead = true;
+                        self.death_due = true;
+                        self.settle_deaths(None);
+                    }
+                }
+            },
         }
     }
 
