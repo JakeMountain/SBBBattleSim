@@ -1,0 +1,20 @@
+{
+  "interactions/test_captain_croc.py::test_what_the_character_gains_permanently_comes_out_of_the_copies_too": "reads max Health in the middle of a fight, which a watcher isn't told",
+  "interactions/test_tweedledee.py::test_tweedledee_shrivel": "a 0/0 Tweedle Dum: no recorded fight shows what the game does; the Python engine leaves it out of the fight, the Rust engine lets it take a hit",
+  "test_time_flies.py::TimeFliesTest::test_fight_counts_the_summons": "reads the Python engine's records: rust/python/tests/test_sbbfight.py",
+  "test_time_flies.py::TimeFliesTest::test_summons_stat_shows": "the overlay's figures: rust/python/tests/test_sbbfight.py",
+  "test_bonuses.py::test_a_stat_of_dubly_reduced_to_one_is_one[fog": "makes the Dubly ranged by hand",
+  "test_stats.py": "the overlay's figures: rust/python/tests/test_sbbfight.py",
+  "test_supports_and_slay.py::test_cloak_of_the_assassin_comes_off_when_the_riverwish_that_arrived_and_gave_the_slay_dies": "its second event looks for what its first one summoned",
+  "interactions/test_advanced_slay.py::test_a_last_breath_slay_sees_everything_the_characters_other_slays_gave_it": "reads the stats of a dead character, which a watcher isn't told",
+  "test_heroes.py::test_charon": "the first to die is a card that only the Python engine leaves out",
+  "test_treasures.py::test_coin_of_charon": "the first to die is a card that only the Python engine leaves out",
+  "test_treasures.py::test_monkeys_paw_raw": "a character at position 0",
+  "test_treasures.py::test_monster_manual": "reads the stats of a dead character, which a watcher isn't told",
+  "test_knocked_out.py::test_monster_manual_on_a_ghost_is_doubled_by_the_mimic_but_not_by_its_hero": "reads the stats of a dead character, which a watcher isn't told",
+  "test_treasures.py::test_ninth_book_of_merlin": "looks at the Python engine's events",
+  "test_treasures.py::test_reduplicator[": "asks the treasure whether it was used up",
+  "interactions/test_reduplicator_interactions.py::test_reduplicator_does_it_waste": "asks the treasure whether it was used up",
+  "interactions/test_donkey.py::test_donkey_never_summons_a_quest_character": "looks at the Python engine's pool: rust/python/tests/test_sbbfight.py",
+  "interactions/test_wombat.py::test_wombats_never_summons_a_quest_character_or_another_wombats": "looks at the Python engine's pool: rust/python/tests/test_sbbfight.py"
+}

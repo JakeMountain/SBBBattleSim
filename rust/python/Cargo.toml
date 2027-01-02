@@ -1,0 +1,15 @@
+[package]
+name = "sbbfight"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-only"
+
+[lib]
+name = "_engine"
+crate-type = ["cdylib"]
+
+[dependencies]
+sbb-fight = { path = "../fight" }
+pyo3 = { version = "0.30.1", features = ["abi3-py312"] }
+serde_json = { version = "1", features = ["preserve_order"] }

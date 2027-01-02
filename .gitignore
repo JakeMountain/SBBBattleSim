@@ -3,6 +3,7 @@
 .pytest_cache
 /.coverage
 *.pyc
+__pycache__/
 /*.egg-info
 /build
 logging.ini
