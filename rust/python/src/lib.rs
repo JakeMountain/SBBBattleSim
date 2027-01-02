@@ -9,7 +9,7 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use sbb_fight::board::{self, JsonSide};
 use sbb_fight::cards::{by_id, card, keyword, tribe, CardId, Kind, CARDS, C_TINY, T_FANCY_PANTS};
-use sbb_fight::combat::{done, Side, NO_HERO};
+use sbb_fight::combat::{done, for_the_brawl, Side, NO_HERO};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 pyo3::create_exception!(sbbfight, UnknownCroc, pyo3::exceptions::PyException);
@@ -94,7 +94,7 @@ fn own_stats(side: &str, hand: bool, index: usize) -> PyResult<(i32, i32, Vec<&'
 }
 
 /// (id, name, kind, level, cost, types, keywords, whether its part in fights is played) of every card the engine knows.
-type CardFacts = (&'static str, &'static str, &'static str, u8, u8, Vec<&'static str>, Vec<&'static str>, bool);
+type CardFacts = (&'static str, &'static str, &'static str, u8, u8, Vec<&'static str>, Vec<&'static str>, bool, bool);
 
 #[pyfunction]
 fn cards() -> Vec<CardFacts> {
@@ -114,7 +114,8 @@ fn cards() -> Vec<CardFacts> {
             Kind::Hero => "hero",
         };
         let keywords = KEYWORDS.iter().filter(|k| c.keywords & k.0 != 0).map(|k| k.1).collect();
-        (c.id, c.name, kind, c.tier, c.cost, types(c.tribes), keywords, done(i as CardId))
+        let waits = c.kind == Kind::Spell && for_the_brawl(i as CardId);
+        (c.id, c.name, kind, c.tier, c.cost, types(c.tribes), keywords, done(i as CardId), waits)
     });
     facts.collect()
 }

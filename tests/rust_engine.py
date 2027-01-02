@@ -145,8 +145,12 @@ def _character(player, plain=False, **given):
                       _base_attack=given.get('attack', 0), _base_health=given.get('max_health', given.get('health', 0)))
 
 
+# What only the Rust engine knows of a side.
+_RUST_ONLY = {'unbought_spells'}
+
+
 def make_player(id=None, **kwargs):
-    player = _make_player(id=id, **kwargs)
+    player = _make_player(id=id, **{key: value for key, value in kwargs.items() if key not in _RUST_ONLY})
     player.given = tests.PLAYER | kwargs
     return player
 
@@ -158,6 +162,7 @@ def _side(player):
         pytest.skip(f'not in the game any more, so the Rust engine does not know it: {sorted(gone)}')
     side['old_rules'] = sorted(side.get('old_rules') or ())
     side['forked_spells'] = sorted(side.get('forked_spells') or ())
+    side['unbought_spells'] = sorted(side.get('unbought_spells') or ())
     side['treasures'] = [treasure or '' for treasure in side['treasures'] or ()]
     side['hand'] = [card if isinstance(card, dict) else dict(tests.CHARACTER, id=card) for card in side['hand'] or ()]
     side['characters'] = [{key: min(value, 10 ** 9) if key in ('attack', 'health') else value

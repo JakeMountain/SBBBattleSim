@@ -14,7 +14,7 @@ Storybook Brawl fights, played by the Rust engine in rust/fight.
      "hand": [<characters>]}
 
 and optionally "health" (the player's), "knocked_out", "everywhere", "spells_cast", "mihri_buff", "forked_spells",
-"old_rules"; for a character in the hand "own_stats" (its stats are its own, not as the shop shows them there); and for a
+"unbought_spells" (those of the spells that the player cast without buying them: nothing repeats them), "old_rules"; for a character in the hand "own_stats" (its stats are its own, not as the shop shows them there); and for a
 Captain Croc "swallowed". The characters have the stats and types that the game shows as the fight starts.
 A card the engine doesn't know or play fights as a character without an ability, or as a hero or treasure that does nothing.
 """
@@ -41,9 +41,10 @@ class Card(NamedTuple):
     tribes: frozenset
     keywords: frozenset
     played: bool  # False: fights are played without what it does (a card that nobody has added to the engine yet)
+    for_the_brawl: bool  # a spell that, cast in the shop, does what it does in the brawl that follows
 
 
-CARDS = {card[0]: Card(*card[:5], frozenset(card[5]), frozenset(card[6]), card[7]) for card in _engine.cards()}
+CARDS = {card[0]: Card(*card[:5], frozenset(card[5]), frozenset(card[6]), *card[7:]) for card in _engine.cards()}
 
 # The tribes that have an "everywhere" effect, and what one step of it gives a card, (attack, health): The Chupacabra's
 # Slay gives all your Monsters everywhere +1 Attack, a Puff Puff's Last Breath all your Puff Puffs +1/+1 (golden:

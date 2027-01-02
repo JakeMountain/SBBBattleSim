@@ -66,6 +66,9 @@ pub struct JsonSide {
     /// Spells that Forking Rod doubled although they cost more than 2: a discount, which only the fight shows.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forked_spells: Vec<String>,
+    /// Those of `spells` that the player cast without buying them (Genie's Wish cast it): nothing repeats them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unbought_spells: Vec<String>,
     /// For tests: see `combat::Staged`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub staged: Vec<JsonStaged>,
@@ -190,16 +193,19 @@ impl JsonSide {
         for t in &self.treasures {
             side.treasures.try_push(known(t, Kind::Treasure)?).map_err(|_| "more than 3 treasures")?;
         }
+        let mut unbought: Vec<&String> = self.unbought_spells.iter().collect();
         for s in &self.spells {
             let spell = known(s, Kind::Spell)?;
-            if kit::start_step(spell).is_none() && spell != S_KIDNAP && spell != S_HERMES_MAGIC_BEANS {
+            if !kit::for_the_brawl(spell) {
                 continue; // (it did what it does in the shop)
             }
-            // Forking Rod and Wand of Weirding cast it again.
+            // Forking Rod and Wand of Weirding cast a spell again when you buy it. Loki can't buy any.
+            let listed = unbought.iter().position(|u| *u == s).map(|i| unbought.swap_remove(i));
+            let bought = listed.is_none() && side.hero != H_LOKI;
             let again = |(i, &t): (usize, &CardId)| {
                 let too = t == T_WAND_OF_WEIRDING
                     || t == T_FORKING_ROD && (card(spell).cost <= 2 || self.forked_spells.contains(s));
-                if too {
+                if too && bought {
                     kit::times(side.hero, &side.treasures, i)
                 } else {
                     0
@@ -294,6 +300,7 @@ impl JsonSide {
             spells_cast: Some(side.spells_cast),
             mihri_buff: (side.hero == H_MIHRI_KING_LION).then_some(side.royals_upgraded),
             forked_spells: Vec::new(),
+            unbought_spells: side.spells.iter().map(|&s| card(s).id.into()).collect(), // (each cast is listed)
             staged: Vec::new(),
             old_rules: old_rule::NAMES.iter().filter(|r| side.old_rules & r.1 != 0).map(|r| r.0.into()).collect(),
         }
