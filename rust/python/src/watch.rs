@@ -1,7 +1,7 @@
 //! One fight for a Python object that follows it: it hears everything that happens (`saw`), and is asked for every random
 //! choice (`choose`). What it is told and asked is described in python/sbbfight/__init__.py.
 
-use crate::{types, Boards};
+use crate::{guarded, types, Boards};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use sbb_fight::cards::{card, tribe, CardId, C_CAPTAIN_CROC};
@@ -200,7 +200,7 @@ pub fn watch<'py>(
 ) -> PyResult<Watched<'py>> {
     let Boards { players, sides } = Boards::read(boards)?;
     let mut referee = Watcher { watcher, players: &players, rng: Rng::new(seed), acting: Vec::new(), failed: None };
-    let (outcome, end) = fight_with(&sides[0], &sides[1], &mut referee, turns.unwrap_or(u32::MAX));
+    let (outcome, end) = guarded(|| fight_with(&sides[0], &sides[1], &mut referee, turns.unwrap_or(u32::MAX)))?;
     referee.tell(&end, "end", ());
     if let Some(e) = referee.failed {
         return Err(e);

@@ -6,6 +6,7 @@ use sbb_fight::combat::{fight_with, Side};
 use sbb_fight::referee::{Actor, Event, Referee, Word};
 use sbb_fight::rng::Rng;
 use std::collections::BTreeMap;
+use std::panic::resume_unwind;
 
 /// What is counted for each player, in the order of `Counts`.
 pub const NAMES: [&str; 9] = [
@@ -61,7 +62,6 @@ impl Referee for Counter {
             Event::Acts(a) => match (a.card, a.word) {
                 (C_BRAVE_PRINCESS, Word::Slay) => self.now[a.side][1] += 1,
                 (C_CINDER_ELLA, Word::Other) => self.now[a.side][2] += 1,
-                (C_THE_NUTCRACKER, Word::Other) => self.now[a.side][6] += 1,
                 (C_POLYWOGGLE, Word::Slay) => self.now[a.side][7] = 1,
                 _ => {}
             },
@@ -78,7 +78,7 @@ pub fn simulate(sides: &[Side; 2], fights: u32, seed: u64, threads: usize) -> (R
     let share = |i: u32| fights / threads + (i < fights % threads) as u32;
     let parts: Vec<_> = std::thread::scope(|scope| {
         let started: Vec<_> = (0..threads).map(|i| scope.spawn(move || play(sides, share(i), seed, i))).collect();
-        started.into_iter().map(|t| t.join().expect("a fight panicked")).collect()
+        started.into_iter().map(|t| t.join().unwrap_or_else(|panic| resume_unwind(panic))).collect()
     });
     let (mut results, mut counts) = (Results::new(), [Counts::default(); 2]);
     for (r, c) in parts {
@@ -93,14 +93,19 @@ pub fn simulate(sides: &[Side; 2], fights: u32, seed: u64, threads: usize) -> (R
 fn play(sides: &[Side; 2], fights: u32, seed: u64, thread: u32) -> (Results, [Counts; 2]) {
     let mut referee = Counter { rng: Rng::stream(seed, thread as u64), now: Default::default() };
     let (mut results, mut counts) = (Results::new(), [Counts::default(); 2]);
-    let quests = [0, 1].map(|s| sides[s].units.map(|u| u.is_some_and(|u| u.card == C_LANCELOT && u.quest > 0)));
+    // what the quests of these cards came closer to their end
+    let progress = |s: usize, of: CardId, left: &[u16]| -> u64 {
+        let quests = sides[s].units.iter().zip(left);
+        quests.filter_map(|(u, &left)| u.filter(|u| u.card == of).map(|u| (u.quest - left) as u64)).sum()
+    };
     for _ in 0..fights {
         referee.now = Default::default();
         let (outcome, end) = fight_with(&sides[0], &sides[1], &mut referee, u32::MAX);
         *results.entry((outcome.winner, outcome.damage)).or_default() += 1;
         for s in 0..2 {
             let now = &mut referee.now[s];
-            now[5] = quests[s].iter().zip(&outcome.spoils[s].quest).any(|(&had, &left)| had && left == 0) as u64;
+            now[5] = progress(s, C_LANCELOT, &outcome.spoils[s].quest).min(1);
+            now[6] = progress(s, C_THE_NUTCRACKER, &outcome.spoils[s].quest);
             now[8] = end[s].units.iter().flatten().any(|u| u.card == C_PRIZED_PIG) as u64;
             counts[s].iter_mut().zip(now).for_each(|(all, n)| *all += *n);
         }

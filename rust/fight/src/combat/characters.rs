@@ -52,7 +52,8 @@ pub const DONE: &[CardId] = &[
 #[rustfmt::skip]
 pub(super) const TOKENS: &[CardId] = &[
     C_AWOKEN_PRINCESS, C_PIG, C_SHEEP, C_CAT, C_PIGGY, C_TWEEDLE_DUM, C_STATUE, C_GOLDENSTATUE, C_EVILWOLF,
-    C_PAPABEAR, C_PAPABEAR_GOLDEN, C_MAMABEAR, C_MAMABEAR_GOLDEN,
+    C_PAPABEAR, C_PAPABEAR_GOLDEN, C_MAMABEAR, C_MAMABEAR_GOLDEN, C_SHEEP_GOLDEN, C_CAT_GOLDEN, C_EVILWOLF_GOLDEN,
+    C_PIGGY_GOLDEN,
 ];
 
 /// What a character on the board changes in the course of a fight, so that a side without one doesn't look for it
@@ -235,10 +236,13 @@ pub(super) fn gold_for_surviving(u: &Unit) -> i32 {
     }
 }
 
+fn lancelot_is_ready(u: &Unit) -> bool {
+    u.card == C_LANCELOT && u.quest > 0 && u.shown_attack().max(u.current_health()) >= 25
+}
+
 impl<R: Referee> Fight<'_, R> {
     pub(super) fn check_lancelot(&mut self, side: usize, slot: usize) {
-        let ready = |u: &Unit| u.card == C_LANCELOT && u.quest > 0 && u.shown_attack().max(u.current_health()) >= 25;
-        if self.sides[side].units[slot].as_ref().is_some_and(ready) {
+        if self.sides[side].units[slot].as_ref().is_some_and(lancelot_is_ready) {
             self.progress_quest(side, slot, 1);
         }
     }
@@ -393,7 +397,13 @@ impl<R: Referee> Fight<'_, R> {
             }
             C_FEASTING_DRAGON => self.spoils[side].shop_bonus += k,
             C_VAIN_PIRE => self.slayer_gains(side, slot, attacker, (k, k), true),
-            C_LANCELOT => self.slayer_gains(side, slot, attacker, (2 * k, 2 * k), true),
+            C_LANCELOT => {
+                self.slayer_gains(side, slot, attacker, (2 * k, 2 * k), true);
+                // (a trade counts: 2026-12-16 fight 24, 26/-8 as he died, and the quest was done)
+                if attacker.dead && lancelot_is_ready(attacker) {
+                    self.progress_slayers_quest(side, attacker);
+                }
+            }
             C_AON => self.spoils[side].spell_discount += k as u8,
             C_POLYWOGGLE => self.polywoggle_turns(side, slot, attacker),
             C_JORMUNGAND => self.slayer_gains(side, slot, attacker, (20 * k, 20 * k), false),
@@ -410,10 +420,7 @@ impl<R: Referee> Fight<'_, R> {
                 self.grow_everywhere(side, tribe::MONSTER, k, 0);
             }
             C_BRAVE_PRINCESS if attacker.quest > 0 => {
-                attacker.quest -= 1;
-                if attacker.started() {
-                    self.spoils[side].quest[attacker.origin as usize] = attacker.quest;
-                }
+                self.progress_slayers_quest(side, attacker);
                 if let Some(u) = self.unit(side, slot).filter(|u| u.card == C_BRAVE_PRINCESS) {
                     u.quest = attacker.quest;
                 }

@@ -1,5 +1,8 @@
 {
   "interactions/test_captain_croc.py::test_what_the_character_gains_permanently_comes_out_of_the_copies_too": "reads max Health in the middle of a fight, which a watcher isn't told",
+  "interactions/test_tweedledee.py::test_tweedledee_shrivel": "a 0/0 Tweedle Dum: no recorded fight shows what the game does; the Python engine leaves it out of the fight, the Rust engine lets it take a hit",
+  "test_time_flies.py::TimeFliesTest::test_fight_counts_the_summons": "reads the Python engine's records: rust/python/tests/test_sbbfight.py",
+  "test_time_flies.py::TimeFliesTest::test_summons_stat_shows": "the overlay's figures: rust/python/tests/test_sbbfight.py",
   "test_bonuses.py::test_a_stat_of_dubly_reduced_to_one_is_one[fog": "makes the Dubly ranged by hand",
   "test_stats.py": "the overlay's figures: rust/python/tests/test_sbbfight.py",
   "test_supports_and_slay.py::test_cloak_of_the_assassin_comes_off_when_the_riverwish_that_arrived_and_gave_the_slay_dies": "its second event looks for what its first one summoned",

@@ -56,7 +56,7 @@ pub fn acts(id: CardId) -> bool {
 }
 
 pub const SLOTS: usize = 7;
-/// Places in the hand.
+/// Places in the hand, in the game. (A `Side` can be given more.)
 pub const HAND: usize = 4;
 const MAX_TURNS: u32 = 100;
 
@@ -101,7 +101,7 @@ pub struct Side {
     /// What each new character of a tribe arrives with, by tribe bit ("... everywhere").
     pub everywhere: [(i32, i32); tribe::COUNT],
     /// Spells cast this round that act in the brawl, in order. One that is cast twice is in it twice.
-    pub spells: ArrayVec<CardId, 8>,
+    pub spells: ArrayVec<CardId, 24>,
     /// Characters in the hand, with their own stats, in the order they came there (Time Flies come out in it; `origin` is
     /// their place in the hand, which Mordred goes by). Only given if one can come out: with a Time Flies or Mordred. (This
     /// and `inside` are `Vec`s because an empty one costs nothing to copy.)
@@ -545,6 +545,14 @@ impl<R: Referee> Fight<'_, R> {
             if u.started() {
                 self.spoils[side].quest[u.origin as usize] = u.quest;
             }
+        }
+    }
+
+    /// One more for the quest of a character that slew, which may have died itself.
+    fn progress_slayers_quest(&mut self, side: usize, slayer: &mut Unit) {
+        slayer.quest -= 1;
+        if slayer.started() {
+            self.spoils[side].quest[slayer.origin as usize] = slayer.quest;
         }
     }
 

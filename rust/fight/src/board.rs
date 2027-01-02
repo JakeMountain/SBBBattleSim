@@ -1,7 +1,7 @@
 //! Boards in the oracle's input format (`oracle/SBBBattleSim`, its README), with the stats the game shows.
 
 use crate::cards::{by_id, card, tribe, CardId, Kind, *};
-use crate::combat::{self, kit, old_rule, Side, Staged, Unit, HAND, NO_HERO, SLOTS};
+use crate::combat::{self, kit, old_rule, Side, Staged, Unit, NO_HERO, SLOTS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -46,6 +46,7 @@ pub struct JsonSide {
     pub spells: Vec<String>,
     #[serde(default)]
     pub hand: Vec<JsonUnit>,
+    #[serde(default)]
     pub level: u8,
     #[serde(default = "full_health")]
     pub health: i32,
@@ -216,11 +217,12 @@ impl JsonSide {
             let unit = u.held_by(&mut side)?;
             side.units[u.position - 1] = Some(unit);
         }
-        // The hand matters only for what comes out of it. `waiting`: the cards in it whose stats are as the shop shows them.
+        // The hand matters only for what comes out of it. All that is given counts: what a log shows of a hand can be more
+        // than the game's 4 places (a card that left it unseen), and a Time Flies may be the last. `waiting`: the cards in it whose stats are as the shop shows them.
         let mut waiting = Vec::new();
         let flies = card(C_TIME_FLIES).id;
         if side.hero == H_MORDRED || self.hand.iter().any(|u| u.id == flies) {
-            for u in self.hand.iter().filter(|u| u.id.starts_with("SBB_CHARACTER")).take(HAND) {
+            for u in self.hand.iter().filter(|u| u.id.starts_with("SBB_CHARACTER")) {
                 let mut unit = u.held_by(&mut side)?;
                 unit.origin = u.position.min(SLOTS) as u8;
                 if !u.own_stats {

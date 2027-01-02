@@ -16,7 +16,7 @@ Storybook Brawl fights, played by the Rust engine in rust/fight.
 and optionally "health" (the player's), "knocked_out", "everywhere", "spells_cast", "mihri_buff", "forked_spells",
 "old_rules"; for a character in the hand "own_stats" (its stats are its own, not as the shop shows them there); and for a
 Captain Croc "swallowed". The characters have the stats and types that the game shows as the fight starts.
-A card the engine doesn't know fights as a character without an ability, or as a hero or treasure that does nothing.
+A card the engine doesn't know or play fights as a character without an ability, or as a hero or treasure that does nothing.
 """
 import json
 import os
@@ -29,6 +29,7 @@ from sbbfight._engine import UnknownCroc  # a board with a Captain Croc whose "s
 
 __all__ = ['simulate', 'watch', 'own_stats', 'Watcher', 'Who', 'Odds', 'Result', 'Ending', 'Card', 'CARDS',
            'EVERYWHERE_STEPS', 'UnknownCroc']
+__version__ = _engine.VERSION
 
 
 class Card(NamedTuple):
@@ -39,9 +40,10 @@ class Card(NamedTuple):
     cost: int
     tribes: frozenset
     keywords: frozenset
+    played: bool  # False: fights are played without what it does (a card that nobody has added to the engine yet)
 
 
-CARDS = {card[0]: Card(*card[:5], frozenset(card[5]), frozenset(card[6])) for card in _engine.cards()}
+CARDS = {card[0]: Card(*card[:5], frozenset(card[5]), frozenset(card[6]), card[7]) for card in _engine.cards()}
 
 # The tribes that have an "everywhere" effect, and what one step of it gives a card, (attack, health): The Chupacabra's
 # Slay gives all your Monsters everywhere +1 Attack, a Puff Puff's Last Breath all your Puff Puffs +1/+1 (golden:
@@ -150,7 +152,7 @@ class _Bridge:
 class Ending:
     win_id: Optional[str]
     damage: int
-    # {player id: {"characters": [as in the input, with "max_health" too], "hand": [ids], "everywhere": {tribe: (attack,
+    # {player id: {"characters": [as in the input, with "max_health" too], "hand": [the same], "everywhere": {tribe: (attack,
     # health)}, "swallowed": {position of each Captain Croc it started with: [(attack, health) that last, of each card]}}}
     sides: dict = field(default_factory=dict)
 
